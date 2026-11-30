@@ -328,7 +328,7 @@ if (
   || h2Comp4.legendItems !== 2
   || h2Comp4.barColors.length !== 2
   || !h2Comp4.barColors.includes('#007D5B')
-  || !h2Comp4.barColors.includes('#F8DF4F')
+  || !h2Comp4.barColors.includes('#6366F1')
   || h2Comp4.innerBarLabels !== 0
   || !h2Comp4.svgText.includes('Gênero / Ano')
   || !h2Comp4.svgText.includes('Participação na receita total (%)')
@@ -468,6 +468,8 @@ const h4Check = await page.evaluate(() => ({
   links12: document.querySelectorAll('#canvas-h4 .h4-link-12').length,
   hubs: document.querySelectorAll('#canvas-h4 .h4-hub').length,
   privFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="priv"]')?.getAttribute('fill')?.toUpperCase(),
+  fGtFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="f_gt"]')?.getAttribute('fill')?.toUpperCase(),
+  sharedFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="shared"]')?.getAttribute('fill')?.toUpperCase(),
   directFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="direct"]')?.getAttribute('fill')?.toUpperCase(),
   hasSvgRef: Boolean(window.__h4SvgRef = document.querySelector('#canvas-h4 svg.h4-sankey-svg')),
 }));
@@ -476,8 +478,10 @@ if (
   || h4Check.links01 !== 8
   || h4Check.links12 < 12
   || h4Check.hubs !== 0
-  || h4Check.privFill !== '#F8DF4F'
-  || h4Check.directFill === '#0284C7'
+  || h4Check.privFill !== '#6366F1'
+  || h4Check.fGtFill !== '#D946BE'
+  || h4Check.sharedFill !== '#B45309'
+  || h4Check.directFill !== '#0E8C93'
   || !h4Check.hasSvgRef
 ) {
   throw new Error(`H4 Sankey 1000v inválido: ${JSON.stringify(h4Check)}`);
@@ -507,15 +511,17 @@ const h5Check = await page.evaluate(() => ({
   annotations: document.querySelectorAll('#canvas-h5 svg .direct-annotation').length,
   legendItems: document.querySelectorAll('#sec-h5 .inline-legend .legend-item').length,
   refIsLast: document.querySelector('#canvas-h5 svg > g')?.lastElementChild?.classList.contains('h5-ref-overlay'),
+  eleitasFill: document.querySelector('#canvas-h5 .h5-bar-eleitas')?.getAttribute('fill')?.toUpperCase(),
   dropText: document.getElementById('h5-dyn-drop')?.textContent || '',
 }));
 if (
   h5Check.annotations !== 0
   || h5Check.legendItems !== 3
   || !h5Check.refIsLast
+  || h5Check.eleitasFill !== '#D946BE'
   || !h5Check.dropText.includes('queda de ')
 ) {
-  throw new Error(`H5 inválido (referência sobre colunas, legenda e texto de queda): ${JSON.stringify(h5Check)}`);
+  throw new Error(`H5 inválido (referência sobre colunas, Eleitas rosa #D946BE, legenda e texto de queda): ${JSON.stringify(h5Check)}`);
 }
 await assertUnifiedHover('#canvas-h5 .h5-party-row', '#canvas-h5', 0);
 

@@ -437,7 +437,7 @@ function update() {
       if (legEl) {
         legEl.innerHTML = `
           <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> Fundo Público (FEFC/FP)</span>
-          <span class="legend-item"><i class="legend-swatch" style="background:#F8DF4F;border:1px solid #C98A00"></i> Recursos Privados / Próprios</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#6366F1;border:1px solid #4338CA"></i> Recursos Privados / Próprios</span>
         `;
       }
     } else if (stepIdx === 2) {
@@ -446,7 +446,7 @@ function update() {
       if (legEl) {
         legEl.innerHTML = `
           <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> 2022 · Fundo Público (FEFC/FP)</span>
-          <span class="legend-item"><i class="legend-swatch" style="background:#F8DF4F;border:1px solid #C98A00"></i> 2022 · Recursos Privados / Próprios</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#6366F1;border:1px solid #4338CA"></i> 2022 · Recursos Privados / Próprios</span>
         `;
       }
     } else if (stepIdx === 0) {

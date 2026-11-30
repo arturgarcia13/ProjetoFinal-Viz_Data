@@ -345,8 +345,15 @@
   - Recolhido o ranking lateral do Ato 5 para Top 10 por padrão com botão `#ato5-ranking-toggle` para expandir/recolher até 27 UFs ([public/index.html](../../public/index.html), [public/styles.css](../../public/styles.css), [src/charts/h9MapAndParallel.js](../../src/charts/h9MapAndParallel.js), [src/main.js](../../src/main.js)), removidos os rankings discretos dos cards dos passos 2–4, simplificados os rótulos amarelos no mapa para apenas `#N` (removendo prefixos como `Med `) e adicionada a regra local de commit + push em [AGENTS.md](../../AGENTS.md).
   - **Evidência:** `npm run build:vercel` (`dist/app.js  300.3kb`, `site/: 18 files (11.46 MB)`), `./init.sh` (`18 passed in 26.12s`) e `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `rankingRows: 10`, `toggleVisible: true`, `midStepCardRankCount: 0`, expansão Passo 2 para 27 com `TO` #1, rótulos `#N` no mapa, `errors: []`).
 
+- **2026-11-30 (Paleta 1-para-1 — Opção 2b, `d6fb285` → local):**
+  - Eliminada a sobreposição de cores em toda a página ([src/charts/palette.js](../../src/charts/palette.js), [public/styles.css](../../public/styles.css), [public/index.html](../../public/index.html), [heroPlenario.js](../../src/charts/heroPlenario.js), [h1Histogram.js](../../src/charts/h1Histogram.js), [h3Scatter.js](../../src/charts/h3Scatter.js), [h4SankeyNetwork.js](../../src/charts/h4SankeyNetwork.js), [h6ThresholdCompare.js](../../src/charts/h6ThresholdCompare.js), [h9MapAndParallel.js](../../src/charts/h9MapAndParallel.js), [main.js](../../src/main.js), [guia_dos_graficos.md](../guia_dos_graficos.md)):
+    - **Anos:** `2022` exclusivo em azul (`#0284C7`); `2026` exclusivo em laranja (`#FA532E`, zero ocorrências não-2026 em `src/` e `index.html`).
+    - **Gênero e Eleitas:** Mulheres / Eleitas / Top 3 Eleitas exclusivos em rosa (`#D946BE` / `#A21CAF` / `#FC7CE5` na Hero); Homens em ardósia (`#4B636E`).
+    - **Fontes, Cotas e Alertas:** Fundo Público / Proporcional / `>33%` / `≥1,0×` em esmeralda (`#007D5B` / `#34D399` na Hero), Recursos Privados em índigo (`#6366F1` / `#4338CA` em `H2` e `H4`), Cota `30%` / `30%–33%` em amarelo solar (`#F8DF4F` / `#C98A00`), `1. Candidatas` `H5` em `#647A71`, `2. Votos nominais` `H5` em `#E5A910`, Déficit/Queda (`H3` e `Gráfico 6`) em vermelho (`#DC2626`) e `Fornecedores Compartilhados` (`H4`) em cobre (`#B45309`).
+  - **Evidência:** `npm run build:vercel` (`dist/app.js  300.4kb`, `site/: 18 files (11.46 MB)`), `./init.sh` (`18 passed in 25.56s`) e `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, verificando `#6366F1`, `#D946BE`, `#B45309`, `#0E8C93`, `#FA532E`, `#0284C7`, `errors: []`).
+
 ## 4. Open Risks & Questions
 - Em 2026, `votacao_munzona_2026` no repositório é de `19/10/2026` (`232` candidaturas `APTO` ausentes recebem `0` votos por ausência de linha, explicitado no Plano de Dados e na interface). Se uma nova extração de `votacao_2026` for baixada posteriormente, basta rodar `.venv/bin/python -m etl.build_dataset && npm run build`.
 
 ## 5. Next Action
-1. Alterações validadas e enviadas para `origin/master` conforme [AGENTS.md](../../AGENTS.md) (mantendo `data/definir_corte_de_votos_para_sankey.py` intacto).
+1. Paleta 1-para-1 aplicada, validada e enviada para `origin/master` conforme [AGENTS.md](../../AGENTS.md) (mantendo `data/definir_corte_de_votos_para_sankey.py` intacto).

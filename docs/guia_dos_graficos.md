@@ -10,7 +10,7 @@ Este guia documenta os **8 blocos gráficos da aplicação** (`Gráfico 1` a `Gr
 * **Scrollytelling em split-screen (35% narrativa / 65% palco sticky):** cada gráfico evolui no mesmo `<svg>` conforme a rolagem pelos cartões `.step-card` (ou cliques nos `.step-dot`), preservando constância de objeto.
 * **Paleta semântica clara ([palette.js](../src/charts/palette.js)):**
   * **Papel & tinta:** Creme `#FBF8F1`, superfície `#FFFFFF` / `#F3EFE6`, tinta `#142620`, ardósia `#4B636E`.
-  * **Semântica principal:** Esmeralda `#007D5B` (**Proporcionalidade / `>33%` / Fundo Público / Mulheres têm mediana maior**), Laranja Coral `#FA532E` (**`2026` / Mulheres / Eleitas / Alertas**), Azul `#0284C7` (**`2022` em todos os gráficos e textos**), Cinza neutro `#94A3B8` (**Deslocamento/avanço da mediana no Gráfico 2**), Ouro `#F8DF4F` / `#C98A00` (**Piso `30%` / Faixa `30%–33%` / Recursos Privados**) e Ardósia `#4B636E` (**Homens**).
+  * **Semântica principal (1 cor por rótulo):** Azul `#0284C7` (**exclusivo `2022`**), Laranja `#FA532E` (**exclusivo `2026`**), Cinza neutro `#94A3B8` (**Avanço da mediana no Gráfico 2**), Rosa `#D946BE` / `#FC7CE5` (**exclusivo Mulheres / Eleitas / Top 3 Eleitas**), Ardósia `#4B636E` (**Homens**), Esmeralda `#007D5B` (**Fundo Público / Proporcionalidade / `>33%` / `≥1,0×`**), Índigo `#6366F1` (**Recursos Privados**), Ouro `#F8DF4F` / `#C98A00` (**Piso `30%` / Faixa `30%–33%`**), Sálvia `#647A71` (**1. Candidatas `H5`**), Âmbar `#E5A910` (**2. Votos nominais `H5`**) e Vermelho `#DC2626` (**Déficit `H3` / Queda**).
 * **Hover unificado ([tooltip.js](../src/charts/tooltip.js)):** todos os gráficos usam cartões flutuantes em HTML sem `<title>` nativo no SVG, acessíveis também via teclado (`tabindex="0"`).
 
 ---

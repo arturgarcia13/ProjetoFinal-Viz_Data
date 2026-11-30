@@ -28,7 +28,7 @@ const STAGE_META = [
     shortLabel: '02 · Dinheiro',
     title: 'Fundo público recebido',
     subtitle: 'Proporção do FEFC + FP às mulheres',
-    color: '#FC7CE5',
+    color: '#34D399',
     pct: 34.4,
   },
   {
@@ -36,7 +36,7 @@ const STAGE_META = [
     shortLabel: '03 · Cadeira',
     title: 'Cadeiras eleitas',
     subtitle: 'Queda de quase metade até a posse',
-    color: '#FA532E',
+    color: '#FC7CE5',
     pct: 17.9,
   },
 ];

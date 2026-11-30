@@ -549,7 +549,7 @@ export function renderAto5MapStage(
     const isTop3 = d.isTop3Eleitas;
     const stepRank = d[stepMeta.rankKey];
     const targetFill = isTop3
-      ? (d.top3Rank === 1 ? '#C22D0C' : SEMANTIC_PALETTE.female)
+      ? (d.top3Rank === 1 ? SEMANTIC_PALETTE.femaleTop1 : SEMANTIC_PALETTE.female)
       : (stepMeta.isDiscrete && d.validSample ? discreteFillForRank(stepRank, totalElig) : '#E6EEEA');
 
     const isFocused = focusUF && focusUF === uf;
@@ -591,7 +591,7 @@ export function renderAto5MapStage(
         : '';
       lbl.uf.setAttribute('dy', subText ? '-2.5' : '3');
       lbl.uf.setAttribute('fill', isTop3 ? '#FFFFFF' : SEMANTIC_PALETTE.ink);
-      lbl.uf.setAttribute('stroke', isTop3 ? 'rgba(194,45,12,0.5)' : 'rgba(255,255,255,0.75)');
+      lbl.uf.setAttribute('stroke', isTop3 ? 'rgba(162, 28, 175, 0.5)' : 'rgba(255,255,255,0.75)');
       lbl.sub.textContent = subText;
       lbl.sub.setAttribute('fill', '#F8DF4F');
       lbl.g.style.opacity = isDimmed ? '0.4' : '1';

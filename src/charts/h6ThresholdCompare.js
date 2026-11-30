@@ -191,7 +191,7 @@ export function renderThresholdCompare(container, compData, { step = 2, prevStep
     }
 
     const isUp = p.aboveVal >= p.floorVal;
-    const slopeColor = isUp ? SEMANTIC_PALETTE.emerald : SEMANTIC_PALETTE.female;
+    const slopeColor = isUp ? SEMANTIC_PALETTE.emerald : SEMANTIC_PALETTE.deficit;
     const badgeW = Math.min(72, p.deltaText.length * 6.5 + 14);
     const badgeG = card.append('g').style('opacity', enteringNow ? 0 : 1);
     badgeG.append('rect')
@@ -200,7 +200,7 @@ export function renderThresholdCompare(container, compData, { step = 2, prevStep
       .attr('width', badgeW)
       .attr('height', 18)
       .attr('rx', 9)
-      .attr('fill', isUp ? 'rgba(0, 125, 91, 0.12)' : 'rgba(250, 83, 46, 0.14)');
+      .attr('fill', isUp ? 'rgba(0, 125, 91, 0.12)' : 'rgba(220, 38, 38, 0.12)');
     badgeG.append('text')
       .attr('x', cardW - 10 - badgeW / 2)
       .attr('y', 22)

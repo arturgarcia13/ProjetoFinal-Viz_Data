@@ -290,7 +290,7 @@ export function renderH1Histogram(
         .attr('text-anchor', 'middle')
         .attr('font-size', isCompact ? 8.5 : 10)
         .attr('font-weight', 700)
-        .attr('fill', SEMANTIC_PALETTE.femaleText)
+        .attr('fill', SEMANTIC_PALETTE.y2026Text)
         .style('pointer-events', 'none')
         .style('opacity', 0);
 
@@ -463,7 +463,7 @@ export function renderH1Histogram(
       prev.v26,
       v26,
       x(b.range) + x.bandwidth() * 0.75,
-      SEMANTIC_PALETTE.femaleText,
+      SEMANTIC_PALETTE.y2026Text,
       240,
     );
 

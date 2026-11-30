@@ -94,14 +94,18 @@
   --bg-card: #FFFFFF;
   --border-card: #D8E6DF;
 
-  --color-female: #FA532E;
-  --color-female-soft: rgba(250, 83, 46, 0.12);
+  --color-female: #D946BE;
+  --color-female-text: #A21CAF;
+  --color-female-soft: rgba(217, 70, 190, 0.12);
   --color-pink: #FC7CE5;
   --color-pink-deep: #D946BE;
   --color-highlight: #F8DF4F;
   --color-highlight-ink: #C98A00;
   --color-highlight-soft: rgba(248, 223, 79, 0.28);
   --color-emerald: #007D5B;
+  --color-deficit: #DC2626;
+  --color-deficit-text: #B91C1C;
+  --color-priv: #6366F1;
   --color-male: #4B636E;
   --color-male-soft: rgba(75, 99, 110, 0.14);
   --color-y2022: #0284C7;
@@ -187,9 +191,9 @@ code {
 
 /* Palavras-chave sincronizadas no texto narrativo */
 .hl-female {
-  color: #D93814;
+  color: var(--color-female-text);
   font-weight: 700;
-  border-bottom: 2px solid rgba(250, 83, 46, 0.35);
+  border-bottom: 2px solid rgba(217, 70, 190, 0.42);
   padding-bottom: 1px;
 }
 
@@ -202,8 +206,8 @@ code {
 }
 
 .hl-pink {
-  color: #B8299E;
-  background: rgba(252, 124, 229, 0.22);
+  color: #9A3412;
+  background: rgba(180, 83, 9, 0.15);
   font-weight: 700;
   padding: 0.08em 0.36em;
   border-radius: 4px;
@@ -362,6 +366,7 @@ code {
 }
 
 .act-pill-dot.is-yellow { background: var(--cota-yellow); }
+.act-pill-dot.is-emerald { background: #34D399; }
 .act-pill-dot.is-pink { background: var(--fundo-pink); }
 .act-pill-dot.is-coral { background: var(--cadeira-coral); }
 
@@ -641,7 +646,7 @@ code {
   font-style: italic;
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: var(--cadeira-coral);
+  text-decoration-color: var(--fundo-pink);
   text-decoration-thickness: 4px;
   text-underline-offset: 8px;
 }
@@ -945,9 +950,9 @@ code {
   align-items: center;
   padding: 0.18rem 0.6rem;
   border-radius: 9999px;
-  background: rgba(250, 83, 46, 0.20);
-  color: var(--cadeira-coral);
-  border: 1px solid rgba(250, 83, 46, 0.45);
+  background: rgba(252, 124, 229, 0.18);
+  color: var(--fundo-pink);
+  border: 1px solid rgba(252, 124, 229, 0.42);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
@@ -1407,7 +1412,7 @@ dialog.methodology-dialog::backdrop {
 .step-card.is-active {
   opacity: 1;
   transform: translateY(0);
-  border-top-color: var(--color-female);
+  border-top-color: var(--color-emerald);
   box-shadow: var(--shadow-card);
 }
 
@@ -1420,7 +1425,7 @@ dialog.methodology-dialog::backdrop {
 }
 
 .step-card.is-active .step-tag {
-  color: #D93814;
+  color: var(--color-emerald);
 }
 
 .step-card h3 {
@@ -1450,8 +1455,8 @@ dialog.methodology-dialog::backdrop {
 }
 
 .diag-vaza {
-  background: rgba(250, 83, 46, 0.14);
-  color: #C22D0C;
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--color-deficit-text);
 }
 
 .diag-funciona,
@@ -1527,8 +1532,8 @@ dialog.methodology-dialog::backdrop {
 }
 
 .step-dot.is-on {
-  background: var(--color-female);
-  border-color: var(--color-female);
+  background: var(--color-emerald);
+  border-color: var(--color-emerald);
   transform: scale(1.15);
 }
 
@@ -1594,7 +1599,7 @@ dialog.methodology-dialog::backdrop {
 }
 
 .segmented-btn.active {
-  background: var(--color-female);
+  background: var(--color-emerald);
   color: #FFFFFF;
 }
 
@@ -1734,8 +1739,8 @@ dialog.methodology-dialog::backdrop {
 
 .chart-tip-tone-below,
 .h1-tip-zone-below {
-  background: rgba(250, 83, 46, 0.14);
-  color: #C22D0C;
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--color-deficit-text);
 }
 
 .chart-tip-tone-floor,
@@ -1783,7 +1788,7 @@ dialog.methodology-dialog::backdrop {
 .chart-tip-table td.is-focus,
 .h1-tip-table th.is-focus,
 .h1-tip-table td.is-focus {
-  color: #C22D0C;
+  color: var(--color-emerald);
   font-weight: 700;
 }
 
@@ -1838,7 +1843,7 @@ dialog.methodology-dialog::backdrop {
 }
 
 .h9-extreme-btn.is-low strong {
-  color: #C22D0C;
+  color: var(--color-deficit-text);
 }
 
 .h9-matrix-holder {
@@ -1982,8 +1987,8 @@ dialog.methodology-dialog::backdrop {
 }
 
 .ato5-nav-pill.is-active {
-  background: var(--color-female);
-  border-color: var(--color-female);
+  background: var(--color-emerald);
+  border-color: var(--color-emerald);
   color: #FFFFFF;
 }
 
@@ -2097,7 +2102,7 @@ dialog.methodology-dialog::backdrop {
 
 .ato5-callout-pill.is-top5 {
   background: var(--color-female);
-  border-color: #C22D0C;
+  border-color: var(--color-female-text);
   color: #FFFFFF;
 }
 
@@ -2277,7 +2282,7 @@ dialog.methodology-dialog::backdrop {
   border-radius: 6px;
   background: #FFFFFF;
   border: 1px solid var(--border-card);
-  color: #C22D0C;
+  color: var(--color-female-text);
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -2302,8 +2307,8 @@ dialog.methodology-dialog::backdrop {
 }
 
 .ato5-podium-card.is-top3-ref {
-  border-color: rgba(250, 83, 46, 0.45);
-  background: rgba(250, 83, 46, 0.05);
+  border-color: rgba(217, 70, 190, 0.45);
+  background: rgba(217, 70, 190, 0.06);
 }
 
 .ato5-top3-badge {

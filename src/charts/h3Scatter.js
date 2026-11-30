@@ -99,7 +99,7 @@ export function renderH3Scatter(
 
     const zonesG = g.append('g').attr('aria-label', 'h3-quadrants');
     zonesG.append('polygon').attr('points', `0,0 ${W},0 0,${H}`).attr('fill', 'rgba(0, 125, 91, 0.08)');
-    zonesG.append('polygon').attr('points', `${W},0 ${W},${H} 0,${H}`).attr('fill', 'rgba(250, 83, 46, 0.08)');
+    zonesG.append('polygon').attr('points', `${W},0 ${W},${H} 0,${H}`).attr('fill', 'rgba(220, 38, 38, 0.08)');
 
     zonesG.append('text')
       .attr('x', 10)
@@ -113,7 +113,7 @@ export function renderH3Scatter(
       .attr('x', W - 10)
       .attr('y', H - 10)
       .attr('text-anchor', 'end')
-      .attr('fill', SEMANTIC_PALETTE.femaleText)
+      .attr('fill', SEMANTIC_PALETTE.deficitText)
       .style('font-size', isCompact ? '9px' : '11px')
       .style('font-weight', '700')
       .text('↓ Repasse menor que o peso na chapa');
@@ -276,7 +276,7 @@ export function renderH3Scatter(
   const dots = merged.select('circle.h3-dot');
   dots.attr('data-party', (d) => d.party);
 
-  const targetFill = (d) => (d.yPct < d.xPct ? SEMANTIC_PALETTE.female : SEMANTIC_PALETTE.emerald);
+  const targetFill = (d) => (d.yPct < d.xPct ? SEMANTIC_PALETTE.deficit : SEMANTIC_PALETTE.emerald);
   const targetOp = (d) => (selectedParty ? (selectedParty === d.party ? 0.95 : 0.22) : 0.82);
   const targetStroke = (d) => (selectedParty === d.party ? SEMANTIC_PALETTE.ink : (d.isOutlier ? SEMANTIC_PALETTE.highlightText : '#FFFFFF'));
   const targetStrokeW = (d) => (selectedParty === d.party ? 2.4 : (d.isOutlier ? 2.2 : 1.5));
@@ -335,8 +335,8 @@ export function renderH3Scatter(
           const cx = x(cur.cxVal);
           const cy = y(cur.cyVal);
           crosshairG.selectAll('*').remove();
-          crosshairG.append('line').attr('x1', cx).attr('x2', cx).attr('y1', cy).attr('y2', H).attr('stroke', SEMANTIC_PALETTE.female).attr('stroke-dasharray', '3,3');
-          crosshairG.append('line').attr('x1', 0).attr('x2', cx).attr('y1', cy).attr('y2', cy).attr('stroke', SEMANTIC_PALETTE.female).attr('stroke-dasharray', '3,3');
+          crosshairG.append('line').attr('x1', cx).attr('x2', cx).attr('y1', cy).attr('y2', H).attr('stroke', cur.gapPP < 0 ? SEMANTIC_PALETTE.deficit : SEMANTIC_PALETTE.emerald).attr('stroke-dasharray', '3,3');
+          crosshairG.append('line').attr('x1', 0).attr('x2', cx).attr('y1', cy).attr('y2', cy).attr('stroke', cur.gapPP < 0 ? SEMANTIC_PALETTE.deficit : SEMANTIC_PALETTE.emerald).attr('stroke-dasharray', '3,3');
           bubblesG.selectAll('circle.h3-dot').attr('fill-opacity', (item) => (item.party === cur.party ? 0.96 : 0.22));
         },
         onLeave: () => {

@@ -68,6 +68,7 @@ export function computeH1EightBins(candidates, { cargo = 'all', uf = '', party =
         total: list.length,
         pct: list.length > 0 ? (matched.length / list.length) * 100 : 0,
         parties: [...parties],
+        slates: matched.map((s) => s.key),
       };
     };
 
@@ -77,6 +78,8 @@ export function computeH1EightBins(candidates, { cargo = 'all', uf = '', party =
     const a26 = pick(y26, true);
     const unionReg = new Set([...r22.parties, ...r26.parties]);
     const unionApto = new Set([...a22.parties, ...a26.parties]);
+    const slatesReg = [...new Set([...r22.slates, ...r26.slates])];
+    const slatesApto = [...new Set([...a22.slates, ...a26.slates])];
 
     return {
       ...def,
@@ -86,6 +89,8 @@ export function computeH1EightBins(candidates, { cargo = 'all', uf = '', party =
       a26,
       partiesReg: [...unionReg].sort(),
       partiesApto: [...unionApto].sort(),
+      slatesReg,
+      slatesApto,
     };
   });
 
@@ -310,7 +315,7 @@ export function renderH1Histogram(
             { cells: ['2022', { text: fmtPct(cv22), cls: 'is-focus' }, fmtInt(cc22), '—'] },
             { cells: ['2026', { text: fmtPct(cv26), cls: 'is-focus' }, fmtInt(cc26), fmtSignedPP(cv26 - cv22)] },
           ],
-          hint: st.onSelectBin ? 'Clique na faixa para filtrar os partidos nos demais gráficos' : '',
+          hint: st.onSelectBin ? 'Clique na faixa para filtrar as chapas desta faixa nos demais gráficos' : '',
         });
       }, { focusable: true });
 

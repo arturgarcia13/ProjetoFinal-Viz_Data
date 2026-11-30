@@ -11,7 +11,30 @@
 
 ---
 
-## 1. Task Contract (Nova Capa "Da Cota à Cadeira" — Navbar, Hero Editorial, Plenário 100 Cadeiras & Modal)
+## 1. Task Contract (Revisão Geral dos Gráficos 1–7, Remoção do Gráfico 8, Correção de Filtros e Novo Ato 5)
+
+- **Outcome:** Executar integralmente as alterações planejadas e confirmadas com o usuário:
+  1. **Gráfico 1 (`H1`):** remover legenda `"Zona crítica (30%–33%)"` (rótulo já presente no SVG).
+  2. **Gráfico 2 (`H2`):** substituir `"Paridade"` por `"Mesma proporção"`, usar cor fixa **azul (`#0284C7`)** para `2022` e **laranja (`#FA532E`)** para `2026`, manter linhas conectoras neutras (sem pintar por status/direção), exibir apenas as duas legendas (`2022` e `2026`) no dumbbell e nomear os eixos (X e Y em Dumbbell e Composição).
+  3. **Gráfico 5 (`H5`):** renderizar linha e rótulo de referência (`Meta legal: 30%`) acima das colunas (sem ficar coberto pelas barras) e remover `Meta 30%` da legenda HTML.
+  4. **Gráfico 7 (`H6`):** remover nomes `"Sinal A/B/C"` substituindo pelo significado (`Votação residual (≤N votos)`, `Conta zerada (R$ 0)`, `Lote padronizado (≥3 idênticos)`) em gráfico, slider, textos, tooltips e readouts, incorporando a leitura temporal `2018 → 2022 → 2026` (Hipótese 8).
+  5. **Gráfico 8 (`H8`):** remover definitivamente (`#sec-h8`, `src/charts/h8Temporal.js` e chamadas em `src/main.js`) por redundância com o Gráfico 7.
+  6. **Remoção de marcações sem propósito em todos os gráficos:** eliminar tags `"Passo X de Y · ..."` (`.step-tag`), `#ato5-active-pill` (`"Passo X/5 · ..."`), legendas redundantes (`#legend-h4` quando todos os nós já são rotulados) e títulos/watermarks internos duplicados no SVG (`yrWatermark` em `H6`, título duplicado na composição de `H2`).
+  7. **Revisão e correção de todos os filtros:** corrigir persistência do filtro por clique em `H1` ao rolar; sincronizar `#filter-year` com `Gráfico 6` (`limiarYear`, incluindo suporte a `2018`), `Gráfico 7` (`h6Year`) e `Ato 5`; impedir que o Passo 3 de `H3` sobrescreva `#filter-cargo` quando o usuário escolheu cargo específico; aplicar `state.party` na Composição de `H2`; corrigir cache de `renderAto5StepCards` e destaque de `state.uf` no Ato 5; filtrar opções válidas de partido e aplicar `color-scheme: dark` em `<select>`.
+  8. **Novo Ato 5 (`H9` — ordenado por Mediana no Passo 2):** Passo 1 destaca os **3 estados que mais elegeram mulheres** (mantidos fixos em destaque nos 5 passos); Passos 2, 3 e 4 exibem de forma discreta os rankings das 27 UFs por **Orçamento de Mediana (`medF`)**, **Proporcionalidade do FEFC (`fefcSaldo`)** e **Chapas Além do Piso (`>33%`)**; Passo 5 apresenta **Síntese & Comparador por Estado**.
+  9. **Correção pré-existente observada na linha de base (`./init.sh`):** `test_e2e.py` falhou com `Hemiciclo com 1 colisões/clippings de texto` (`34,2%` tocando uma cadeira interna após troca para `Fraunces` no commit `f3d1680`); ajustar tamanho/posição de `#hemicycle-kpi-val` se necessário para restaurar `./init.sh` verde.
+- **Scope & Non-goals:**
+  - *In-scope:* `public/index.html`, `public/styles.css`, `src/indicators.js`, `src/main.js`, `src/charts/{heroPlenario,h1Histogram,h2Dumbbell,h4SankeyNetwork,h5Conversion,h6Signals,h9MapAndParallel}.js`, remoção de `src/charts/h8Temporal.js`, `tests/test_indicators.py`, `tests/e2e.mjs`, `docs/guia_dos_graficos.md`, `docs/harness/`.
+  - *Non-goals:* alterar ETL, `data/*.json` ou CSVs brutos (`data/raw/`), fazer `git push`/deploy sem aprovação humana.
+- **Acceptance Evidence:**
+  - `npm run build:vercel` gera `dist/app.js` e `site/` sem erros.
+  - `./init.sh` sai com código `0` (toda a suíte `pytest` verde, incluindo `test_indicators.py` e `test_e2e.py`).
+  - `E2E_ROOT=site node tests/e2e.mjs` passa com `errors: []`, `overflowX: false`, filtros validados e novo Ato 5 em 5 passos verificado.
+  - Avaliação adversarial independente (`research`, somente leitura) aprova sem gaps de corretude.
+- **Actions Needing Human Approval:** `git push`/deploy no Vercel.
+- **Iteration Ceiling & Retry Budget:** máximo de 3 falhas consecutivas na mesma verificação antes de parar e reportar.
+
+### Contrato anterior (histórico — Nova Capa "Da Cota à Cadeira" — Navbar, Hero Editorial, Plenário 100 Cadeiras & Modal)
 
 - **Outcome:** Reestruturar completamente a barra de navegação fixa (`h-16`) e a *Hero Section* (`min-h-[calc(100vh-4rem)]`) de acordo com `especifica_o_de_design_nova_capa_da_cota_cadeira.md`, adotando os tokens (`#046646`, `#034731`, `#033927`, `#135740`, `#F8FAF9`, `#B8D8C9`, `#ECD64C`, `#E872D0`, `#EE6A4B`), fontes `Fraunces` + `Inter` + `JetBrains Mono`, textura `.editorial-grid-bg`, o componente interativo **Plenário Dinâmico de 100 Cadeiras (Hemiciclo SVG)** conectado aos dados reais do TSE e o **Modal de Metodologia** (`<dialog>` nativo acessível acionado por `Fonte: TSE` e `Metodologia →`), preservando os 5 atos, gráficos `H1–H9`, `#sintese`, `#boca-da-taca` e `#metodologia`.
 - **Scope & Non-goals:**
@@ -280,9 +303,21 @@
   - Atualizado [src/charts/heroPlenario.js](../../src/charts/heroPlenario.js) para o hemiciclo `460×228` em 5 anéis (`14/17/20/23/26 = 100` cadeiras), ciclo `3.6s` com pausa manual, linha do piso legal `30%` passando no corredor livre entre a 30ª e a 31ª cadeira (`minDist > 10px`, zero sobreposição) com pílula centralizada fora do arco, e conexão aos microdados reais do TSE (`34,2%`, `34,4%`, `17,9%` em 2022).
   - **Recibo:** [2026-11-28-nova-capa-plenario.md](receipts/2026-11-28-nova-capa-plenario.md).
   - **Evidência:** `npm run build:vercel` (`dist/app.js 306.2kb`, `site/` 29 arquivos / `11.69 MB`), `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `seatsCount: 100`, `filledInit: 34`, `hemicycleCollisionCount: 0`, `navClip: false`, `overflowX: false` em `1440×900`, `1280×820`, `768×1024`, `390×844`, `errors: []`) e `./init.sh` (`18 passed in 30.90s`).
+- **2026-11-29 — Revisão completa dos gráficos (1, 2, 5, 7, remoção do 8), remoção de marcações `Passo X/5`, revisão dos filtros e novo Ato 5 (`H9`):**
+  - **Contrato e entrega:** Checklist em `receipts/2026-11-29-revisao-graficos-filtros-ato5.md` (`APROVADO` pelo revisor adversarial frio `d14a1651-4c90-417e-bb73-0946405a47d2`).
+  - **Correção de regressão inicial (`init.sh`):** Ajustado `#hemicycle-kpi-val` (`34px`, `y="198"`) e `#hemicycle-kpi-label` (`12.5px`) para zerar colisão com assento interno (`hemicycleCollisionCount: 0`).
+  - **Gráficos e filtros:**
+    - `H1`: removida legenda `"Zona crítica (30%–33%)"`; clique em faixa agora filtra por `slateKeys` (sem auto-limpar ao rolar e preservando dados de `2018`).
+    - `H2`: substituído `"Paridade"` por `"Mesma proporção"`, cores fixas `2022` (`#0284C7`) e `2026` (`#FA532E`), linhas neutras, eixos nomeados e legenda enxuta; filtro de partido aplicado também na aba Composição.
+    - `H5`: linha e rótulo `Meta legal: 30%` movidos para `.h5-ref-overlay` acima das colunas; legenda duplicada removida.
+    - `H6`: substituídos `"Sinal A/B/C"` por `Votação residual (≤N votos)`, `Conta zerada (R$ 0)` e `Lote padronizado (≥3 idênticos)`, incorporada comparação temporal de 2018 nos passos 2–3 e removida marca-d'água interna.
+    - `H8`: bloco `#sec-h8` e `src/charts/h8Temporal.js` removidos.
+    - Marcações e filtros globais: removidos todos os `.step-tag` (`stepTagsCount: 0`) e `#ato5-active-pill`, legendas redundantes (`#legend-h4`), e sincronizados `#filter-year`, `#filter-uf`, `#filter-party` e `#filter-cargo`.
+    - `Ato 5 (H9)`: Top 3 estados que mais elegeram mulheres (`AP, DF, MA` em 2022; `RN, MA, CE` em 2026) fixados como destaque nos 5 passos; passos 2–4 exibem rankings discretos por mediana (`medF`, líder `TO` em 2022), proporcionalidade do FEFC (`fefcSaldo`) e chapas `>33%` (`pctGt33`); passo 5 traz Síntese & Comparador por Estado (`#ato5-comp-a` vs `#ato5-comp-b`).
+  - **Evidência:** `npm run build:vercel` (`dist/app.js  290.4kb`, `Vercel output ready in site/: 18 files (11.45 MB)`), `./init.sh` (`18 passed in 30.04s`, e `18 passed in 28.20s` pelo revisor) e `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `stepTagsCount: 0`, `h9Check.step1Top3Ufs: ['AP', 'DF', 'MA']`, `h9Check.step2MedFirst: 'TO'`, `mobileCheck: { overflowX: false, navClip: false, h5Count: 10 }`, `errors: []`).
 
 ## 4. Open Risks & Questions
 - Em 2026, `votacao_munzona_2026` no repositório é de `19/10/2026` (`232` candidaturas `APTO` ausentes recebem `0` votos por ausência de linha, explicitado no Plano de Dados e na interface). Se uma nova extração de `votacao_2026` for baixada posteriormente, basta rodar `.venv/bin/python -m etl.build_dataset && npm run build`.
 
 ## 5. Next Action
-1. Nova capa concluída, verificada e com commit local pronto; aguardar aprovação humana para `git push` / deploy na Vercel.
+1. Revisão dos gráficos, filtros e novo Ato 5 concluída, buildada em `site/` e verificada; aguardar aprovação humana para `git commit` e `git push` / deploy na Vercel (preservando o arquivo pré-existente `data/definir_corte_de_votos_para_sankey.py`).

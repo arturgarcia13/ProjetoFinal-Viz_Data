@@ -10,7 +10,6 @@ import {
   computeH4Sankey1000,
   computeH5,
   computeH6Series,
-  computeH8,
   computeThresholdBandComparison,
   countSignals,
 } from './indicators.js';
@@ -23,7 +22,6 @@ import { renderH4Sankey } from './charts/h4SankeyNetwork.js';
 import { renderH5Conversion } from './charts/h5Conversion.js';
 import { renderH6Signals } from './charts/h6Signals.js';
 import { renderThresholdCompare } from './charts/h6ThresholdCompare.js';
-import { renderH8Temporal } from './charts/h8Temporal.js';
 import {
   ATO5_STEPS,
   highlightAto5UF,
@@ -52,6 +50,8 @@ const state = {
   ato5Cargo: 'all',
   ato5HoveredUf: null,
   ato5SelectedUf: '',
+  ato5CompareA: '',
+  ato5CompareB: '',
 };
 
 let h1AutoTimer = null;
@@ -106,15 +106,15 @@ function getScopedRows({
   ignoreParty = false,
   ignoreH1Bin = false,
 } = {}) {
-  const binParties = !ignoreH1Bin && state.h1BinFilter?.parties?.size > 0
-    ? state.h1BinFilter.parties
+  const binSlates = !ignoreH1Bin && year !== 2018 && state.h1BinFilter?.slateKeys?.size > 0
+    ? state.h1BinFilter.slateKeys
     : null;
   return filterCandidates(APP_DATA.candidates, {
     year,
     cargo,
     uf: ignoreUF ? null : (state.uf || null),
     party: ignoreParty ? null : (state.party || null),
-    parties: binParties,
+    slateKeys: binSlates,
   });
 }
 
@@ -211,12 +211,13 @@ function populateSelects() {
   ufSel.value = UF_NAMES[curUf] ? curUf : '';
 
   const pSel = document.getElementById('filter-party');
-  const curParty = pSel.value;
+  const curParty = state.party || pSel.value;
   const partyCounts = new Map();
   for (const c of APP_DATA.candidates) {
-    if (c.y === state.year || c.y === 2022 || c.y === 2026) {
-      partyCounts.set(c.p, (partyCounts.get(c.p) || 0) + 1);
-    }
+    if (c.y !== state.year) continue;
+    if (state.cargo !== 'all' && c.cargo !== state.cargo) continue;
+    if (state.uf && c.uf !== state.uf) continue;
+    partyCounts.set(c.p, (partyCounts.get(c.p) || 0) + 1);
   }
   const parties = [...partyCounts.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p);
   pSel.innerHTML = '<option value="">Todos os Partidos</option>';
@@ -226,7 +227,9 @@ function populateSelects() {
     opt.textContent = p;
     pSel.appendChild(opt);
   });
-  pSel.value = parties.includes(curParty) ? curParty : '';
+  const nextParty = parties.includes(curParty) ? curParty : '';
+  pSel.value = nextParty;
+  state.party = nextParty;
 }
 
 function syncStepControlsVisibility(chartKey, idx) {
@@ -238,7 +241,7 @@ function syncStepControlsVisibility(chartKey, idx) {
     const cargoGroup = document.getElementById('cargo-h3-group');
     if (cargoGroup) cargoGroup.classList.toggle('is-hidden', idx < 2);
     if (!state.h3CargoLocked) {
-      state.h3Cargo = idx === 2 ? '6' : state.cargo;
+      state.h3Cargo = (idx === 2 && state.cargo === 'all') ? '6' : state.cargo;
       document.querySelectorAll('[data-h3-cargo]').forEach((b) => {
         b.classList.toggle('active', b.dataset.h3Cargo === state.h3Cargo);
       });
@@ -250,10 +253,11 @@ function syncStepControlsVisibility(chartKey, idx) {
     if (ctrl) ctrl.classList.toggle('is-hidden', idx < 3);
     if (menLeg) menLeg.classList.toggle('is-hidden', idx < 3);
     if (idx < 3) {
-      state.h6UserLocked = false;
-      state.h6Year = idx === 0 ? 2018 : (idx === 1 ? 2022 : 2026);
+      if (!state.h6UserLocked) {
+        state.h6Year = idx === 0 ? 2018 : (idx === 1 ? 2022 : 2026);
+      }
     } else if (!state.h6UserLocked) {
-      state.h6Year = 2026;
+      state.h6Year = state.year;
     }
     document.querySelectorAll('[data-h6-year]').forEach((b) => {
       b.classList.toggle('active', Number(b.dataset.h6Year) === state.h6Year);
@@ -303,12 +307,12 @@ function update() {
   tweenPctText(document.getElementById('readout-alertas'), pctAlerts);
 
   const recorteLabel = `${state.year} · ${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil (27 UFs)'}${state.party ? ` · ${state.party}` : ''}${extraBin}`;
+  const h1RecorteLabel = `2022 vs. 2026 · ${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil (27 UFs)'}${state.party ? ` · ${state.party}` : ''}`;
   setText('methodology-recorte-val', recorteLabel);
+  setText('recorte-h1-label', h1RecorteLabel);
   document.querySelectorAll('.active-recorte-text').forEach((el) => { el.textContent = recorteLabel; });
   setText('scope-summary', `${recorteLabel} — ${statsRows.length.toLocaleString('pt-BR')} candidaturas no recorte selecionado.`);
   syncRecorteChip(recorteLabel);
-
-  const binParties = state.h1BinFilter?.parties?.size > 0 ? state.h1BinFilter.parties : null;
 
   // H1
   const h1Data = computeH1EightBins(APP_DATA.candidates, {
@@ -316,6 +320,16 @@ function update() {
     uf: state.uf,
     party: state.party,
   });
+  if (state.h1BinFilter) {
+    const matchedBin = h1Data.bins.find((b) => b.id === state.h1BinFilter.id);
+    const list = matchedBin ? (state.h1Mode === 'apto' ? matchedBin.slatesApto : matchedBin.slatesReg) : null;
+    if (list && list.length > 0) {
+      state.h1BinFilter.slateKeys = new Set(list);
+    } else {
+      state.h1BinFilter = null;
+    }
+  }
+  const binSlates = state.h1BinFilter?.slateKeys?.size > 0 ? state.h1BinFilter.slateKeys : null;
   const h1Classic = computeH1(getScopedRows({ year: state.year, ignoreH1Bin: true }));
   renderVerdictPill('verdict-h1', h1Classic.verdict);
   const qBin = h1Data.bins.find((b) => b.isQuota);
@@ -351,9 +365,9 @@ function update() {
       if (!bin || state.h1BinFilter?.id === bin.id) {
         state.h1BinFilter = null;
       } else {
-        const list = state.h1Mode === 'apto' ? bin.partiesApto : bin.partiesReg;
+        const list = state.h1Mode === 'apto' ? bin.slatesApto : bin.slatesReg;
         if (list && list.length > 0) {
-          state.h1BinFilter = { id: bin.id, range: bin.range, parties: new Set(list) };
+          state.h1BinFilter = { id: bin.id, range: bin.range, slateKeys: new Set(list) };
         }
       }
       update();
@@ -366,12 +380,12 @@ function update() {
   const h2Gap = computeH2GapEvolution(APP_DATA.candidates, {
     cargo: state.cargo,
     uf: state.uf || null,
-    parties: binParties,
+    slateKeys: binSlates,
     selectedParty: state.party,
     limit: 10,
   });
-  const h2b22Rows = getScopedRows({ year: 2022, ignoreParty: true });
-  const h2b26Rows = getScopedRows({ year: 2026, ignoreParty: true });
+  const h2b22Rows = getScopedRows({ year: 2022 });
+  const h2b26Rows = getScopedRows({ year: 2026 });
   const h2b22 = computeH2PublicVsPrivate(computeH2(h2b22Rows), { selectedParty: state.party });
   const h2b26 = computeH2PublicVsPrivate(computeH2(h2b26Rows), { selectedParty: state.party });
   renderVerdictPill('verdict-h2', h2Gap.verdict);
@@ -386,12 +400,13 @@ function update() {
   setText('h2-dyn-pub-26', fmtPct(h2b26.pubShareF));
   setText('h2-dyn-pub-m26', fmtPct(h2b26.pubShareM));
 
+  const h2CompScope = state.party ? state.party : 'Todos os Partidos';
   const syncH2UI = (stepIdx) => {
     const legEl = document.getElementById('legend-h2');
     const recEl = document.getElementById('recorte-h2-label');
     if (stepIdx >= 3) {
-      setText('title-h2', `De 2022 para 2026 (todos os partidos), a fatia do Fundo Público na receita feminina passa de ${fmtPct(h2b22.pubShareF)} para ${fmtPct(h2b26.pubShareF)}`);
-      if (recEl) recEl.textContent = 'Todos os Partidos · Composição da Receita (2022 vs. 2026)';
+      setText('title-h2', `De 2022 para 2026 (${h2CompScope}), a fatia do Fundo Público na receita feminina passa de ${fmtPct(h2b22.pubShareF)} para ${fmtPct(h2b26.pubShareF)}`);
+      if (recEl) recEl.textContent = `${h2CompScope} · Composição da Receita (2022 vs. 2026)`;
       if (legEl) {
         legEl.innerHTML = `
           <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> Fundo Público (FEFC/FP)</span>
@@ -399,8 +414,8 @@ function update() {
         `;
       }
     } else if (stepIdx === 2) {
-      setText('title-h2', `Em 2022 (todos os partidos), ${fmtPct(h2b22.pubShareF)} da receita feminina vem do Fundo Público (vs. ${fmtPct(h2b22.pubShareM)} entre homens)`);
-      if (recEl) recEl.textContent = 'Todos os Partidos · Composição da Receita (2022)';
+      setText('title-h2', `Em 2022 (${h2CompScope}), ${fmtPct(h2b22.pubShareF)} da receita feminina vem do Fundo Público (vs. ${fmtPct(h2b22.pubShareM)} entre homens)`);
+      if (recEl) recEl.textContent = `${h2CompScope} · Composição da Receita (2022)`;
       if (legEl) {
         legEl.innerHTML = `
           <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> 2022 · Fundo Público (FEFC/FP)</span>
@@ -412,7 +427,8 @@ function update() {
       if (recEl) recEl.textContent = 'Top 10 Partidos por candidaturas com receita em 2026 · Baseline 2022 (F÷M)';
       if (legEl) {
         legEl.innerHTML = `
-          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#4B636E"></i> 2022 (início)</span>
+          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#0284C7"></i> 2022</span>
+          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#FA532E"></i> 2026</span>
         `;
       }
     } else {
@@ -420,10 +436,8 @@ function update() {
       if (recEl) recEl.textContent = 'Top 10 Partidos por candidaturas com receita · Razão 2022 → 2026';
       if (legEl) {
         legEl.innerHTML = `
-          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#4B636E"></i> 2022 (início)</span>
-          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#FA532E"></i> 2026 · Recuou</span>
-          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#0284C7"></i> 2026 · Avançou (&lt;1,0×)</span>
-          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> 2026 · Paridade (≥1,0×)</span>
+          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#0284C7"></i> 2022</span>
+          <span class="legend-item"><i class="legend-swatch is-circle" style="background:#FA532E"></i> 2026</span>
         `;
       }
     }
@@ -495,19 +509,19 @@ function update() {
   });
   R.h5();
 
-  // H6 (Sinais A, B e C em candidaturas APTAS: 2018 F -> 2022 F -> 2026 F -> 2026 F+M)
+  // H6 (Votação residual, Conta zerada e Lote padronizado em candidaturas APTAS: 2018 F -> 2022 F -> 2026 F -> F+M)
   const h6Series = computeH6Series(APP_DATA.candidates, {
     cargo: state.cargo,
     uf: state.uf || null,
     party: state.party || null,
-    parties: binParties,
+    slateKeys: binSlates,
     voteThreshold: state.threshold,
   });
   const y18F = h6Series.byYear[2018]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
   const y22F = h6Series.byYear[2022]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
   const y26F = h6Series.byYear[2026]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
-  setText('h6-dyn-f22', `Sinal B ${fmtPct(y18F.sigB / (y18F.n || 1))} → ${fmtPct(y22F.sigB / (y22F.n || 1))}; Sinal C ${fmtPct(y18F.sigC / (y18F.n || 1))} → ${fmtPct(y22F.sigC / (y22F.n || 1))}`);
-  setText('h6-dyn-f26', `Sinal B ${fmtPct(y26F.sigB / (y26F.n || 1))}, Sinal C ${fmtPct(y26F.sigC / (y26F.n || 1))}`);
+  setText('h6-dyn-f22', `conta zerada ${fmtPct(y18F.sigB / (y18F.n || 1))} → ${fmtPct(y22F.sigB / (y22F.n || 1))}; lote padronizado ${fmtPct(y18F.sigC / (y18F.n || 1))} → ${fmtPct(y22F.sigC / (y22F.n || 1))}`);
+  setText('h6-dyn-f26', `conta zerada ${fmtPct(y26F.sigB / (y26F.n || 1))}, lote padronizado ${fmtPct(y26F.sigC / (y26F.n || 1))}`);
 
   const cH6 = document.getElementById('canvas-h6');
   R.h6 = (step = stepOf('h6'), prevStep = stepOf('h6')) => {
@@ -518,16 +532,16 @@ function update() {
     const h6Verdict = {
       status: 'inconclusivo',
       label: 'Inconclusivo',
-      reason: `Em ${activeYr}, sinais A, B e C são próximos entre mulheres e homens aptos (Sinal A: ${fmtPct(fS6.sigA / (fS6.n || 1))} F vs. ${fmtPct(mS6.sigA / (mS6.n || 1))} M; Sinal C: ${fmtPct(fS6.sigC / (fS6.n || 1))} F vs. ${fmtPct(mS6.sigC / (mS6.n || 1))} M). Indicadores isolados são inconclusivos sem prova documental.`,
+      reason: `Em ${activeYr}, votação residual (${fmtPct(fS6.sigA / (fS6.n || 1))} F vs. ${fmtPct(mS6.sigA / (mS6.n || 1))} M), conta zerada (${fmtPct(fS6.sigB / (fS6.n || 1))} vs. ${fmtPct(mS6.sigB / (mS6.n || 1))}) e lote padronizado (${fmtPct(fS6.sigC / (fS6.n || 1))} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))}) têm taxas próximas entre gêneros.`,
     };
     renderVerdictPill('verdict-h6', h6Verdict);
-    setText('h6-dyn-summary', `Sinal A ${fmtPct(fS6.sigA / (fS6.n || 1))} vs. ${fmtPct(mS6.sigA / (mS6.n || 1))}, Sinal B ${fmtPct(fS6.sigB / (fS6.n || 1))} vs. ${fmtPct(mS6.sigB / (mS6.n || 1))}, Sinal C ${fmtPct(fS6.sigC / (fS6.n || 1))} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))}`);
+    setText('h6-dyn-summary', `votação residual ${fmtPct(fS6.sigA / (fS6.n || 1))} vs. ${fmtPct(mS6.sigA / (mS6.n || 1))}, conta zerada ${fmtPct(fS6.sigB / (fS6.n || 1))} vs. ${fmtPct(mS6.sigB / (mS6.n || 1))}, lote padronizado ${fmtPct(fS6.sigC / (fS6.n || 1))} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))}`);
     setText('recorte-h6-label', step >= 3
       ? `${activeYr} · Apenas candidaturas aptas · Mulheres vs. Homens`
       : `${activeYr} · Apenas candidaturas aptas · Somente Mulheres`);
     setText('title-h6', step >= 3
-      ? `Em ${activeYr}, mulheres aptas e homens aptos registram taxas próximas nos sinais A, B e C — evidência inconclusiva`
-      : `Em ${activeYr} (mulheres aptas): Sinal A ${fmtPct(fS6.sigA / (fS6.n || 1))}, Sinal B ${fmtPct(fS6.sigB / (fS6.n || 1))} e Sinal C ${fmtPct(fS6.sigC / (fS6.n || 1))}`);
+      ? `Em ${activeYr}, mulheres aptas e homens aptos registram taxas próximas em votação residual, conta zerada e lote padronizado`
+      : `Em ${activeYr} (mulheres aptas): votação residual ${fmtPct(fS6.sigA / (fS6.n || 1))}, conta zerada ${fmtPct(fS6.sigB / (fS6.n || 1))} e lote padronizado ${fmtPct(fS6.sigC / (fS6.n || 1))}`);
     renderH6Signals(cH6, h6Series, {
       step,
       prevStep,
@@ -536,27 +550,6 @@ function update() {
     });
   };
   R.h6();
-
-  // H8 (Hipótese 8 — Transição 2018 → 2022 → 2026 logo após H6)
-  const h8 = computeH8(APP_DATA.candidates, {
-    cargo: state.cargo,
-    uf: state.uf || null,
-    party: state.party || null,
-    parties: binParties,
-    voteThreshold: state.threshold,
-  });
-  renderVerdictPill('verdict-h8', h8.verdict);
-  setText('title-h8', `De 2018 a 2026, contas zeradas recuam para ${fmtPct(h8.byYear[2026].pctZero)}, enquanto lotes padronizados sobem para ${fmtPct(h8.byYear[2026].pctStd)}`);
-  setText('h8-dyn-zero', `${fmtPct(h8.byYear[2018].pctZero)} → ${fmtPct(h8.byYear[2026].pctZero)}`);
-  setText('h8-dyn-std', `${fmtPct(h8.byYear[2018].pctStd)} → ${fmtPct(h8.byYear[2026].pctStd)}`);
-
-  const cH8 = document.getElementById('canvas-h8');
-  R.h8 = (step = stepOf('h8'), prevStep = stepOf('h8')) => renderH8Temporal(cH8, h8, {
-    step,
-    prevStep,
-    width: getCanvasWidth(cH8),
-  });
-  R.h8();
 
   // Gráfico 6 (Slopegraph Comparativo 30%–33% vs. >33%, excluindo <30%)
   const limiarRows = getScopedRows({ year: state.limiarYear, ignoreParty: state.limiarUnit === 'party' });
@@ -576,18 +569,19 @@ function update() {
   });
   R.limiar();
 
-  // Ato 5 — Onde a Cota Vira Voto (5 Passos Causa -> Efeito com dados reais TSE e contorno IBGE)
+  // Ato 5 — Onde a Cota Vira Voto (Top 3 Eleitas fixo + Rankings Discretos + Comparador por Estado)
   const ato5Data = computeAto5Geography(APP_DATA.candidates, {
     year: state.ato5Year,
     cargo: state.ato5Cargo,
     party: state.party || '',
-    parties: binParties,
+    slateKeys: binSlates,
     ufList: Object.keys(UF_NAMES).sort(),
   });
   renderVerdictPill('verdict-h9', ato5Data.verdict);
 
   const cargoTagAto5 = state.ato5Cargo === 'all' ? 'Todos os cargos' : CARGO_LABEL[state.ato5Cargo];
-  setText('ato5-context-tag', `${state.ato5Year} · ${cargoTagAto5} · Dados reais TSE`);
+  const partyTagAto5 = state.party ? ` · ${state.party}` : '';
+  setText('ato5-context-tag', `${state.ato5Year} · ${cargoTagAto5}${partyTagAto5} · Dados reais TSE`);
   setText('ato5-eligible-note', `${ato5Data.eligibleCount} de 27 UFs com amostra válida · contorno geográfico real (IBGE)`);
 
   const mapResetBtn = document.getElementById('btn-map-reset-uf');
@@ -603,11 +597,7 @@ function update() {
 
   const syncAto5StepUI = (stepIdx) => {
     const stepMeta = ATO5_STEPS[Math.max(0, Math.min(ATO5_STEPS.length - 1, stepIdx))];
-    setText('ato5-active-pill', `Passo ${stepIdx + 1}/5 · ${stepMeta.badge}`);
-    setText('ato5-legend-top5', stepMeta.isSynthesis ? 'Top 5 Mulheres Eleitas' : 'Top 5 neste pilar');
-    setText('title-h9', stepMeta.isSynthesis
-      ? `Em ${state.ato5Year}, ${ato5Data.twoPlusCount} de ${ato5Data.top5Eleitas.length} líderes em mulheres eleitas acumularam ≥ 2 pilares estruturais`
-      : `${stepMeta.title} (${state.ato5Year} · ${cargoTagAto5})`);
+    setText('title-h9', `${stepMeta.title} (${state.ato5Year} · ${cargoTagAto5})`);
 
     if (navPillsEl) {
       navPillsEl.innerHTML = ATO5_STEPS.map((s, i) => `
@@ -634,7 +624,9 @@ function update() {
   };
 
   const handleSelectAto5 = (uf) => {
-    state.ato5SelectedUf = state.ato5SelectedUf === uf ? '' : uf;
+    const nextUf = state.ato5SelectedUf === uf ? '' : uf;
+    state.ato5SelectedUf = nextUf;
+    if (nextUf && nextUf !== state.ato5CompareA) state.ato5CompareB = nextUf;
     update();
   };
 
@@ -644,8 +636,15 @@ function update() {
       activeStep: step,
       prevStep,
       selectedUF: state.ato5SelectedUf,
+      compareUfA: state.ato5CompareA,
+      compareUfB: state.ato5CompareB,
       onHoverUF: handleHoverAto5,
       onSelectUF: handleSelectAto5,
+      onChangeCompare: (a, b) => {
+        state.ato5CompareA = a;
+        state.ato5CompareB = b;
+        update();
+      },
     });
     renderAto5MapStage(cAto5Map, cAto5Callouts, APP_DATA.brUf, ato5Data, {
       step,
@@ -745,21 +744,32 @@ function bindEvents() {
   document.getElementById('filter-year')?.addEventListener('change', (e) => {
     state.year = Number(e.target.value);
     state.ato5Year = state.year;
+    state.limiarYear = state.year;
+    state.h6Year = state.year;
+    state.h6UserLocked = true;
     document.querySelectorAll('[data-ato5-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.ato5Year) === state.ato5Year));
+    document.querySelectorAll('[data-limiar-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.limiarYear) === state.limiarYear));
+    document.querySelectorAll('[data-h6-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h6Year) === state.h6Year));
     populateSelects();
     update();
   });
 
   document.getElementById('filter-cargo')?.addEventListener('change', (e) => {
     state.cargo = e.target.value;
-    if (!state.h3CargoLocked) state.h3Cargo = state.cargo;
+    state.h3Cargo = state.cargo;
+    state.h3CargoLocked = false;
     state.ato5Cargo = state.cargo;
+    document.querySelectorAll('[data-h3-cargo]').forEach((b) => b.classList.toggle('active', b.dataset.h3Cargo === state.h3Cargo));
     document.querySelectorAll('[data-ato5-cargo]').forEach((b) => b.classList.toggle('active', b.dataset.ato5Cargo === state.ato5Cargo));
+    populateSelects();
     update();
   });
 
   document.getElementById('filter-uf')?.addEventListener('change', (e) => {
     state.uf = e.target.value;
+    state.ato5SelectedUf = state.uf;
+    state.ato5CompareB = state.uf && state.uf !== state.ato5CompareA ? state.uf : '';
+    populateSelects();
     update();
   });
 
@@ -788,6 +798,8 @@ function bindEvents() {
     state.ato5Year = 2022;
     state.ato5Cargo = 'all';
     state.ato5SelectedUf = '';
+    state.ato5CompareA = '';
+    state.ato5CompareB = '';
     document.getElementById('filter-year').value = '2022';
     document.getElementById('filter-cargo').value = 'all';
     document.getElementById('filter-uf').value = '';
@@ -904,25 +916,17 @@ async function init() {
   initScrolly((key, idx, prevIdx) => {
     syncStepControlsVisibility(key, idx);
 
-    // Ato 1 (H1): passo 3 (2022 vs 2026 em Registradas), passo 4 (transição Registradas -> Aptas) e reset de filtro ao sair
+    // Ato 1 (H1): passo 3 (2022 vs 2026 em Registradas) e passo 4 (transição Registradas -> Aptas)
     if (key === 'h1') {
       clearTimeout(h1AutoTimer);
       if ((prevIdx === 2 || prevIdx === 3) && idx !== prevIdx) {
-        let changed = false;
-        if (state.h1BinFilter) {
-          state.h1BinFilter = null;
-          changed = true;
-        }
         if (idx < 3 && state.h1Mode !== 'reg') {
           state.h1PrevMode = state.h1Mode;
           state.h1Mode = 'reg';
           state.h1UserLocked = false;
           syncH1ModeButtons();
-          changed = true;
-        }
-        if (changed) {
           update();
-          if (idx !== 3) return;
+          return;
         }
       }
       if (idx === 3 && !state.h1UserLocked && state.h1Mode === 'reg') {
@@ -960,10 +964,6 @@ async function init() {
     onExitBlock: (key) => {
       if (key === 'h1') {
         clearTimeout(h1AutoTimer);
-        if (state.h1BinFilter) {
-          state.h1BinFilter = null;
-          update();
-        }
       }
     },
   });

@@ -6,26 +6,26 @@ import { bindTooltipEvents, buildTooltipCard, createChartTooltip, fmtInt, fmtPct
 const SIGNAL_DEFS = [
   {
     id: 'sigA',
-    getLabel: (thr) => `Sinal A (≤${thr} votos)`,
-    getShort: (thr) => `Sinal A (≤${thr}v)`,
+    getLabel: (thr) => `Votação residual (≤${thr} votos)`,
+    getShort: (thr) => `≤${thr} votos`,
     desc: 'Votação nominal válida igual ou abaixo do limiar escolhido.',
   },
   {
     id: 'sigB',
-    getLabel: () => 'Sinal B (Receita R$ 0)',
-    getShort: () => 'Sinal B (R$ 0)',
+    getLabel: () => 'Conta zerada (R$ 0)',
+    getShort: () => 'Conta zerada',
     desc: 'Prestação de contas entregue com receita e despesa zeradas (R$ 0).',
   },
   {
     id: 'sigC',
-    getLabel: () => 'Sinal C (Lote ≥3 idênticos)',
-    getShort: () => 'Sinal C (Lote ≥3)',
+    getLabel: () => 'Lote padronizado (≥3 idênticos)',
+    getShort: () => 'Lote ≥3 idênt.',
     desc: '≥3 candidaturas APTO (mesma UF/partido) com valor idêntico ao centavo no mesmo fornecedor/data ou repasse FEFC+FP.',
   },
 ];
 
 /**
- * H6 — Sinais A, B e C em candidaturas APTAS (sem "≥2 sinais combinados"):
+ * H6 — Votação residual, Conta zerada e Lote padronizado em candidaturas APTAS:
  * - Passo 0: 2018 · Somente Mulheres
  * - Passo 1: Transição 2018 → 2022 · Somente Mulheres
  * - Passo 2: Transição 2022 → 2026 · Somente Mulheres
@@ -113,15 +113,6 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
         .style('font-size', isCompact ? '9px' : '10.5px')
         .style('font-weight', '600'));
 
-    const yrWatermark = g.append('text')
-      .attr('class', 'h6-year-tag')
-      .attr('x', W - 4)
-      .attr('y', -12)
-      .attr('text-anchor', 'end')
-      .attr('fill', SEMANTIC_PALETTE.ink)
-      .style('font-size', isCompact ? '10.5px' : '12px')
-      .style('font-weight', '700');
-
     const barsG = g.append('g');
     const groupEls = new Map();
 
@@ -130,7 +121,6 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
       svg,
       tipCtrl,
       yAxisLbl,
-      yrWatermark,
       groupEls,
       activeYear,
       showMen,
@@ -246,9 +236,8 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
   st.sF = sF;
   st.sM = sM;
 
-  st.svg.attr('aria-label', `Sinais A, B e C em ${activeYear} (${showMen ? 'Mulheres vs. Homens APTO' : 'Somente Mulheres APTO'})`);
+  st.svg.attr('aria-label', `Votação residual, conta zerada e lote padronizado em ${activeYear} (${showMen ? 'Mulheres vs. Homens APTO' : 'Somente Mulheres APTO'})`);
   st.yAxisLbl.text(`% das candidaturas APTAS (${activeYear})`);
-  st.yrWatermark.text(showMen ? `${activeYear} · Mulheres vs. Homens (APTO)` : `${activeYear} · Apenas Mulheres Aptas`);
 
   const animate = shouldAnimate();
   const dur = animDur(580);

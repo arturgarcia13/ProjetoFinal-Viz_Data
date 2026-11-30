@@ -60,11 +60,6 @@ export function renderH5Conversion(
     .call((a) => a.selectAll('.tick text').attr('fill', SEMANTIC_PALETTE.muted).attr('font-size', 11));
 
   const y30 = y(30);
-  g.append('line').attr('x1', 0).attr('x2', W).attr('y1', y30).attr('y2', y30)
-    .attr('stroke', SEMANTIC_PALETTE.emerald).attr('stroke-width', 2).attr('stroke-dasharray', '5,4');
-  g.append('text').attr('x', W - 4).attr('y', y30 - 6).attr('text-anchor', 'end')
-    .attr('fill', SEMANTIC_PALETTE.emerald).attr('font-size', 11).attr('font-weight', 700).text('Meta legal: 30%');
-
   g.append('line').attr('x1', 0).attr('x2', W).attr('y1', H).attr('y2', H).attr('stroke', '#CBD5E1');
 
   const animate = shouldAnimate();
@@ -125,4 +120,29 @@ export function renderH5Conversion(
       row.on('keydown', (evt) => { if (evt.key === 'Enter' || evt.key === ' ') { evt.preventDefault(); onSelectParty(p.party); } });
     }
   });
+
+  // Linha de referência e rótulo renderizados em camada superior para nunca serem cobertos pelas colunas
+  const refOverlay = g.append('g').attr('class', 'h5-ref-overlay').style('pointer-events', 'none');
+  refOverlay.append('line')
+    .attr('x1', 0).attr('x2', W).attr('y1', y30).attr('y2', y30)
+    .attr('stroke', SEMANTIC_PALETTE.emerald).attr('stroke-width', 2).attr('stroke-dasharray', '5,4');
+  const refPillW = 94;
+  const refPillH = 18;
+  refOverlay.append('rect')
+    .attr('x', W - refPillW - 2)
+    .attr('y', y30 - refPillH - 3)
+    .attr('width', refPillW)
+    .attr('height', refPillH)
+    .attr('rx', 9)
+    .attr('fill', 'rgba(255, 255, 255, 0.94)')
+    .attr('stroke', SEMANTIC_PALETTE.emerald)
+    .attr('stroke-width', 1);
+  refOverlay.append('text')
+    .attr('x', W - 2 - refPillW / 2)
+    .attr('y', y30 - 8)
+    .attr('text-anchor', 'middle')
+    .attr('fill', SEMANTIC_PALETTE.emerald)
+    .attr('font-size', 10.5)
+    .attr('font-weight', 700)
+    .text('Meta legal: 30%');
 }

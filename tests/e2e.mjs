@@ -64,6 +64,7 @@ const shellCheck = await page.evaluate(() => {
   const filledInit = document.querySelectorAll('#hemicycle-seats circle.hemicycle-seat.is-filled').length;
   const plenarioTabs = document.querySelectorAll('.plenario-tabs [role="tab"]').length;
   const stepDotsGroups = document.querySelectorAll('.step-dots').length;
+  const stepTagsCount = document.querySelectorAll('.step-tag').length;
   const covRows = document.querySelectorAll('#coverage-tbody tr').length;
   const readouts = [...document.querySelectorAll('.readout-box strong')].map((el) => el.textContent.trim());
   const heroVals = ['plenario-pct-0', 'plenario-pct-1', 'plenario-pct-2'].map((id) => document.getElementById(id)?.textContent?.trim() || '');
@@ -85,6 +86,7 @@ const shellCheck = await page.evaluate(() => {
     noRoadmap: document.querySelectorAll('.roadmap').length === 0,
     noSilhouettes: document.querySelectorAll('.hero-silhouettes-bg').length === 0,
     stepDotsGroups,
+    stepTagsCount,
     covRows,
     readouts,
     heroVals,
@@ -110,7 +112,8 @@ if (
   || shellCheck.scopeItems !== 3
   || !shellCheck.noRoadmap
   || !shellCheck.noSilhouettes
-  || shellCheck.stepDotsGroups !== 9
+  || shellCheck.stepDotsGroups !== 8
+  || shellCheck.stepTagsCount !== 0
   || shellCheck.covRows !== 3
   || shellCheck.readouts.some((v) => !v.endsWith('%'))
   || shellCheck.heroVals.some((v) => !v.endsWith('%'))
@@ -248,16 +251,16 @@ async function checkSvgGeometry(svgSelector, { textSelector = 'text', checkBound
   }, svgSelector, textSelector, checkBounds);
 }
 
-// 1. Verifica todos os gráficos renderizados (9 blocos: H1..H5, Limiar/Gráfico 6, H6/Gráfico 7, H8/Gráfico 8, Ato 5; H7 removido)
-if (await page.$('#sec-h7')) {
-  throw new Error('H7 deveria ter sido removido do DOM');
+// 1. Verifica todos os gráficos renderizados (8 blocos: H1..H5, Limiar/Gráfico 6, H6/Gráfico 7, Ato 5; H7 e H8 removidos)
+if (await page.$('#sec-h7') || await page.$('#sec-h8')) {
+  throw new Error('H7 e H8 deveriam ter sido removidos do DOM');
 }
-for (const cid of ['#canvas-h1', '#canvas-h2', '#canvas-h3', '#canvas-h4', '#canvas-h5', '#canvas-h6', '#canvas-h8', '#canvas-limiar', '#canvas-h9-map']) {
+for (const cid of ['#canvas-h1', '#canvas-h2', '#canvas-h3', '#canvas-h4', '#canvas-h5', '#canvas-limiar', '#canvas-h6', '#canvas-h9-map']) {
   const hasSvg = await page.$(`${cid} svg`);
   if (!hasSvg) throw new Error(`SVG ausente em ${cid}`);
 }
 
-// 2. H1: Inicia em Todas Registradas, zero textos internos (direct-annotation), 2022 sempre em ardósia (#4B636E) no Passo 2, alternância para Aptas + filtro coordenado e chip de recorte
+// 2. H1: Inicia em Todas Registradas, sem legenda "Zona crítica", zero textos internos, 2022 em ardósia (#4B636E), alternância para Aptas + filtro coordenado
 const h1Dots = await page.$$('#sec-h1 .step-dot');
 await h1Dots[1].click(); // Passo 2: apenas 2022
 const h1Step2Check = await page.evaluate(() => ({
@@ -272,8 +275,13 @@ const h1InitialMode = await page.$eval('#controls-h1 button.active', (el) => el.
 if (h1InitialMode !== 'reg') throw new Error(`H1 deveria iniciar em 'reg', obteve ${h1InitialMode}`);
 const h1DirectNotes = await page.$$eval('#canvas-h1 svg .direct-annotation', (els) => els.length);
 if (h1DirectNotes !== 0) throw new Error(`H1 não deveria ter textos internos (.direct-annotation), obteve ${h1DirectNotes}`);
-const h1LegendHiddenInFull = await page.$eval('#legend-h1', (el) => el.classList.contains('is-hidden'));
-if (h1LegendHiddenInFull) throw new Error('Legenda de H1 deveria estar visível no Passo 4 (?steps=full)');
+const h1LegendCheck = await page.evaluate(() => ({
+  hidden: document.getElementById('legend-h1')?.classList.contains('is-hidden'),
+  items: [...document.querySelectorAll('#legend-h1 .legend-item')].map((el) => el.textContent.trim()),
+}));
+if (h1LegendCheck.hidden || h1LegendCheck.items.join(',') !== '2022,2026') {
+  throw new Error(`Legenda de H1 deveria conter apenas 2022 e 2026: ${JSON.stringify(h1LegendCheck)}`);
+}
 await assertUnifiedHover('#canvas-h1 .h1-col[data-bin="30-33"] .h1-col-hit', '#canvas-h1', 0);
 const h1SvgBefore = await page.evaluate(() => {
   window.__h1SvgRef = document.querySelector('#canvas-h1 svg.h1-vertical-svg');
@@ -283,12 +291,23 @@ await page.click('#controls-h1 button[data-h1-mode="apto"]');
 const h1SvgPreserved = await page.evaluate(() => window.__h1SvgRef === document.querySelector('#canvas-h1 svg.h1-vertical-svg'));
 if (!h1SvgBefore || !h1SvgPreserved) throw new Error('H1 deveria preservar o mesmo <svg> ao transitar Registradas -> Aptas');
 await page.click('#controls-h1 button[data-h1-mode="reg"]');
-await page.click('#canvas-h1 .h1-col[data-bin="lt24"]');
+await page.click('#canvas-h1 .h1-col[data-bin="30-33"]');
 await page.waitForFunction(() => !document.getElementById('btn-recorte-chip').hidden);
+await page.$$('#sec-h6 .step-dot').then((dots) => dots[0].click()); // Passo 1 (2018) de H6 não deve zerar com h1BinFilter ativo
+const h1FilterApplied = await page.evaluate(() => ({
+  chipText: document.getElementById('btn-recorte-chip')?.textContent || '',
+  eleitasReadout: document.getElementById('readout-eleitas')?.textContent || '',
+  h3Title: document.getElementById('title-h3')?.textContent || '',
+  h6HasSvg2018: Boolean(document.querySelector('#canvas-h6 svg.h6-series-svg')),
+}));
+if (!h1FilterApplied.chipText.includes('30–33%') || h1FilterApplied.eleitasReadout === '17,9%' || !h1FilterApplied.h6HasSvg2018) {
+  throw new Error(`Filtro de faixa do H1 (30-33%) inválido: ${JSON.stringify(h1FilterApplied)}`);
+}
+await page.$$('#sec-h6 .step-dot').then((dots) => dots[3].click());
 await page.click('#btn-recorte-chip');
 await page.waitForFunction(() => document.getElementById('btn-recorte-chip').hidden);
 
-// 3. H2 (4 passos): Passo 4 (composição 2022 vs 2026 em 2 cores e sem rótulos dentro das barras), Passo 3 (composição 2022 apenas) e Passo 2 (dumbbell limpo sem pontilhados/anotações)
+// 3. H2 (4 passos): Composição (eixos nomeados, sem título duplicado) e Dumbbell (azul 2022, laranja 2026, linha neutra, "Mesma proporção", eixos nomeados)
 const h2Comp4 = await page.evaluate(() => ({
   rows: document.querySelectorAll('#canvas-h2 .h2-row').length,
   y22: document.querySelectorAll('#canvas-h2 .h2b-yr-2022').length,
@@ -296,6 +315,7 @@ const h2Comp4 = await page.evaluate(() => ({
   legendItems: document.querySelectorAll('#legend-h2 .legend-item').length,
   barColors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2b-src-bar rect')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
   innerBarLabels: [...document.querySelectorAll('#canvas-h2 .h2b-src-bar text')].filter((el) => !el.classList.contains('h2b-year-tag')).length,
+  svgText: document.querySelector('#canvas-h2 svg')?.textContent || '',
 }));
 if (
   h2Comp4.rows !== 0
@@ -306,8 +326,10 @@ if (
   || !h2Comp4.barColors.includes('#007D5B')
   || !h2Comp4.barColors.includes('#F8DF4F')
   || h2Comp4.innerBarLabels !== 0
+  || !h2Comp4.svgText.includes('Gênero / Ano')
+  || !h2Comp4.svgText.includes('Participação na receita total (%)')
 ) {
-  throw new Error(`H2 Passo 4 deveria exibir apenas composição 2022+2026 com 2 cores e sem rótulos internos, obteve ${JSON.stringify(h2Comp4)}`);
+  throw new Error(`H2 Passo 4 inválido: ${JSON.stringify(h2Comp4)}`);
 }
 await assertUnifiedHover('#canvas-h2 .h2b-src-bar', '#canvas-h2', 0);
 
@@ -322,13 +344,13 @@ if (h2Comp3.rows !== 0 || h2Comp3.y22 !== 2 || h2Comp3.y26 !== 0) {
   throw new Error(`H2 Passo 3 deveria exibir apenas composição 2022, obteve ${JSON.stringify(h2Comp3)}`);
 }
 
-await h2Dots[0].click(); // Passo 1: Baseline 2022 sem legenda/título de 2026
+await h2Dots[0].click(); // Passo 1: Baseline 2022 com legenda 2022/2026
 const h2Step1Ui = await page.evaluate(() => ({
   recorte: document.getElementById('recorte-h2-label')?.textContent?.trim() || '',
-  legendItems: document.querySelectorAll('#legend-h2 .legend-item').length,
+  legendItems: [...document.querySelectorAll('#legend-h2 .legend-item')].map((el) => el.textContent.trim()),
 }));
-if (!h2Step1Ui.recorte.includes('Baseline 2022') || h2Step1Ui.legendItems !== 1) {
-  throw new Error(`H2 Passo 1 deveria exibir recorte Baseline 2022 e legenda apenas 2022: ${JSON.stringify(h2Step1Ui)}`);
+if (!h2Step1Ui.recorte.includes('Baseline 2022') || h2Step1Ui.legendItems.join(',') !== '2022,2026') {
+  throw new Error(`H2 Passo 1 inválido: ${JSON.stringify(h2Step1Ui)}`);
 }
 
 await h2Dots[1].click(); // Passo 2: Dumbbell
@@ -338,9 +360,24 @@ const h2Extras = await page.evaluate(() => ({
   annotations: document.querySelectorAll('#canvas-h2 svg .direct-annotation').length,
   dashed: document.querySelectorAll('#canvas-h2 svg [stroke-dasharray]').length,
   ticks: [...document.querySelectorAll('#canvas-h2 .h2-x-axis .tick text')].map((el) => el.textContent.trim()),
+  dot22Colors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-dot-2022')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
+  dot26Colors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-dot-2026')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
+  lineColors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-connector-line')].map((el) => el.getAttribute('stroke')?.toUpperCase()))],
+  svgText: document.querySelector('#canvas-h2 svg')?.textContent || '',
 }));
-if (h2Extras.annotations !== 0 || h2Extras.dashed !== 0 || h2Extras.ticks.includes('0,0×')) {
-  throw new Error(`H2 deveria estar sem textos internos, sem pontilhados e com zoom ajustado: ${JSON.stringify(h2Extras)}`);
+if (
+  h2Extras.annotations !== 0
+  || h2Extras.dashed !== 0
+  || h2Extras.ticks.includes('0,0×')
+  || h2Extras.dot22Colors.join(',') !== '#0284C7'
+  || h2Extras.dot26Colors.join(',') !== '#FA532E'
+  || h2Extras.lineColors.join(',') !== '#94A3B8'
+  || !h2Extras.svgText.includes('Mesma proporção (1,0×)')
+  || h2Extras.svgText.includes('Paridade')
+  || !h2Extras.svgText.includes('Partido')
+  || !h2Extras.svgText.includes('Razão da receita mediana')
+) {
+  throw new Error(`H2 Dumbbell inválido: ${JSON.stringify(h2Extras)}`);
 }
 await assertUnifiedHover('#canvas-h2 .h2-row', '#canvas-h2', 0);
 const h2Geo = await checkSvgGeometry('#canvas-h2 svg', { checkBounds: true });
@@ -428,17 +465,22 @@ if (h4Geo.overlaps.length > 0 || h4Geo.clipped.length > 0) {
 if (await page.$('#view-h5-group')) {
   throw new Error('H5 não deveria mais exibir controle de Slopegraph');
 }
-const h5Annotations = await page.$$eval('#canvas-h5 svg .direct-annotation', (els) => els.length);
-if (h5Annotations !== 0) {
-  throw new Error(`H5 não deveria ter textos internos (.direct-annotation), obteve ${h5Annotations}`);
+const h5Check = await page.evaluate(() => ({
+  annotations: document.querySelectorAll('#canvas-h5 svg .direct-annotation').length,
+  legendItems: document.querySelectorAll('#sec-h5 .inline-legend .legend-item').length,
+  refIsLast: document.querySelector('#canvas-h5 svg > g')?.lastElementChild?.classList.contains('h5-ref-overlay'),
+}));
+if (h5Check.annotations !== 0 || h5Check.legendItems !== 3 || !h5Check.refIsLast) {
+  throw new Error(`H5 inválido (referência deve ficar sobre as colunas e legenda sem Meta 30%): ${JSON.stringify(h5Check)}`);
 }
 await assertUnifiedHover('#canvas-h5 .h5-party-row', '#canvas-h5', 0);
 
-// H6: 3 sinais (sem >=2 combinados), APTO explícito, 4 passos 2018(F)->2022(F)->2026(F)->2026(F+M) no mesmo SVG
+// H6 (Gráfico 7): sem "Sinal A/B/C", APTO explícito, 4 passos 2018(F)->2022(F)->2026(F)->2026(F+M) no mesmo SVG
 const h6Init = await page.evaluate(() => ({
   groups: document.querySelectorAll('#canvas-h6 .h6-signal-group').length,
   hasTwoPlus: Boolean(document.querySelector('#canvas-h6 .h6-signal-group[data-signal="twoPlus"]')),
   svgText: document.querySelector('#canvas-h6 svg')?.textContent || '',
+  secText: document.getElementById('sec-h6')?.textContent || '',
   menOp: Number(document.querySelector('#canvas-h6 .h6-dot-M')?.getAttribute('opacity') || 0),
   annotations: document.querySelectorAll('#canvas-h6 svg .direct-annotation').length,
   hasSvgRef: Boolean(window.__h6SvgRef = document.querySelector('#canvas-h6 svg.h6-series-svg')),
@@ -446,9 +488,12 @@ const h6Init = await page.evaluate(() => ({
 if (
   h6Init.groups !== 3
   || h6Init.hasTwoPlus
-  || h6Init.svgText.includes('≥ 2')
-  || !h6Init.svgText.includes('2026')
-  || !h6Init.svgText.includes('Lote ≥3')
+  || h6Init.secText.includes('Sinal A')
+  || h6Init.secText.includes('Sinal B')
+  || h6Init.secText.includes('Sinal C')
+  || !h6Init.svgText.includes('Votação residual')
+  || !h6Init.svgText.includes('Conta zerada')
+  || !h6Init.svgText.includes('Lote padronizado')
   || h6Init.menOp !== 1
   || h6Init.annotations !== 0
 ) {
@@ -459,10 +504,10 @@ for (const [stepIdx, yrStr] of [[0, '2018'], [1, '2022'], [2, '2026']]) {
   await h6Dots[stepIdx].click();
   const sCheck = await page.evaluate(() => ({
     menOp: Number(document.querySelector('#canvas-h6 .h6-dot-M')?.getAttribute('opacity') || 0),
-    tag: document.querySelector('#canvas-h6 .h6-year-tag')?.textContent || '',
+    recorte: document.getElementById('recorte-h6-label')?.textContent || '',
     sameSvg: window.__h6SvgRef === document.querySelector('#canvas-h6 svg.h6-series-svg'),
   }));
-  if (sCheck.menOp !== 0 || !sCheck.tag.includes(yrStr) || !sCheck.sameSvg) {
+  if (sCheck.menOp !== 0 || !sCheck.recorte.includes(yrStr) || !sCheck.sameSvg) {
     throw new Error(`H6 Passo ${stepIdx + 1} (${yrStr} somente mulheres) inválido: ${JSON.stringify(sCheck)}`);
   }
 }
@@ -471,7 +516,7 @@ await assertUnifiedHover('#canvas-h6 .h6-dot', '#canvas-h6', 0);
 await page.click('[data-h6-year="2022"]');
 await page.click('[data-h6-year="2026"]');
 
-// Ato 3 deve conter H5 + Limiar (Gráfico 6 Slopegraph); Ato 4 deve conter H6 (Gráfico 7) + H8 (Gráfico 8)
+// Ato 3 deve conter H5 + Limiar (Gráfico 6 Slopegraph); Ato 4 deve conter apenas H6 (Gráfico 7)
 const actsOrderOk = await page.evaluate(() => {
   const ato3 = [...document.querySelectorAll('#ato-03 .scrolly-block')].map((el) => el.id).join(',');
   const ato4 = [...document.querySelectorAll('#ato-04 .scrolly-block')].map((el) => el.id).join(',');
@@ -480,24 +525,11 @@ const actsOrderOk = await page.evaluate(() => {
 });
 if (
   actsOrderOk.ato3 !== 'sec-h5,sec-limiar'
-  || actsOrderOk.ato4 !== 'sec-h6,sec-h8'
-  || actsOrderOk.pills.slice(0, 8).join(',') !== 'Gráfico 1,Gráfico 2,Gráfico 3,Gráfico 4,Gráfico 5,Gráfico 6,Gráfico 7,Gráfico 8'
+  || actsOrderOk.ato4 !== 'sec-h6'
+  || actsOrderOk.pills.slice(0, 7).join(',') !== 'Gráfico 1,Gráfico 2,Gráfico 3,Gráfico 4,Gráfico 5,Gráfico 6,Gráfico 7'
 ) {
-  throw new Error(`Ordem esperada: Ato 3 (sec-h5,sec-limiar) e Ato 4 (sec-h6,sec-h8) com numeração 1..8, obteve ${JSON.stringify(actsOrderOk)}`);
+  throw new Error(`Ordem esperada: Ato 3 (sec-h5,sec-limiar) e Ato 4 (sec-h6) com numeração 1..7, obteve ${JSON.stringify(actsOrderOk)}`);
 }
-const h8Annotations = await page.$$eval('#canvas-h8 svg .direct-annotation', (els) => els.length);
-if (h8Annotations !== 0) throw new Error(`H8 não deveria ter textos internos, obteve ${h8Annotations}`);
-const h8Dots = await page.$$('#sec-h8 .step-dot');
-await h8Dots[0].click(); // Passo 1: apenas 2018 visível
-const h8Step1 = await page.$eval('#canvas-h8 .yr-g[data-year="2026"] .h8-dot', (el) => ({
-  op: Number(el.getAttribute('opacity')),
-  tabindex: el.getAttribute('tabindex'),
-}));
-if (h8Step1.op !== 0 || h8Step1.tabindex !== '-1') {
-  throw new Error(`H8 Passo 1 deveria ocultar 2026 e remover tabindex: ${JSON.stringify(h8Step1)}`);
-}
-await h8Dots[2].click(); // Volta ao Passo 3 (2018->2026 + curva combinada)
-await assertUnifiedHover('#canvas-h8 .h8-dot', '#canvas-h8', 0);
 
 const limiarDots = await page.$$('#sec-limiar .step-dot');
 await limiarDots[0].click(); // Passo 1: 4 frames visíveis, mas apenas Mediana e Proporcionalidade com dados carregados
@@ -535,44 +567,35 @@ await assertUnifiedHover('#canvas-limiar .limiar-panel', '#canvas-limiar', 0);
 await page.click('[data-limiar-unit="party"]');
 await page.click('[data-limiar-unit="chapa"]');
 
-// 6. Ato 5 ("Onde a Cota Vira Voto"): 27 UFs reais, sem linhas pontilhadas/conectoras, empates na 5ª posição incluídos
+// 6. Ato 5 ("Onde a Cota Vira Voto"): 27 UFs reais, Top 3 eleitas fixos nos 5 passos, ordenado por mediana no Passo 2, comparador no Passo 5
 const h9Check = await page.evaluate(() => ({
   ufPaths: document.querySelectorAll('#canvas-h9-map svg path.ato5-state-path').length,
-  leaderLines: document.querySelectorAll('#canvas-h9-map svg .ato5-line-layer, #canvas-h9-map svg polyline').length,
   compactCallouts: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill').length,
   stepsCount: document.querySelectorAll('#sec-h9 .step-card').length,
   navPills: document.querySelectorAll('#ato5-nav-pills .ato5-nav-pill').length,
   hasSynthesis: Boolean(document.querySelector('#sec-h9 .ato5-synthesis-box')),
-  podiumCards: document.querySelectorAll('#sec-h9 .ato5-podium-card').length,
-  step5PodiumUfs: [...document.querySelectorAll('#sec-h9 .step-card[data-step="4"] .ato5-podium-card')].map((el) => ({
-    uf: el.getAttribute('data-podium-uf'),
-    rank: el.querySelector('.ato5-podium-rank')?.textContent?.trim(),
-  })),
-  step3ConcentracaoClarified: /10%\s+candidatas mais financiadas/i.test(
-    document.querySelector('#sec-h9 .step-card[data-step="2"]')?.textContent || '',
-  ),
+  hasComparator: Boolean(document.querySelector('#sec-h9 .ato5-comparator')),
+  step1Top3Ufs: [...document.querySelectorAll('#sec-h9 .step-card[data-step="0"] .ato5-podium-card')].map((el) => el.getAttribute('data-podium-uf')),
+  step2MedFirst: document.querySelector('#sec-h9 .step-card[data-step="1"] .ato5-podium-list:last-of-type .ato5-podium-card')?.getAttribute('data-podium-uf'),
   missingLblTransforms: [...document.querySelectorAll('#canvas-h9-map .ato5-label-layer g')]
     .filter((g) => !/^translate\(/.test(g.getAttribute('transform') || ''))
     .length,
 }));
-const step5RankMap = Object.fromEntries(h9Check.step5PodiumUfs.map((x) => [x.uf, x.rank]));
 if (
   h9Check.ufPaths !== 27
-  || h9Check.leaderLines !== 0
   || h9Check.compactCallouts !== 8
   || h9Check.stepsCount !== 5
   || h9Check.navPills !== 5
   || !h9Check.hasSynthesis
-  || h9Check.podiumCards < 25
-  || step5RankMap.RO !== '#5'
-  || step5RankMap.SE !== '#5'
-  || !h9Check.step3ConcentracaoClarified
+  || !h9Check.hasComparator
+  || h9Check.step1Top3Ufs.join(',') !== 'AP,DF,MA'
+  || h9Check.step2MedFirst !== 'TO'
   || h9Check.missingLblTransforms !== 0
 ) {
-  throw new Error(`Ato 5 incompleto: ${JSON.stringify(h9Check)}`);
+  throw new Error(`Ato 5 inválido: ${JSON.stringify(h9Check)}`);
 }
 await assertUnifiedHover('#canvas-h9-map svg path.ato5-state-path[data-uf="SP"]', '#canvas-h9-map', 0);
-await page.hover('#sec-h9 .step-card[data-step="4"] .ato5-podium-card[data-podium-uf="AP"]');
+await page.hover('#sec-h9 .step-card[data-step="0"] .ato5-podium-card[data-podium-uf="AP"]');
 const h9PodiumHover = await page.evaluate(() => {
   const ap = document.querySelector('#canvas-h9-map path.ato5-state-path[data-uf="AP"]');
   const rj = document.querySelector('#canvas-h9-map path.ato5-state-path[data-uf="RJ"]');
@@ -584,9 +607,12 @@ const h9PodiumHover = await page.evaluate(() => {
   };
 });
 if (h9PodiumHover.apOp !== '1' || h9PodiumHover.apStroke !== '#142620' || Number(h9PodiumHover.apStrokeW) < 2 || h9PodiumHover.rjOp >= 0.5) {
-  throw new Error(`Hover em card Top 5 do Ato 5 não destacou estado no mapa: ${JSON.stringify(h9PodiumHover)}`);
+  throw new Error(`Hover em card Top 3 do Ato 5 não destacou estado no mapa: ${JSON.stringify(h9PodiumHover)}`);
 }
 await page.mouse.move(10, 10);
+await page.select('#ato5-comp-b', 'TO');
+const compText = await page.$eval('.ato5-comp-table', (el) => el.textContent);
+if (!compText.includes('TO')) throw new Error('Comparador do Ato 5 não atualizou para TO');
 await page.click('#ato5-compact-callouts .ato5-callout-pill[data-uf="DF"]');
 await page.waitForFunction(() => !document.getElementById('btn-map-reset-uf').hidden);
 await page.click('#btn-map-reset-uf');
@@ -596,10 +622,35 @@ await page.click('[data-ato5-cargo="6"]');
 await page.click('[data-ato5-year="2022"]');
 await page.click('[data-ato5-cargo="all"]');
 
-// 7. Boca da Taça: troca para 2026 recalcula readouts e volta ao padrão
+// 7. Boca da Taça: filtros sincronizados (ano, cargo, UF, partido) e reset completo
 const cand22 = await page.$eval('#readout-cand', (el) => el.textContent);
 await page.select('#filter-year', '2026');
 await page.waitForFunction((prev) => document.getElementById('readout-cand').textContent !== prev, {}, cand22);
+const filter26Sync = await page.evaluate(() => ({
+  limiar: document.getElementById('recorte-limiar-label')?.textContent || '',
+  h6: document.getElementById('recorte-h6-label')?.textContent || '',
+  ato5: document.getElementById('ato5-context-tag')?.textContent || '',
+}));
+if (!filter26Sync.limiar.includes('2026') || !filter26Sync.h6.includes('2026') || !filter26Sync.ato5.includes('2026')) {
+  throw new Error(`Filtro de ano 2026 não sincronizou todos os gráficos: ${JSON.stringify(filter26Sync)}`);
+}
+await page.select('#filter-cargo', '7');
+await page.select('#filter-uf', 'CE');
+const filterCargoUf = await page.evaluate(() => ({
+  h3: document.getElementById('recorte-h3-label')?.textContent || '',
+  ato5BtnHidden: document.getElementById('btn-map-reset-uf')?.hidden,
+}));
+if (!filterCargoUf.h3.includes('Estadual') || !filterCargoUf.h3.includes('Ceará') || filterCargoUf.ato5BtnHidden) {
+  throw new Error(`Filtros de cargo/UF não sincronizaram H3/Ato 5: ${JSON.stringify(filterCargoUf)}`);
+}
+await page.select('#filter-uf', 'AP');
+const compAp = await page.evaluate(() => ({
+  a: document.getElementById('ato5-comp-a')?.value,
+  b: document.getElementById('ato5-comp-b')?.value,
+}));
+if (!compAp.a || !compAp.b || compAp.a === compAp.b) {
+  throw new Error(`Comparador do Ato 5 repetiu estado ao selecionar líder #1 (AP): ${JSON.stringify(compAp)}`);
+}
 await page.click('#btn-reset-filters');
 await page.waitForFunction((prev) => document.getElementById('readout-cand').textContent === prev, {}, cand22);
 
@@ -623,7 +674,7 @@ const mobileCheck = await page.evaluate(() => {
   };
 });
 const mobIssues = {};
-for (const sel of ['#canvas-h1 svg', '#canvas-h2 svg', '#canvas-h3 svg', '#canvas-h4 svg', '#canvas-h6 svg', '#canvas-h8 svg', '#canvas-limiar svg', '#canvas-h9-map svg']) {
+for (const sel of ['#canvas-h1 svg', '#canvas-h2 svg', '#canvas-h3 svg', '#canvas-h4 svg', '#canvas-limiar svg', '#canvas-h6 svg', '#canvas-h9-map svg']) {
   const g = await checkSvgGeometry(sel, {
     textSelector: sel.includes('h3') ? 'g[aria-label="text"] text' : 'text',
     checkBounds: true,

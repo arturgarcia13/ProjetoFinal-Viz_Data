@@ -79,6 +79,7 @@ export function filterCandidates(candidates, filters = {}) {
     uf = null,
     party = null,
     parties = null,
+    slateKeys = null,
   } = filters;
 
   return candidates.filter((c) => {
@@ -87,6 +88,7 @@ export function filterCandidates(candidates, filters = {}) {
     if (uf && c.uf !== uf) return false;
     if (party && c.p !== party) return false;
     if (parties && parties.size > 0 && !parties.has(c.p)) return false;
+    if (slateKeys && slateKeys.size > 0 && !slateKeys.has(c.slateKey)) return false;
     return true;
   });
 }

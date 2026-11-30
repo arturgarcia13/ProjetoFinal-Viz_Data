@@ -1090,13 +1090,14 @@ export function computeH9AndParallel(candidates, { voteThreshold = 10 } = {}) {
  */
 export function computeH2GapEvolution(
   allCandidates,
-  { cargo = 'all', uf = null, parties = null, selectedParty = '', limit = 12 } = {},
+  { cargo = 'all', uf = null, parties = null, slateKeys = null, selectedParty = '', limit = 12 } = {},
 ) {
   const filterYear = (yr) => allCandidates.filter((c) => {
     if (c.y !== yr) return false;
     if (cargo && cargo !== 'all' && c.cargo !== cargo) return false;
     if (uf && c.uf !== uf) return false;
     if (parties && parties.size > 0 && !parties.has(c.p)) return false;
+    if (yr !== 2018 && slateKeys && slateKeys.size > 0 && !slateKeys.has(c.slateKey)) return false;
     return true;
   });
 
@@ -1400,7 +1401,7 @@ export function computeH4WomenSankey(candidates, { profile = 'all', coverageYear
  */
 export function computeH6Series(
   allCandidates,
-  { cargo = 'all', uf = null, party = null, parties = null, voteThreshold = 10 } = {},
+  { cargo = 'all', uf = null, party = null, parties = null, slateKeys = null, voteThreshold = 10 } = {},
 ) {
   const years = [2018, 2022, 2026];
   const byYear = {};
@@ -1413,6 +1414,7 @@ export function computeH6Series(
       if (uf && c.uf !== uf) return false;
       if (party && c.p !== party) return false;
       if (parties && parties.size > 0 && !parties.has(c.p)) return false;
+      if (yr !== 2018 && slateKeys && slateKeys.size > 0 && !slateKeys.has(c.slateKey)) return false;
       return true;
     });
     const h6y = computeH6(subset, { voteThreshold });
@@ -1755,14 +1757,15 @@ export function selectTopWithTies(items, key, higherIsBetter = true, limit = 5) 
 }
 
 /**
- * Ato 5 — Onde a Cota Vira Voto (27 UFs · 4 Pilares Estruturais + Consequência na Urna)
+ * Ato 5 — Onde a Cota Vira Voto (27 UFs · Top 3 Mulheres Eleitas fixo + Rankings discretos por Mediana, FEFC e >33%)
  */
-export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all', party = '', parties = null, ufList = [] } = {}) {
+export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all', party = '', parties = null, slateKeys = null, ufList = [] } = {}) {
   const subset = allCandidates.filter((c) => {
     if (c.y !== year) return false;
     if (cargo && cargo !== 'all' && c.cargo !== cargo) return false;
     if (party && c.p !== party) return false;
     if (parties && parties.size > 0 && !parties.has(c.p)) return false;
+    if (year !== 2018 && slateKeys && slateKeys.size > 0 && !slateKeys.has(c.slateKey)) return false;
     return true;
   });
 
@@ -1807,7 +1810,9 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
     }
     const validSlates = [...slatesMap.values()].filter((s) => s.nReg >= 4);
     const trappedSlates = validSlates.filter((s) => s.pctReg >= 30 && s.pctReg <= 33.34).length;
+    const gt33Slates = validSlates.filter((s) => s.pctReg > 33.34).length;
     const tetoTrapped = validSlates.length > 0 ? safeDiv(trappedSlates, validSlates.length) * 100 : 100;
+    const pctGt33 = validSlates.length > 0 ? safeDiv(gt33Slates, validSlates.length) * 100 : 0;
 
     const elF = f.filter((c) => c.el).length;
     const elTot = apto.filter((c) => c.el).length;
@@ -1827,35 +1832,62 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
       fefcSaldo: Number(fefcSaldo.toFixed(1)),
       concTop10: Number(concTop10.toFixed(1)),
       tetoTrapped: Number(tetoTrapped.toFixed(1)),
+      pctGt33: Number(pctGt33.toFixed(1)),
       eleitasPct: Number(eleitasPct.toFixed(1)),
       pillars: [false, false, false, false],
       pillarRanks: [null, null, null, null],
       eleitasRank: null,
+      medRank: null,
+      fefcRank: null,
+      gt33Rank: null,
+      isTop3Eleitas: false,
+      top3Rank: null,
     };
   });
 
   const eligible = rows.filter((r) => r.validSample);
+
+  const assignFullRanks = (pool, key, rankProp) => {
+    const sorted = [...pool].sort((a, b) => (b[key] - a[key]) || a.uf.localeCompare(b.uf));
+    let curRank = 1;
+    sorted.forEach((d, idx, arr) => {
+      if (idx > 0 && Math.abs(d[key] - arr[idx - 1][key]) > 1e-9) {
+        curRank = idx + 1;
+      }
+      d[rankProp] = curRank;
+    });
+  };
+
+  assignFullRanks(eligible, 'medF', 'medRank');
+  assignFullRanks(eligible, 'fefcSaldo', 'fefcRank');
+  assignFullRanks(eligible.filter((r) => r.slatesCount >= 2), 'pctGt33', 'gt33Rank');
+
   const pillarSpecs = [
-    { idx: 0, key: 'medDiffK', higherIsBetter: true },
+    { idx: 0, key: 'medF', higherIsBetter: true },
     { idx: 1, key: 'fefcSaldo', higherIsBetter: true },
-    { idx: 2, key: 'concTop10', higherIsBetter: true },
+    { idx: 2, key: 'pctGt33', higherIsBetter: true },
     { idx: 3, key: 'tetoTrapped', higherIsBetter: false },
   ];
 
   for (const spec of pillarSpecs) {
-    const pool = eligible.filter((r) => (spec.idx === 3 ? r.slatesCount >= 2 : true));
+    const pool = eligible.filter((r) => (spec.idx >= 2 ? r.slatesCount >= 2 : true));
     selectTopWithTies(pool, spec.key, spec.higherIsBetter, 5).forEach(({ item: w, rank }) => {
       w.pillars[spec.idx] = true;
       w.pillarRanks[spec.idx] = rank;
     });
   }
 
-  const rankedEleitas = selectTopWithTies(eligible.filter((r) => r.elTot > 0), 'eleitasPct', true, 5);
-  rankedEleitas.forEach(({ item: w, rank }) => {
-    w.eleitasRank = rank;
-  });
+  const rankedEleitas5 = selectTopWithTies(eligible.filter((r) => r.elTot > 0), 'eleitasPct', true, 5);
+  // Preenche eleitasRank para todas as UFs elegíveis com vagas, preservando empates no Top 5
+  assignFullRanks(eligible.filter((r) => r.elTot > 0), 'eleitasPct', 'eleitasRank');
+  const top5Eleitas = rankedEleitas5.map(({ item }) => item);
 
-  const top5Eleitas = rankedEleitas.map(({ item }) => item);
+  const rankedEleitas3 = selectTopWithTies(eligible.filter((r) => r.elTot > 0), 'eleitasPct', true, 3);
+  rankedEleitas3.forEach(({ item: w, rank }) => {
+    w.isTop3Eleitas = true;
+    w.top3Rank = rank;
+  });
+  const top3Eleitas = rankedEleitas3.map(({ item }) => item);
   const twoPlusCount = top5Eleitas.filter((d) => d.pillars.filter(Boolean).length >= 2).length;
   const anyPillarCount = top5Eleitas.filter((d) => d.pillars.filter(Boolean).length >= 1).length;
 
@@ -1864,14 +1896,16 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
     : {
         status: 'vaza',
         label: 'Desigualdade Estrutural por UF',
-        reason: `${twoPlusCount} de ${top5Eleitas.length} UFs líderes em eleitas (${year}) acumularam ≥ 2 pilares estruturais (★2/4–4/4), e ${anyPillarCount} de ${top5Eleitas.length} lideraram ao menos um pilar.`,
+        reason: `Os 3 líderes em mulheres eleitas (${top3Eleitas.map((u) => `${u.uf} ${u.eleitasPct.toFixed(1)}%`).join(', ')}) mostram trajetórias distintas entre mediana, FEFC e chapas >33%.`,
       };
 
   return {
     year,
     cargo,
+    party,
     rows,
     eligibleCount: eligible.length,
+    top3Eleitas,
     top5Eleitas,
     twoPlusCount,
     anyPillarCount,

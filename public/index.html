@@ -197,7 +197,7 @@
                 <g id="hemicycle-seats"></g>
                 <g id="hemicycle-threshold"></g>
                 <g id="hemicycle-kpi" text-anchor="middle">
-                  <text id="hemicycle-kpi-val" x="230" y="196" fill="#F8DF4F">34,2%</text>
+                  <text id="hemicycle-kpi-val" x="230" y="198" fill="#F8DF4F">34,2%</text>
                   <text id="hemicycle-kpi-label" x="230" y="216" fill="#FBF8F1">Candidaturas aptas</text>
                 </g>
               </svg>
@@ -292,7 +292,6 @@
       <section class="scrolly-block" id="sec-h1" data-chart="h1">
         <div class="scrolly-steps">
           <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 4 · Regra do Jogo</span>
             <h3>O piso mínimo de 30%</h3>
             <p>
               Cada chapa precisa registrar ao menos <span class="hl-gold">30% de mulheres</span>.
@@ -301,7 +300,6 @@
           </article>
 
           <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 4 · Teto Burocrático (Registradas)</span>
             <h3>Acúmulo entre 30% e 33%</h3>
             <p>
               <span id="h1-dyn-text">Veja quantas chapas ficam coladas ao piso legal.</span>
@@ -310,16 +308,14 @@
           </article>
 
           <article class="step-card" data-step="2">
-            <span class="step-tag">Passo 3 de 4 · 2022 vs. 2026 (Registradas)</span>
             <h3>O padrão persiste nas candidaturas registradas</h3>
             <p>
               Entre <span class="hl-male">2022</span> e <span class="hl-female">2026</span>, o gargalo no registro continua, enquanto as chapas abaixo de 30% permanecem minoritárias (<span id="h1-dyn-lt30">4,1% e 2,8% abaixo de 30%</span>).
-              Clique em uma faixa para filtrar os gráficos seguintes; o filtro é resetado automaticamente ao sair desta etapa.
+              Clique em uma faixa para filtrar as chapas dessa faixa nos gráficos seguintes; clique novamente na faixa ou no chip do topo para limpar.
             </p>
           </article>
 
           <article class="step-card" data-step="3">
-            <span class="step-tag">Passo 4 de 4 · Transição Registradas → Aptas</span>
             <h3>Do registro no papel às candidaturas aptas</h3>
             <p>
               Quando passam pelo crivo de indeferimentos e renúncias do TSE, parte das chapas no limite cai abaixo do piso (<span id="h1-dyn-apto-shift">4,1% → 7,1% abaixo de 30% em 2022</span>).
@@ -331,14 +327,13 @@
         <div class="scrolly-stage">
           <div class="chart-meta-row">
             <span class="chart-code-pill">Gráfico 1</span>
-            <span class="chart-recorte-label active-recorte-text">2022 · Federal + Estadual · Brasil</span>
+            <span class="chart-recorte-label" id="recorte-h1-label">2022 vs. 2026 · Federal + Estadual · Brasil</span>
           </div>
           <h3 class="chart-conclusive-title" id="title-h1">
             A maioria das chapas partidárias estaciona exatamente no limite mínimo entre 30% e 33% de mulheres
           </h3>
           <div class="chart-controls-bar">
             <div class="inline-legend is-hidden" id="legend-h1">
-              <span class="legend-item"><i class="legend-swatch" style="background:#F8DF4F;border:1px solid #C98A00"></i> Zona crítica (30%–33%)</span>
               <span class="legend-item"><i class="legend-swatch" style="background:#4B636E"></i> 2022</span>
               <span class="legend-item"><i class="legend-swatch" style="background:#FA532E"></i> 2026</span>
             </div>
@@ -370,32 +365,28 @@
       <section class="scrolly-block" id="sec-h2" data-chart="h2">
         <div class="scrolly-steps">
           <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 4 · Baseline 2022 (Top 10 Partidos)</span>
-            <h3>Orçamento inicial abaixo da paridade</h3>
+            <h3>Orçamento inicial abaixo da mesma proporção</h3>
             <p>
               A <strong>Razão da Mediana</strong> compara a receita típica de mulheres e homens. Analisamos os <strong>10 maiores partidos</strong> — as 10 legendas com mais candidaturas aptas com receita declarada em 2026 (mínimo de 5 mulheres e 5 homens em 2022 e 2026) — para evitar distorções de micro-partidos. Em <strong>2022</strong>, quase todos ficaram abaixo de <span class="hl-gold">1,0×</span>.
             </p>
           </article>
 
           <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 4 · Trajetória até 2026</span>
             <h3>Partidos seguem rumos opostos</h3>
             <p>
-              Poucas siglas superam a paridade (<span class="hl-emerald">≥ 1,0×</span>). Na maioria, o abismo permanece ou <span class="hl-female">se aprofunda</span> em 2026. Clique em um partido para destacá-lo.
+              Poucas siglas alcançam a mesma proporção (<span class="hl-emerald">≥ 1,0×</span>). Na maioria, a diferença permanece ou <span class="hl-female">se aprofunda</span> em 2026. Clique em um partido para destacá-lo.
             </p>
             <div class="diag-slot" id="verdict-h2"><span class="diag-pill diag-vaza">Diagnóstico: Vaza nesta etapa</span></div>
           </article>
 
           <article class="step-card" data-step="2">
-            <span class="step-tag">Passo 3 de 4 · Composição da Renda (2022)</span>
             <h3>Fundo público sustenta mulheres em 2022</h3>
             <p>
-              Considerando todos os partidos em <strong>2022</strong>, o <strong>Fundo Público (FEFC/FP)</strong> responde por <span id="h2-dyn-pub">—</span> da receita feminina, enquanto recursos privados se concentram nos homens.
+              Em <strong>2022</strong>, o <strong>Fundo Público (FEFC/FP)</strong> responde por <span id="h2-dyn-pub">—</span> da receita feminina, enquanto recursos privados se concentram nos homens.
             </p>
           </article>
 
           <article class="step-card" data-step="3">
-            <span class="step-tag">Passo 4 de 4 · Comparação 2022 vs. 2026</span>
             <h3>Dependência do fundo público cresce em 2026</h3>
             <p>
               Ao adicionar a barra de <strong>2026</strong>, a comparação direta mostra a fatia do <strong>Fundo Público</strong> subindo para <span id="h2-dyn-pub-26">—</span> entre mulheres (vs. <span id="h2-dyn-pub-m26">—</span> entre homens) frente a 2022.
@@ -413,10 +404,8 @@
           </h3>
           <div class="chart-controls-bar">
             <div class="inline-legend" id="legend-h2">
-              <span class="legend-item"><i class="legend-swatch is-circle" style="background:#4B636E"></i> 2022 (início)</span>
-              <span class="legend-item"><i class="legend-swatch is-circle" style="background:#FA532E"></i> 2026 · Recuou</span>
-              <span class="legend-item"><i class="legend-swatch is-circle" style="background:#0284C7"></i> 2026 · Avançou (&lt;1,0×)</span>
-              <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> 2026 · Paridade (≥1,0×)</span>
+              <span class="legend-item"><i class="legend-swatch is-circle" style="background:#0284C7"></i> 2022</span>
+              <span class="legend-item"><i class="legend-swatch is-circle" style="background:#FA532E"></i> 2026</span>
             </div>
           </div>
           <div class="svg-holder" id="canvas-h2"></div>
@@ -427,7 +416,6 @@
       <section class="scrolly-block" id="sec-h3" data-chart="h3">
         <div class="scrolly-steps">
           <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 3 · Regra do STF</span>
             <h3>Proporcionalidade no caixa</h3>
             <p>
               Pela <strong>ADI 5617</strong>, a fatia do Fundo Público deve acompanhar o <span class="hl-gold">% de candidatas</span>. Acima da diagonal há proporcionalidade; abaixo, subfinanciamento.
@@ -435,7 +423,6 @@
           </article>
 
           <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 3 · 5 Piores em Distância (p.p.)</span>
             <h3>Foco nos 5 piores partidos abaixo da meta</h3>
             <p>
               Rotulamos apenas os <strong>5 piores partidos em distância negativa</strong> abaixo da linha Y = X (em pontos percentuais), dentro de um déficit total de <span id="h3-dyn-deficit">—</span>. Passe o cursor sobre qualquer bolha ou clique para filtrar.
@@ -444,7 +431,6 @@
           </article>
 
           <article class="step-card" data-step="2">
-            <span class="step-tag">Passo 3 de 3 · Geral → Câmara Federal</span>
             <h3>Gargalo maior na Câmara Federal</h3>
             <p>
               Ao entrar aqui, o gráfico transita de <strong>Geral</strong> para <span class="hl-female">Deputado Federal</span>, onde campanhas custam mais e a distância abaixo da diagonal se acentua.
@@ -484,7 +470,6 @@
       <section class="scrolly-block" id="sec-h4" data-chart="h4">
         <div class="scrolly-steps">
           <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 2 · Origem e Corte de 1.000 Votos</span>
             <h3>Entrada pública vs. privada por desempenho</h3>
             <p>
               Considerando apenas candidaturas <strong>aptas</strong>, separamos a entrada de <strong>Fundo Público (FEFC + Fundo Partidário)</strong> e <strong>Recursos Privados</strong> entre <span class="hl-female">mulheres</span> e <span class="hl-male">homens</span> acima e abaixo de <strong>1.000 votos</strong>.
@@ -492,7 +477,6 @@
           </article>
 
           <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 2 · Destino do Gasto</span>
             <h3>Para onde vai o gasto em cada perfil</h3>
             <p>
               Rastreamos separadamente cada destino da despesa: <span class="hl-pink">Fornecedores Compartilhados</span>, <strong>Campanha Direta</strong>, <strong>Repasses a Candidaturas</strong> e <strong>Direção Partidária</strong>. Passe o cursor sobre qualquer fluxo ou bloco para ver os valores.
@@ -509,16 +493,6 @@
           <h3 class="chart-conclusive-title" id="title-h4">
             Fluxo de recursos entre Fundo Público, Recursos Privados, perfis de votação (1.000 votos) e destinos do gasto
           </h3>
-          <div class="chart-controls-bar">
-            <div class="inline-legend" id="legend-h4">
-              <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> Fundo Público</span>
-              <span class="legend-item"><i class="legend-swatch" style="background:#E5A910"></i> Recursos Privados</span>
-              <span class="legend-item"><i class="legend-swatch" style="background:#FA532E"></i> Mulheres (F)</span>
-              <span class="legend-item"><i class="legend-swatch" style="background:#4B636E"></i> Homens (M)</span>
-              <span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> Fornec. Compartilhado</span>
-              <span class="legend-item"><i class="legend-swatch" style="background:#0284C7"></i> Campanha Direta</span>
-            </div>
-          </div>
           <div class="svg-holder" id="canvas-h4"></div>
         </div>
       </section>
@@ -541,7 +515,6 @@
       <section class="scrolly-block" id="sec-h5" data-chart="h5">
         <div class="scrolly-steps">
           <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 3 · Candidatas na Chapa</span>
             <h3>Todas cumprem o piso no papel</h3>
             <p>
               Nos 10 maiores partidos, as <span class="hl-male">candidaturas femininas</span> superam a linha de <span class="hl-gold">30%</span> na largada.
@@ -549,7 +522,6 @@
           </article>
 
           <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 3 · Votos Nominais</span>
             <h3>Queda abrupta já na urna</h3>
             <p>
               Na contagem dos <span class="hl-gold">votos nominais</span>, a fatia feminina despenca (<span id="h5-dyn-drop">—</span>) — provando que o gargalo precede o cálculo das sobras.
@@ -558,7 +530,6 @@
           </article>
 
           <article class="step-card" data-step="2">
-            <span class="step-tag">Passo 3 de 3 · Cadeiras Eleitas</span>
             <h3>Poucas chegam à posse</h3>
             <p>
               Na etapa final das <span class="hl-female">eleitas</span>, raras legendas sustentam 30%. Clique em um partido para destacá-lo nos demais gráficos.
@@ -579,7 +550,6 @@
               <span class="legend-item"><i class="legend-swatch" style="background:#4B636E"></i> 1. Candidatas</span>
               <span class="legend-item"><i class="legend-swatch" style="background:#E5A910"></i> 2. Votos nominais</span>
               <span class="legend-item"><i class="legend-swatch" style="background:#FA532E"></i> 3. Eleitas</span>
-              <span class="legend-item"><i class="legend-swatch is-line" style="color:#007D5B"></i> Meta 30%</span>
             </div>
           </div>
           <div class="svg-holder" id="canvas-h5"></div>
@@ -590,7 +560,6 @@
       <section class="scrolly-block" id="sec-limiar" data-chart="limiar">
         <div class="scrolly-steps">
           <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 3 · Orçamento e Proporcionalidade</span>
             <h3>30%–33% vs. acima de 33%</h3>
             <p>
               Excluindo unidades abaixo de 30% (que já descumprem a cota), o <strong>slopegraph</strong> compara quem estaciona entre <span class="hl-gold">30% e 33%</span> com quem supera <span class="hl-emerald">33%</span> na <strong>mediana de investimento</strong> e na <strong>proporcionalidade do fundo público</strong>.
@@ -598,7 +567,6 @@
           </article>
 
           <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 3 · Distribuição do Recurso</span>
             <h3>Distribuição suave ou concentrada?</h3>
             <p>
               Medimos quanto do fundo público feminino vai para as <strong>10% mais financiadas</strong> frente aos <strong>90% restantes</strong>, avaliando a inclinação entre as duas faixas.
@@ -606,7 +574,6 @@
           </article>
 
           <article class="step-card" data-step="2">
-            <span class="step-tag">Passo 3 de 3 · Resultado na Urna</span>
             <h3>Impacto direto nas eleitas</h3>
             <p>
               <span id="limiar-dyn-text">Compare a proporção de mulheres eleitas entre as duas faixas</span> e alterne entre a visão <strong>Por Chapa</strong> e <strong>Por Partido</strong> para avaliar o recorte.
@@ -634,6 +601,7 @@
                 <button type="button" class="segmented-btn" data-limiar-unit="party">Por Partido</button>
               </div>
               <div class="segmented-group" id="controls-limiar-year">
+                <button type="button" class="segmented-btn" data-limiar-year="2018">2018</button>
                 <button type="button" class="segmented-btn active" data-limiar-year="2022">2022</button>
                 <button type="button" class="segmented-btn" data-limiar-year="2026">2026</button>
               </div>
@@ -645,7 +613,7 @@
     </section>
 
     <!-- ===================================================================
-         ATO 04 · H6 (CONSOLIDADO) E H8 (ADAPTAÇÃO TÁTICA 2018 → 2026)
+         ATO 04 · H6 + H8 UNIFICADOS (CONTA ZERADA, LOTE PADRONIZADO E VOTAÇÃO RESIDUAL)
          =================================================================== -->
     <section class="act-section" id="ato-04" tabindex="-1">
       <div class="act-divider act-divider-flex">
@@ -654,48 +622,44 @@
           <h2 class="act-heading">Sinais inconclusivos na contabilidade e adaptação tática</h2>
           <p class="act-transition-lead">
             Aplicando os critérios objetivos observáveis da <span class="hl-gold">Súmula nº 73 do TSE</span> sob a mesma régua para homens e mulheres,
-            os indicadores isolados mostram diferenças inexpressivas entre gêneros — registrando o caráter <strong>inconclusivo</strong> dessa frente sem comprovação documental robusta.
+            os indicadores isolados mostram diferenças próximas entre gêneros — registrando o caráter <strong>inconclusivo</strong> dessa frente sem comprovação documental robusta.
           </p>
         </div>
 
-        <label class="inline-threshold-box" title="Limiar máximo de votos válidos para o Sinal A">
-          <span>Limiar Sinal A ≤ <strong id="threshold-out">10</strong> votos</span>
-          <input id="filter-threshold" type="range" min="0" max="50" step="5" value="10" aria-label="Limiar de votos do Sinal A" />
+        <label class="inline-threshold-box" title="Limiar máximo de votos válidos para votação residual">
+          <span>Votação residual ≤ <strong id="threshold-out">10</strong> votos</span>
+          <input id="filter-threshold" type="range" min="0" max="50" step="5" value="10" aria-label="Limiar de votos para votação residual" />
         </label>
       </div>
 
-      <!-- GRÁFICO 7 (H6 — Sinais A, B e C em candidaturas APTAS: 2018 F -> 2022 F -> 2026 F -> 2026 F+M) -->
+      <!-- GRÁFICO 7 (H6 + H8 — Votação residual, Conta zerada e Lote padronizado em candidaturas APTAS: 2018 F -> 2022 F -> 2026 F -> F+M) -->
       <section class="scrolly-block" id="sec-h6" data-chart="h6">
         <div class="scrolly-steps">
           <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 4 · 2018 · Somente Mulheres Aptas</span>
-            <h3>Sinais A, B e C em 2018</h3>
+            <h3>Indicadores contábeis e de votação em 2018</h3>
             <p>
-              Analisando <strong>exclusivamente candidaturas aptas</strong>, medimos três sinais objetivos nos microdados do TSE em <strong>2018</strong> para mulheres: <strong>Sinal A</strong> (votação ≤ limiar), <strong>Sinal B</strong> (receita zerada R$ 0) e <strong>Sinal C (lote padronizado)</strong>: grupo de <strong>≥ 3 candidaturas aptas</strong> da mesma UF e partido com <strong>valor idêntico ao centavo</strong> no mesmo fornecedor/data ou no mesmo repasse FEFC+FP.
+              Analisando <strong>exclusivamente candidaturas aptas</strong>, medimos três critérios objetivos nos microdados do TSE em <strong>2018</strong> para mulheres: <strong>Votação residual</strong> (≤ limiar de votos), <strong>Conta zerada (R$ 0)</strong> e <strong>Lote padronizado (≥ 3 idênticos)</strong> — grupo de ≥ 3 candidaturas aptas da mesma UF e partido com valor idêntico ao centavo no mesmo fornecedor/data ou repasse FEFC+FP.
             </p>
           </article>
 
           <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 4 · Transição 2018 → 2022 (Mulheres Aptas)</span>
-            <h3>Mudança de perfil contábil em 2022</h3>
+            <h3>Caem as contas zeradas, sobem os lotes padronizados</h3>
             <p>
-              Ao avançar para <strong>2022</strong> (ainda entre mulheres aptas), as contas zeradas (Sinal B) recuam após a consolidação da Súmula 73, enquanto os lotes padronizados (Sinal C) ganham peso (<span id="h6-dyn-f22">—</span>).
+              Ao avançar para <strong>2022</strong> (entre mulheres aptas), as <strong>contas zeradas (R$ 0)</strong> recuam após a consolidação da Súmula 73, enquanto os <strong>lotes padronizados</strong> ganham peso (<span id="h6-dyn-f22">—</span>).
             </p>
           </article>
 
           <article class="step-card" data-step="2">
-            <span class="step-tag">Passo 3 de 4 · Transição 2022 → 2026 (Mulheres Aptas)</span>
-            <h3>Série feminina até 2026</h3>
+            <h3>Adaptação tática persiste até 2026</h3>
             <p>
-              Na transição para <strong>2026</strong> entre mulheres aptas (<span id="h6-dyn-f26">—</span>), o Sinal C permanece elevado enquanto a votação residual (Sinal A) oscila conforme o patamar de votos escolhido.
+              Na transição para <strong>2026</strong> entre mulheres aptas (<span id="h6-dyn-f26">—</span>), as contas zeradas seguem em queda e os lotes padronizados permanecem elevados — evidenciando adaptação tática que evita o zero bruto.
             </p>
           </article>
 
           <article class="step-card" data-step="3">
-            <span class="step-tag">Passo 4 de 4 · Mulheres vs. Homens (2026 · Aptas/os)</span>
             <h3>Homens têm taxas próximas — evidência inconclusiva</h3>
             <p>
-              Ao inserir os <span class="hl-male">homens aptos em 2026</span> sob a mesma régua, os três sinais aparecem em proporções próximas entre os dois gêneros (<span id="h6-dyn-summary">—</span>). Sem atos efetivos de campanha nos microdados, o quadro é <strong>inconclusivo</strong> para comprovar fraude isoladamente.
+              Ao inserir os <span class="hl-male">homens aptos</span> sob a mesma régua, os três critérios aparecem em proporções próximas entre os dois gêneros (<span id="h6-dyn-summary">—</span>). Sem atos efetivos de campanha nos microdados, o quadro é <strong>inconclusivo</strong> para comprovar fraude isoladamente.
             </p>
             <div class="diag-slot" id="verdict-h6"><span class="diag-pill diag-inconclusivo">Diagnóstico: Inconclusivo</span></div>
           </article>
@@ -707,7 +671,7 @@
             <span class="chart-recorte-label" id="recorte-h6-label">2018 · Apenas candidaturas aptas (Mulheres)</span>
           </div>
           <h3 class="chart-conclusive-title" id="title-h6">
-            Sinais A, B e C entre candidaturas aptas (2018 → 2026) — evidência inconclusiva ao comparar mulheres e homens
+            Votação residual, conta zerada e lote padronizado entre candidaturas aptas (2018 → 2026) — evidência inconclusiva entre gêneros
           </h3>
           <div class="chart-controls-bar">
             <div class="inline-legend" id="legend-h6">
@@ -723,54 +687,6 @@
           <div class="svg-holder" id="canvas-h6"></div>
         </div>
       </section>
-
-      <!-- GRÁFICO 8 (H8 — Hipótese 8: Adaptação Tática 2018 → 2022 → 2026) -->
-      <section class="scrolly-block" id="sec-h8" data-chart="h8">
-        <div class="scrolly-steps">
-          <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 3 · O Modelo Clássico em 2018</span>
-            <h3>Em 2018, contas zeradas dominavam</h3>
-            <p>
-              Na eleição de <strong>2018</strong>, a <strong>receita zerada (R$ 0)</strong> era o principal rastro de candidaturas sem estrutura financeira — alvo direto de cassações pela Súmula 73 do TSE.
-            </p>
-          </article>
-
-          <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 3 · Transição 2018 → 2026</span>
-            <h3>Caem zeros, sobem lotes padronizados</h3>
-            <p>
-              Ao transicionar de <strong>2018</strong> até <span class="hl-female">2026</span>, contas zeradas recuam (<span id="h8-dyn-zero">—</span>), mas crescem os <span class="hl-pink">pacotes padronizados em lote</span> (<span id="h8-dyn-std">—</span>) que evitam o zero bruto.
-            </p>
-            <div class="diag-slot" id="verdict-h8"><span class="diag-pill diag-inconclusivo">Diagnóstico: Adaptação tática em curso</span></div>
-          </article>
-
-          <article class="step-card" data-step="2">
-            <span class="step-tag">Passo 3 de 3 · Soma Combinada (2018 → 2026)</span>
-            <h3>Volume vulnerável segue alto</h3>
-            <p>
-              Somando os dois regimes contábeis ao longo da trajetória <strong>2018 → 2026</strong>, a parcela vulnerável permanece elevada — evidenciando adaptação tática dos repasses.
-            </p>
-          </article>
-        </div>
-
-        <div class="scrolly-stage">
-          <div class="chart-meta-row">
-            <span class="chart-code-pill">Gráfico 8</span>
-            <span class="chart-recorte-label active-recorte-text">Hipótese 8 · Transição 2018 → 2022 → 2026 (Mulheres APTO)</span>
-          </div>
-          <h3 class="chart-conclusive-title" id="title-h8">
-            Em 2026, caem as contas zeradas brutas entre mulheres, mas crescem as movimentações mínimas e padronizadas em lote
-          </h3>
-          <div class="chart-controls-bar">
-            <div class="inline-legend">
-              <span class="legend-item"><i class="legend-swatch" style="background:#FA532E"></i> Receita zerada (Sinal B)</span>
-              <span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> Lote padronizado (Sinal C)</span>
-              <span class="legend-item"><i class="legend-swatch is-line" style="color:#4B636E"></i> Soma combinada (B + C)</span>
-            </div>
-          </div>
-          <div class="svg-holder" id="canvas-h8"></div>
-        </div>
-      </section>
     </section>
 
     <!-- ===================================================================
@@ -781,50 +697,44 @@
         <span class="act-eyebrow">Ato 5 de 5 · Geografia da Cota</span>
         <h2 class="act-heading">Onde a Cota Vira Voto</h2>
         <p class="act-transition-lead">
-          Role pelos cinco passos para acompanhar a relação de <span class="hl-gold">causa e consequência</span> nos 27 estados:
-          onde o financiamento e a montagem das chapas acumulam condições estruturais (anéis dourados ★1/4–4/4) e onde elas coincidem com mulheres eleitas na urna.
+          Partimos dos <span class="hl-female">três estados que mais elegeram mulheres</span> — mantidos destacados nos cinco passos — para observar de forma discreta onde eles aparecem em mediana de receita, proporcionalidade do FEFC e chapas além do piso (&gt;33%), encerrando na síntese com comparador por estado.
         </p>
       </div>
 
       <section class="scrolly-block" id="sec-h9" data-chart="h9">
         <div class="scrolly-steps" id="ato5-steps-col">
           <article class="step-card is-active" data-step="0">
-            <span class="step-tag">Passo 1 de 5 · Pilar 1 · Mediana por Gênero</span>
-            <h3>Onde as candidatas largam com maior caixa mediano</h3>
+            <h3>Os três estados que mais elegeram mulheres</h3>
             <p>
-              Comparamos a receita mediana das <span class="hl-female">mulheres</span> frente à dos <span class="hl-male">homens</span> em cada estado. Os 5 líderes recebem o primeiro <span class="hl-gold">anel dourado de memória estrutural (★1/4)</span>, que permanece visível nos passos seguintes.
+              Destacamos os <strong>3 estados com maior % de mulheres eleitas</strong> na Câmara e nas Assembleias. Eles permanecem fixos e destacados ao longo de todos os passos seguintes para servir de referência.
             </p>
           </article>
 
           <article class="step-card" data-step="1">
-            <span class="step-tag">Passo 2 de 5 · Pilar 2 · Proporcionalidade Pública</span>
-            <h3>Onde o Fundo Eleitoral supera o peso feminino na chapa</h3>
+            <h3>Ranking por orçamento de mediana</h3>
             <p>
-              Medimos o saldo entre a fatia do <strong>FEFC</strong> destinada às mulheres e sua proporção de candidaturas. Os 5 líderes ganham ou ampliam seus anéis dourados (até <strong>★2/4</strong>).
+              Ordenamos os 27 estados pela <strong>receita mediana feminina (R$)</strong> de forma discreta no mapa e na lista, observando em que posição aparecem os 3 líderes em mulheres eleitas.
             </p>
           </article>
 
           <article class="step-card" data-step="2">
-            <span class="step-tag">Passo 3 de 5 · Pilar 3 · Concentração no Top 10%</span>
-            <h3>Onde o fundo feminino concentra nas 10% mais financiadas</h3>
+            <h3>Ranking por proporcionalidade do FEFC</h3>
             <p>
-              <strong>Concentração</strong> mede qual porcentagem de todo o <strong>FEFC feminino</strong> do estado vai para apenas as <strong>10% candidatas mais financiadas</strong> (frente às 90% restantes). Uma distribuição pulverizada dilui o fundo em candidaturas sem voto; os 5 estados iluminados concentram maior fatia no topo.
+              Medimos o saldo entre a fatia do <strong>FEFC</strong> destinada às mulheres e sua proporção de candidaturas, exibindo de forma discreta o ranking estadual junto aos 3 destaques da urna.
             </p>
           </article>
 
           <article class="step-card" data-step="3">
-            <span class="step-tag">Passo 4 de 5 · Pilar 4 · Teto Burocrático</span>
-            <h3>Onde os partidos vão além do limite de 30%–33%</h3>
+            <h3>Ranking por chapas além do piso (&gt;33%)</h3>
             <p>
-              Em boa parte do país, a cota mínima opera como teto burocrático. Os 5 estados destacados têm a <strong>menor proporção de chapas presas entre 30% e 33%</strong>, revelando abertura além do mínimo legal.
+              Ranqueamos os estados pela fatia de <strong>chapas com mais de 33% de mulheres</strong> registradas — mostrando onde a abertura além do mínimo legal acompanha (ou não) os líderes em eleição.
             </p>
           </article>
 
           <article class="step-card" data-step="4">
-            <span class="step-tag">Passo 5 de 5 · Consequência na Urna</span>
-            <h3>Onde condições estruturais coincidem com mais cadeiras</h3>
+            <h3>Síntese &amp; Comparador por Estado</h3>
             <p>
-              Destacamos os 5 estados com maior <strong>% de mulheres eleitas</strong> sobre os anéis dourados acumulados (★1/4–4/4). Onde o destaque encontra o anel dourado, a relação causa-efeito salta aos olhos.
+              Consolidamos os quatro indicadores por estado e abrimos um comparador direto para contrastar o desempenho dos líderes na urna com qualquer outra UF.
             </p>
             <div class="diag-slot" id="verdict-h9"><span class="diag-pill diag-vaza">Diagnóstico: Desigualdade estrutural por UF</span></div>
           </article>
@@ -832,21 +742,20 @@
 
         <div class="scrolly-stage">
           <div class="chart-meta-row">
-            <span class="chart-code-pill" id="ato5-active-pill">Passo 1/5 · Mediana por Gênero</span>
+            <span class="chart-code-pill">Mapa · Ato 5</span>
             <span class="chart-recorte-label" id="ato5-context-tag">2022 · Todos os cargos · Dados reais TSE</span>
           </div>
 
           <div class="ato5-nav-pills" id="ato5-nav-pills" aria-label="Salto rápido entre os 5 passos do Ato 5"></div>
 
           <h3 class="chart-conclusive-title" id="title-h9">
-            Onde as condições de caixa e chapa acumulam vantagens estruturais e viram cadeiras eleitas
+            Os 3 estados líderes em mulheres eleitas frente aos rankings de mediana, FEFC e chapas acima de 33%
           </h3>
 
           <div class="chart-controls-bar">
             <div class="inline-legend">
-              <span class="legend-item"><i class="legend-swatch" style="background:#FA532E"></i> <span id="ato5-legend-top5">Top 5 neste pilar</span></span>
-              <span class="legend-item"><i class="legend-swatch" style="background:#FBF8F1;border:2px solid #C98A00"></i> Memória estrutural (★1/4–4/4)</span>
-              <span class="legend-item"><i class="legend-swatch" style="background:#E6EEEA;border:1px solid #B9CAC2"></i> Demais UFs</span>
+              <span class="legend-item"><i class="legend-swatch" style="background:#FA532E"></i> <span id="ato5-legend-top3">Top 3 Mulheres Eleitas (fixo)</span></span>
+              <span class="legend-item"><i class="legend-swatch" style="background:#B8D8C9;border:1px solid #86B39F"></i> Ranking discreto (27 UFs)</span>
             </div>
             <div class="controls-cluster">
               <div class="segmented-group" id="ato5-cargo-group" role="group" aria-label="Filtro de cargo no Ato 5">
@@ -872,7 +781,7 @@
           </div>
 
           <div class="ato5-stage-foot">
-            <span>Passe o mouse ou clique em qualquer estado ou pódio para ver o raio-X completo</span>
+            <span>Passe o mouse ou clique em qualquer estado ou linha do ranking para destacar e comparar</span>
             <span id="ato5-eligible-note" class="tabular">27 UFs · contorno geográfico real (IBGE)</span>
           </div>
         </div>
@@ -890,8 +799,8 @@
     <a href="#ato-01"><b>1 · No papel</b><span id="recap-1">A maioria das chapas para entre 30% e 33%: o piso virou teto.</span></a>
     <a href="#ato-02"><b>2 · No dinheiro</b><span id="recap-2">O fundo público existe, mas o repasse e o recurso privado favorecem os homens na maioria das siglas.</span></a>
     <a href="#ato-03"><b>3 · Na urna</b><span id="recap-3">A queda aparece já nos votos nominais, e o teto de 30%–33% limita orçamento e eleitas frente a &gt;33%.</span></a>
-    <a href="#ato-04"><b>4 · Sinais de alerta</b><span id="recap-4">Sinais contábeis isolados são inconclusivos entre gêneros, com migração de contas zeradas para lotes padronizados.</span></a>
-    <a href="#ato-05"><b>5 · No território</b><span id="recap-5">Os estados onde a cota vira voto tendem a acumular condições estruturais em caixa, FEFC e abertura além do mínimo legal.</span></a>
+    <a href="#ato-04"><b>4 · Sinais de alerta</b><span id="recap-4">Votação residual, conta zerada e lote padronizado são próximos entre gêneros, com migração de zeros para lotes em 2026.</span></a>
+    <a href="#ato-05"><b>5 · No território</b><span id="recap-5">Os três líderes em mulheres eleitas revelam caminhos regionais distintos entre mediana, proporcionalidade do FEFC e chapas acima de 33%.</span></a>
   </section>
 
   <section class="boca-da-taca-section" id="boca-da-taca" tabindex="-1">
@@ -952,7 +861,7 @@
           <strong id="readout-eleitas">—</strong>
         </div>
         <div class="readout-box">
-          <span>Mulheres c/ Sinal A + B/C</span>
+          <span>Mulheres c/ ≥2 alertas (voto/conta)</span>
           <strong id="readout-alertas">—</strong>
         </div>
       </div>
@@ -994,10 +903,10 @@
 
         <div class="method-notes-grid">
           <p class="method-note">
-            <strong>Escopo e Chapa Legal:</strong> Deputado Federal (<code>CD_CARGO = 6</code>) e Deputado Estadual (<code>CD_CARGO = 7</code>) nas 27 UFs (Deputado Distrital excluído). Em 2022 e 2026 a unidade legal de chapa é a Federação partidária ou Partido Isolado por <code>(UF, Cargo)</code>; em 2018 vigoravam coligações proporcionais (usado como controle histórico no Ato 4). Microchapas (&lt;4 candidaturas) ficam fora dos gráficos percentuais por chapa (H1 e Gráfico 6), mas integram todos os cálculos individuais (H2–H6, Gráfico 8, Ato 5 e funil).
+            <strong>Escopo e Chapa Legal:</strong> Deputado Federal (<code>CD_CARGO = 6</code>) e Deputado Estadual (<code>CD_CARGO = 7</code>) nas 27 UFs (Deputado Distrital excluído). Em 2022 e 2026 a unidade legal de chapa é a Federação partidária ou Partido Isolado por <code>(UF, Cargo)</code>; em 2018 vigoravam coligações proporcionais (usado como controle histórico no Ato 4). Microchapas (&lt;4 candidaturas) ficam fora dos gráficos percentuais por chapa (H1 e Gráfico 6), mas integram todos os cálculos individuais (H2–H6, Ato 5 e funil).
           </p>
           <p class="method-note">
-            <strong>Salvaguarda Jurídica (Súmula nº 73/TSE) e LGPD:</strong> Os sinais estatísticos analisados no H4 (prestação de contas), no Gráfico 7 (H6) e no Gráfico 8 (H8) observam padrões objetivos de votação residual, conta zerada e movimentação padronizada em lote (Sinais B e C são mutuamente exclusivos; ausência de atos de campanha não consta nos CSVs) e não constituem prova ou juízo jurídico individual. Em conformidade com a LGPD e a Res. TSE 23.729/2024, os arquivos JSON ocultam nomes civis, CPFs e e-mails.
+            <strong>Salvaguarda Jurídica (Súmula nº 73/TSE) e LGPD:</strong> Os critérios estatísticos analisados no Gráfico 4 (prestação de contas) e no Gráfico 7 (votação residual, conta zerada R$ 0 e lote padronizado em ≥3 candidaturas — estes dois últimos mutuamente exclusivos; ausência de atos de campanha não consta nos CSVs) observam padrões objetivos e não constituem prova ou juízo jurídico individual. Em conformidade com a LGPD e a Res. TSE 23.729/2024, os arquivos JSON ocultam nomes civis, CPFs e e-mails.
           </p>
           <p class="method-note">
             <strong>Fontes:</strong> Portal de Dados Abertos do TSE (<code>consulta_cand</code>, <code>votacao_candidato_munzona</code>, <code>receitas_candidatos</code>, <code>despesas_contratadas_candidatos</code> — 2018, 2022 e 2026), Lei nº 14.211/2021, ADI 5617/STF e Súmula nº 73/TSE. · <strong>Autoria:</strong> Letícia Frota e Artur Garcia · UFC · Visualização de Dados.

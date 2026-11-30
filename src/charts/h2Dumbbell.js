@@ -5,12 +5,12 @@ import { bindTooltipEvents, buildTooltipCard, createChartTooltip, fmtCompactBrl,
 
 const SHORT = { REPUBLICANOS: 'REPUBL.', SOLIDARIEDADE: 'SOLID.', CIDADANIA: 'CIDAD.' };
 
-// Cores dedicadas e imutáveis por rótulo dentro do Gráfico 2
+// Cores fixas no Gráfico 2: 2022 em azul, 2026 em laranja, conector neutro
 const H2_COLORS = {
-  y2022: '#4B636E',
-  y2026Recuou: '#FA532E',
-  y2026Avancou: '#0284C7',
-  y2026Paridade: '#007D5B',
+  y2022: '#0284C7',
+  y2026: '#FA532E',
+  connector: '#94A3B8',
+  refLine: '#007D5B',
   pub: '#007D5B',
   priv: '#F8DF4F',
   privStroke: '#C98A00',
@@ -42,7 +42,7 @@ export function renderH2Dumbbell(
   const isCompact = width < 480;
 
   if (isCompositionOnly) {
-    renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width, isCompact });
+    renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width, isCompact, selectedParty });
     return;
   }
 
@@ -94,30 +94,10 @@ export function renderH2Dumbbell(
     });
   }
 
-  const defs = svg.append('defs');
-  [
-    { id: 'h2-arr-recuou', color: H2_COLORS.y2026Recuou },
-    { id: 'h2-arr-paridade', color: H2_COLORS.y2026Paridade },
-    { id: 'h2-arr-avancou', color: H2_COLORS.y2026Avancou },
-  ].forEach((m) => {
-    defs.append('marker')
-      .attr('id', m.id)
-      .attr('viewBox', '0 -4 8 8')
-      .attr('refX', 6.5)
-      .attr('refY', 0)
-      .attr('markerUnits', 'userSpaceOnUse')
-      .attr('markerWidth', 8)
-      .attr('markerHeight', 8)
-      .attr('orient', 'auto')
-      .append('path')
-      .attr('d', 'M0,-3.6L7.5,0L0,3.6Z')
-      .attr('fill', m.color);
-  });
-
   const getRowStyle = (d) => {
-    if (d.r26 >= 1.0) return { color: H2_COLORS.y2026Paridade, marker: 'url(#h2-arr-paridade)', status: 'Paridade ≥ 1,0×', tone: 'above' };
-    if (d.r26 < d.r22) return { color: H2_COLORS.y2026Recuou, marker: 'url(#h2-arr-recuou)', status: 'Recuou em 2026', tone: 'below' };
-    return { color: H2_COLORS.y2026Avancou, marker: 'url(#h2-arr-avancou)', status: 'Avançou (< 1,0×)', tone: 'neutral' };
+    if (d.r26 >= 1.0) return { status: 'Mesma proporção (≥ 1,0×)', tone: 'above' };
+    if (d.r26 < d.r22) return { status: 'Afastou-se em 2026', tone: 'below' };
+    return { status: 'Aproximou-se (< 1,0×)', tone: 'neutral' };
   };
 
   const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
@@ -134,21 +114,32 @@ export function renderH2Dumbbell(
     .call((a) => a.selectAll('.tick text').attr('fill', SEMANTIC_PALETTE.muted).style('font-size', '11px'));
 
   g.append('text')
+    .attr('class', 'h2-x-label')
     .attr('x', W / 2)
     .attr('y', dbH + 34)
     .attr('text-anchor', 'middle')
     .attr('fill', SEMANTIC_PALETTE.muted)
     .style('font-size', '10.5px')
     .style('font-weight', '600')
-    .text('Razão da Receita Mediana (Mulheres ÷ Homens)');
+    .text('Razão da receita mediana (Mulheres ÷ Homens)');
 
-  // Eixo Y sem linhas pontilhadas (apenas trilho sólido muito sutil)
+  // Eixo Y nomeado e sem linhas pontilhadas
+  g.append('text')
+    .attr('class', 'h2-y-label')
+    .attr('x', -10)
+    .attr('y', -14)
+    .attr('text-anchor', 'end')
+    .attr('fill', SEMANTIC_PALETTE.muted)
+    .style('font-size', '10px')
+    .style('font-weight', '700')
+    .text('Partido');
+
   g.append('g')
     .call(d3.axisLeft(y).tickSize(0).tickFormat((d) => (isCompact && SHORT[d] ? SHORT[d] : d)))
     .call((a) => a.select('.domain').remove())
     .call((a) => a.selectAll('.tick text').attr('fill', SEMANTIC_PALETTE.ink).style('font-size', isCompact ? '10px' : '11px').style('font-weight', '700'));
 
-  // Linha de referência de paridade sólida e discreta (sem pontilhado)
+  // Linha de referência de mesma proporção (1,0×) sólida e discreta
   if (xMin <= 1.0 && xMax >= 1.0) {
     const parityX = x(1.0);
     g.append('line')
@@ -156,18 +147,18 @@ export function renderH2Dumbbell(
       .attr('x2', parityX)
       .attr('y1', -6)
       .attr('y2', dbH)
-      .attr('stroke', H2_COLORS.y2026Paridade)
-      .attr('stroke-opacity', 0.45)
+      .attr('stroke', H2_COLORS.refLine)
+      .attr('stroke-opacity', 0.48)
       .attr('stroke-width', 1.5);
 
     g.append('text')
       .attr('x', parityX)
       .attr('y', -14)
       .attr('text-anchor', 'middle')
-      .attr('fill', H2_COLORS.y2026Paridade)
+      .attr('fill', H2_COLORS.refLine)
       .style('font-size', '10.5px')
       .style('font-weight', '700')
-      .text('Paridade (1,0×)');
+      .text('Mesma proporção (1,0×)');
   }
 
   const show26 = step >= 1;
@@ -180,7 +171,7 @@ export function renderH2Dumbbell(
     .attr('x', W + valColW)
     .attr('y', -14)
     .attr('text-anchor', 'end')
-    .attr('fill', show26 ? SEMANTIC_PALETTE.ink : H2_COLORS.y2022)
+    .attr('fill', show26 ? H2_COLORS.y2026 : H2_COLORS.y2022)
     .style('font-size', '10px')
     .style('font-weight', '700')
     .text(show26 ? '2026 (F÷M)' : '2022 (F÷M)');
@@ -205,7 +196,7 @@ export function renderH2Dumbbell(
       .attr('height', rowH)
       .attr('fill', 'transparent');
 
-    // Guia horizontal contínua muito sutil no lugar do pontilhado
+    // Guia horizontal contínua muito sutil
     row.append('line')
       .attr('x1', 0)
       .attr('x2', W)
@@ -216,33 +207,29 @@ export function renderH2Dumbbell(
 
     const x22 = x(d.r22);
     const x26 = x(d.r26);
-    const dx = x26 - x22;
-    const hasArrow = show26 && Math.abs(dx) >= 14;
-    // Encurta o fim do segmento até a borda do círculo (r = 6 + folga) para a seta não ficar escondida sob o ponto
-    const lineEndX26 = hasArrow ? x26 - Math.sign(dx) * 7.5 : x26;
 
-    const startX = animate && prevShow26 ? lineEndX26 : x22;
-    const endX = show26 ? lineEndX26 : x22;
+    const startX = animate && prevShow26 ? x26 : x22;
+    const endX = show26 ? x26 : x22;
 
     const line = row.append('line')
+      .attr('class', 'h2-connector-line')
       .attr('y1', cy)
       .attr('y2', cy)
       .attr('x1', x22)
       .attr('x2', animate ? startX : endX)
-      .attr('stroke', show26 ? st.color : H2_COLORS.y2022)
-      .attr('stroke-width', 2.6)
-      .attr('marker-end', hasArrow ? st.marker : null);
+      .attr('stroke', H2_COLORS.connector)
+      .attr('stroke-width', 2.2);
 
     if (animate && startX !== endX) {
       line.transition().duration(dur).delay(delay).ease(MOTION.easeOut).attr('x2', endX);
     }
 
-    // Ponto de 2022 sempre na mesma cor (#4B636E) em todos os passos
+    // Ponto de 2022 sempre em azul (#0284C7)
     row.append('circle')
       .attr('class', 'h2-dot-2022')
       .attr('cx', x22)
       .attr('cy', cy)
-      .attr('r', 5.2)
+      .attr('r', 5.5)
       .attr('fill', H2_COLORS.y2022)
       .attr('stroke', '#FFFFFF')
       .attr('stroke-width', 1.2);
@@ -253,7 +240,7 @@ export function renderH2Dumbbell(
       .attr('cx', animate ? dotStartX : (show26 ? x26 : x22))
       .attr('cy', cy)
       .attr('r', animate ? (prevShow26 ? 6 : 0) : (show26 ? 6 : 0))
-      .attr('fill', st.color)
+      .attr('fill', H2_COLORS.y2026)
       .attr('stroke', '#FFFFFF')
       .attr('stroke-width', 1.2);
 
@@ -263,8 +250,8 @@ export function renderH2Dumbbell(
         .attr('r', show26 ? 6 : 0);
     }
 
-    // Valor numérico alinhado na coluna direita dedicada (nunca sobrepõe pontos, setas ou linha 1,0×)
-    const valColor = show26 ? st.color : H2_COLORS.y2022;
+    // Valor numérico alinhado na coluna direita dedicada
+    const valColor = show26 ? H2_COLORS.y2026 : H2_COLORS.y2022;
     const valText = show26 ? fmtRatio(d.r26) : fmtRatio(d.r22);
     const valTxt = row.append('text')
       .attr('class', 'h2-val-label')
@@ -314,7 +301,7 @@ export function renderH2Dumbbell(
   });
 }
 
-function renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width, isCompact }) {
+function renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width, isCompact, selectedParty = '' }) {
   const show2026 = step >= 3;
   const was2026 = prevStep >= 3;
   const animate = shouldAnimate();
@@ -352,7 +339,7 @@ function renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width
     },
   ];
 
-  const margin = { top: 44, right: isCompact ? 16 : 24, bottom: 40, left: isCompact ? 94 : 114 };
+  const margin = { top: 32, right: isCompact ? 16 : 24, bottom: 48, left: isCompact ? 94 : 114 };
   const barH = 26;
   const barGap = 8;
   const groupH = show2026 ? barH * 2 + barGap + 24 : barH + 26;
@@ -368,21 +355,19 @@ function renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width
     .attr('height', svgH)
     .attr('role', 'img')
     .attr('aria-label', show2026
-      ? 'Composição da receita em 2022 e 2026 (Todos os partidos): Fundo Público vs. Recursos Privados'
-      : 'Composição da receita em 2022 (Todos os partidos): Fundo Público vs. Recursos Privados')
+      ? 'Composição da receita em 2022 e 2026: Fundo Público vs. Recursos Privados'
+      : 'Composição da receita em 2022: Fundo Público vs. Recursos Privados')
     .style('font-family', 'Inter, system-ui, sans-serif');
 
   const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
 
   g.append('text')
     .attr('x', -margin.left + 4)
-    .attr('y', -22)
-    .attr('fill', SEMANTIC_PALETTE.ink)
-    .style('font-size', isCompact ? '10.5px' : '12px')
+    .attr('y', -12)
+    .attr('fill', SEMANTIC_PALETTE.muted)
+    .style('font-size', '10px')
     .style('font-weight', '700')
-    .text(show2026
-      ? (isCompact ? 'Composição — Todos os Partidos (2022 vs. 2026)' : 'Composição da Receita — Todos os Partidos (2022 vs. 2026)')
-      : (isCompact ? 'Composição — Todos os Partidos (2022)' : 'Composição da Receita — Todos os Partidos (2022)'));
+    .text('Gênero / Ano');
 
   const xSrc = d3.scaleLinear().domain([0, 100]).range([0, W]);
   const chartH = groups.length * groupH - 8;
@@ -392,6 +377,15 @@ function renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width
     .call(d3.axisBottom(xSrc).ticks(5).tickFormat((d) => `${d}%`))
     .call((a) => a.select('.domain').attr('stroke', '#CBD5E1'))
     .call((a) => a.selectAll('.tick text').attr('fill', SEMANTIC_PALETTE.muted).style('font-size', '10.5px'));
+
+  g.append('text')
+    .attr('x', W / 2)
+    .attr('y', chartH + 34)
+    .attr('text-anchor', 'middle')
+    .attr('fill', SEMANTIC_PALETTE.muted)
+    .style('font-size', '10.5px')
+    .style('font-weight', '600')
+    .text('Participação na receita total (%)');
 
   groups.forEach((grp, gIdx) => {
     const gy = gIdx * groupH;
@@ -459,7 +453,7 @@ function renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width
 
       bindTooltipEvents(barRow.node(), tipCtrl, () => buildTooltipCard({
         title: `${grp.label} · ${b.year}`,
-        badge: 'Todos os partidos',
+        badge: selectedParty || 'Todos os partidos',
         badgeTone: grp.label === 'Mulheres' ? 'below' : 'neutral',
         rows: [
           { label: 'Fundo Público (FEFC + FP)', value: fmtPct(b.pub), focus: true },

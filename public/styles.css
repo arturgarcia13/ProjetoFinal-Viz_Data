@@ -847,14 +847,14 @@ code {
 
 #hemicycle-kpi-val {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 34px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 #hemicycle-kpi-label {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -2213,6 +2213,118 @@ dialog.methodology-dialog::backdrop {
   font-weight: 700;
 }
 
+.ato5-podium-card.is-discrete {
+  padding: 0.34rem 0.55rem;
+  background: #FFFFFF;
+  border-color: rgba(20, 38, 32, 0.12);
+}
+
+.ato5-podium-card.is-discrete .ato5-podium-rank {
+  background: #E6EEEA;
+  color: var(--text-secondary);
+  width: 22px;
+  height: 22px;
+  font-size: 0.67rem;
+}
+
+.ato5-podium-card.is-discrete .ato5-val-pill {
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+}
+
+.ato5-podium-card.is-top3-ref {
+  border-color: rgba(250, 83, 46, 0.45);
+  background: rgba(250, 83, 46, 0.05);
+}
+
+.ato5-top3-badge {
+  padding: 0.1rem 0.34rem;
+  border-radius: 4px;
+  background: var(--color-female);
+  color: #FFFFFF;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.ato5-discrete-subhead {
+  margin-top: 0.6rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.ato5-comparator {
+  margin-top: 0.65rem;
+  padding: 0.6rem 0.68rem;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-card);
+}
+
+.ato5-comparator-selects {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.ato5-comp-select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.3rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.ato5-comp-vs {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ato5-comp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.71rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ato5-comp-table th,
+.ato5-comp-table td {
+  padding: 0.28rem 0.25rem;
+  border-top: 1px solid rgba(20, 38, 32, 0.08);
+  text-align: left;
+}
+
+.ato5-comp-table th {
+  border-top: 0;
+  color: var(--text-muted);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ato5-comp-table td:not(:first-child),
+.ato5-comp-table th:not(:first-child) {
+  text-align: right;
+}
+
+.ato5-comp-rank {
+  display: inline-block;
+  margin-left: 0.22rem;
+  font-size: 0.64rem;
+  color: var(--text-muted);
+}
+
 /* =====================================================================
    MOMENTO 3: RECAP + BOCA DA TAÇA (EXPLORAÇÃO LIVRE)
    ===================================================================== */
@@ -2326,9 +2438,15 @@ dialog.methodology-dialog::backdrop {
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: #004633;
   color: #FFFFFF;
+  color-scheme: dark;
   font-family: var(--font-sans);
   font-size: 0.9rem;
   cursor: pointer;
+}
+
+.filter-field select option {
+  background: #004633;
+  color: #FFFFFF;
 }
 
 .explorer-live-readout {

@@ -224,41 +224,7 @@ export function renderAto5StepCards(container, geoData, {
           </div>
         `;
       } else if (!step.isSynthesis) {
-        const rankedAll = sortedByMetric(rows, step);
-        const topLeaders = rankedAll.slice(0, 5);
-        const top3InRank = [...top3].sort((a, b) => (a[step.rankKey] || 99) - (b[step.rankKey] || 99));
-
-        const makeDiscreteCard = (d, highlightTop3 = false) => {
-          const rankNum = d[step.rankKey] || '—';
-          const isSelected = selectedUF === d.uf;
-          return `
-            <button
-              type="button"
-              class="ato5-podium-card is-discrete${highlightTop3 || d.isTop3Eleitas ? ' is-top3-ref' : ''}${isSelected ? ' is-selected' : ''}"
-              data-podium-uf="${d.uf}"
-              aria-pressed="${isSelected ? 'true' : 'false'}"
-            >
-              <span class="ato5-podium-rank">#${rankNum}</span>
-              <span class="ato5-podium-meta">
-                <strong>${UF_NAMES[d.uf] || d.uf} <small>(${d.uf})</small></strong>
-                <small>${d.isTop3Eleitas ? `Top ${d.top3Rank} em eleitas (${d.eleitasPct.toFixed(1).replace('.', ',')}%)` : (UF_REGIONS[d.uf] || '')}</small>
-              </span>
-              <span class="ato5-podium-vals tabular">
-                ${d.isTop3Eleitas ? `<span class="ato5-top3-badge">Eleitas #${d.top3Rank}</span>` : ''}
-                <span class="ato5-val-pill">${step.formatVal(d[step.metricKey])}</span>
-              </span>
-            </button>
-          `;
-        };
-
-        dynamicHtml = `
-          <div class="ato5-podium-wrap">
-            <div class="ato5-discrete-subhead">Posição dos 3 líderes em eleitas neste critério</div>
-            <div class="ato5-podium-list">${top3InRank.map((d) => makeDiscreteCard(d, true)).join('')}</div>
-            <div class="ato5-discrete-subhead">${step.podiumHeader} (Top 5 de ${rankedAll.length})</div>
-            <div class="ato5-podium-list">${topLeaders.map((d) => makeDiscreteCard(d, false)).join('')}</div>
-          </div>
-        `;
+        dynamicHtml = '';
       } else {
         const dA = byUf.get(ufA) || eligible[0];
         const dB = byUf.get(ufB) || eligible[1] || eligible[0];
@@ -315,6 +281,10 @@ export function renderAto5StepCards(container, geoData, {
       }
 
       let slot = card.querySelector('.ato5-card-dynamic');
+      if (!dynamicHtml) {
+        if (slot) slot.remove();
+        return;
+      }
       if (!slot) {
         slot = document.createElement('div');
         slot.className = 'ato5-card-dynamic';
@@ -399,9 +369,11 @@ export function renderAto5MapStage(
     width = 480,
     hoveredUF = null,
     selectedUF = '',
+    rankingExpanded = false,
     onHoverUF = null,
     onSelectUF = null,
     onClearUF = null,
+    onToggleRanking = null,
   } = {},
 ) {
   if (!mapContainer || !brUfGeo || !geoData) return;
@@ -615,7 +587,7 @@ export function renderAto5MapStage(
     const lbl = st.labelEls.get(uf);
     if (lbl) {
       const subText = isTop3
-        ? (stepMeta.subPrefix && stepRank ? `${stepMeta.subPrefix} #${stepRank}` : `#${d.top3Rank}`)
+        ? `#${stepRank || d.top3Rank}`
         : '';
       lbl.uf.setAttribute('dy', subText ? '-2.5' : '3');
       lbl.uf.setAttribute('fill', isTop3 ? '#FFFFFF' : SEMANTIC_PALETTE.ink);
@@ -628,15 +600,21 @@ export function renderAto5MapStage(
 
   if (calloutsContainer) {
     const rankedRows = sortedByMetric(rows, stepMeta);
+    const showAll = Boolean(rankingExpanded);
+    const visibleRows = showAll ? rankedRows : rankedRows.slice(0, 10);
     const rankHead = document.getElementById('ato5-ranking-head');
     if (rankHead) {
-      rankHead.textContent = `Ranking Discreto · ${stepMeta.badge} (${rankedRows.length})`;
+      rankHead.textContent = showAll || rankedRows.length <= 10
+        ? `Ranking Discreto · ${stepMeta.badge} (${rankedRows.length})`
+        : `Ranking Discreto · Top 10 de ${rankedRows.length}`;
     }
 
-    if (rankedRows.length === 0) {
+    calloutsContainer.classList.toggle('is-expanded', showAll);
+
+    if (visibleRows.length === 0) {
       calloutsContainer.innerHTML = '<p class="chart-empty">Sem estados com amostra válida neste recorte.</p>';
     } else {
-      calloutsContainer.innerHTML = rankedRows.map((d, idx) => {
+      calloutsContainer.innerHTML = visibleRows.map((d, idx) => {
         const uf = d.uf;
         const isTop3 = d.isTop3Eleitas;
         const stepRank = d[stepMeta.rankKey] || (idx + 1);
@@ -669,6 +647,19 @@ export function renderAto5MapStage(
           </button>
         `;
       }).join('');
+    }
+
+    const toggleBtn = document.getElementById('ato5-ranking-toggle');
+    if (toggleBtn) {
+      const canExpand = rankedRows.length > 10;
+      toggleBtn.hidden = !canExpand;
+      toggleBtn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+      toggleBtn.textContent = showAll
+        ? 'Recolher para Top 10 ↑'
+        : `Ver todos (${rankedRows.length}) ↓`;
+      toggleBtn.onclick = () => {
+        if (onToggleRanking) onToggleRanking();
+      };
     }
 
     calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((btn) => {

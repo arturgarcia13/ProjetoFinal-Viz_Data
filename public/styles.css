@@ -2025,14 +2025,40 @@ dialog.methodology-dialog::backdrop {
   display: grid;
   grid-template-columns: 1fr;
   gap: 0.3rem;
-  max-height: 392px;
+}
+
+.ato5-callouts-list.is-expanded {
+  max-height: 360px;
   overflow-y: auto;
   padding-right: 3px;
+}
+
+.ato5-ranking-toggle {
+  width: 100%;
+  margin-top: 0.2rem;
+  padding: 0.34rem 0.55rem;
+  border-radius: 7px;
+  border: 1px dashed var(--border-card);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.ato5-ranking-toggle:hover {
+  border-color: var(--color-emerald);
+  color: var(--text-primary);
+  background: #FFFFFF;
 }
 
 @media (max-width: 640px) {
   .ato5-callouts-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ato5-callouts-list.is-expanded {
     max-height: 260px;
   }
   .ato5-line-layer {

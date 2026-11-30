@@ -341,8 +341,12 @@
   - Substituído o painel `"Estados Compactos"` (8 UFs) em [public/index.html](../../public/index.html), [public/styles.css](../../public/styles.css), [src/charts/h9MapAndParallel.js](../../src/charts/h9MapAndParallel.js) e [docs/guia_dos_graficos.md](../guia_dos_graficos.md) pelo **Ranking Discreto** completo das 27 UFs (`#ato5-ranking-head` + `#ato5-compact-callouts` ordenados pelo critério ativo de cada passo, com os Top 3 Eleitas mantidos destacados e rolagem responsiva).
   - **Evidência:** `npm run build:vercel` (`dist/app.js  301.1kb`, `site/: 18 files (11.46 MB)`), `./init.sh` (`18 passed in 25.05s`) e `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `rankingRows: 27`, Passo 2 `TO` #1 com 3 destaques `.is-top5`, `errors: []`).
 
+- **2026-11-30 (Ato 5 — Ranking Discreto Top 10 expansível, cards limpos, `#N` no mapa + regra `AGENTS.md`, `c309a6d` → local):**
+  - Recolhido o ranking lateral do Ato 5 para Top 10 por padrão com botão `#ato5-ranking-toggle` para expandir/recolher até 27 UFs ([public/index.html](../../public/index.html), [public/styles.css](../../public/styles.css), [src/charts/h9MapAndParallel.js](../../src/charts/h9MapAndParallel.js), [src/main.js](../../src/main.js)), removidos os rankings discretos dos cards dos passos 2–4, simplificados os rótulos amarelos no mapa para apenas `#N` (removendo prefixos como `Med `) e adicionada a regra local de commit + push em [AGENTS.md](../../AGENTS.md).
+  - **Evidência:** `npm run build:vercel` (`dist/app.js  300.3kb`, `site/: 18 files (11.46 MB)`), `./init.sh` (`18 passed in 26.12s`) e `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `rankingRows: 10`, `toggleVisible: true`, `midStepCardRankCount: 0`, expansão Passo 2 para 27 com `TO` #1, rótulos `#N` no mapa, `errors: []`).
+
 ## 4. Open Risks & Questions
 - Em 2026, `votacao_munzona_2026` no repositório é de `19/10/2026` (`232` candidaturas `APTO` ausentes recebem `0` votos por ausência de linha, explicitado no Plano de Dados e na interface). Se uma nova extração de `votacao_2026` for baixada posteriormente, basta rodar `.venv/bin/python -m etl.build_dataset && npm run build`.
 
 ## 5. Next Action
-1. Painel lateral do Ato 5 atualizado com Ranking Discreto, validado e pronto para commit e push na branch `master` (mantendo `data/definir_corte_de_votos_para_sankey.py` intacto).
+1. Alterações validadas e enviadas para `origin/master` conforme [AGENTS.md](../../AGENTS.md) (mantendo `data/definir_corte_de_votos_para_sankey.py` intacto).

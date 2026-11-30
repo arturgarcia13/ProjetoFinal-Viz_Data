@@ -52,6 +52,7 @@ const state = {
   ato5SelectedUf: '',
   ato5CompareA: '',
   ato5CompareB: '',
+  ato5RankingExpanded: false,
 };
 
 let h1AutoTimer = null;
@@ -742,11 +743,17 @@ function update() {
       width: Math.min(500, Math.max(300, cAto5Map?.clientWidth || 440)),
       hoveredUF: state.ato5HoveredUf,
       selectedUF: state.ato5SelectedUf,
+      rankingExpanded: state.ato5RankingExpanded,
       onHoverUF: handleHoverAto5,
       onSelectUF: handleSelectAto5,
       onClearUF: () => {
         state.ato5SelectedUf = '';
         update();
+      },
+      onToggleRanking: () => {
+        state.ato5RankingExpanded = !state.ato5RankingExpanded;
+        const curStep = cAto5Map?.__ato5State?.currentStep ?? stepOf('h9');
+        if (R.h9) R.h9(curStep, curStep);
       },
     });
   };
@@ -890,6 +897,7 @@ function bindEvents() {
     state.ato5SelectedUf = '';
     state.ato5CompareA = '';
     state.ato5CompareB = '';
+    state.ato5RankingExpanded = false;
     document.getElementById('filter-year').value = '2022';
     document.getElementById('filter-cargo').value = 'all';
     document.getElementById('filter-uf').value = '';

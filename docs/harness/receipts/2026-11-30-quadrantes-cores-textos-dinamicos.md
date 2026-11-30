@@ -18,12 +18,14 @@
    - **Demais papéis unificados:** `Fundo Público` (`#007D5B`), `Recursos Privados` (`#F8DF4F` + contorno `#C98A00` em `H2` e `H4`), `Piso 30% / 30%–33%` (`#C98A00`/`#7A5200` + `#F8DF4F` em `H1`, `H3`, `H5` e `Gráfico 6`), `Campanha Direta` `H4` (`#0E8C93`, liberando `#0284C7` apenas para `2022`), `Homens` (`#4B636E`) e `1. Candidatas` `H5` (`#647A71`).
 3. **Números dinâmicos em todos os textos ([index.html](../../public/index.html), [main.js](../../src/main.js)):**
    - Todos os trechos numéricos no Hero (`hero-kicker-scope`, `hero-scope-cargo`), Ato 1 (`h1-lead-pct`, `h1-lead-mode-year`, `h1-dyn-q-pair`, `h1-dyn-lt30`, `h1-dyn-apto-shift`), Ato 2 (`h2-dyn-step0`, `h2-dyn-step1`, `h2-dyn-pub`, `h2-dyn-pub-m22`, `h3-dyn-worst-heading`, `h3-dyn-worst-body`, `h3-dyn-step2`, `h4-dyn-inflow`, `h4-dyn-outflow`), Ato 3 (`h5-dyn-step0`, `h5-dyn-drop` com sinal corrigido `queda de` vs. `variação de +`, `h5-dyn-step2`, `limiar-dyn-step0..1`), Ato 4 (`h6-dyn-f18`), Ato 5 (`ato5-dyn-step0..4`) e Síntese (`recap-1..5`) agora recalculam com todos os filtros e possuem guardas para `2018` e amostras vazias (`0` partidos).
+4. **Ato 5 — Ranking Discreto no lugar de Estados Compactos ([index.html](../../public/index.html), [styles.css](../../public/styles.css), [h9MapAndParallel.js](../../src/charts/h9MapAndParallel.js), [guia_dos_graficos.md](../guia_dos_graficos.md)):**
+   - Substituído o painel lateral `"Estados Compactos"` pelo ranking discreto completo das UFs ordenadas pelo critério de cada passo (`#1..#27`, com Top 3 Eleitas destacados em todo o percurso e container rolável em desktop/mobile).
 
 ## Evidências
 
-- `npm run build:vercel` → `dist/app.js  300.8kb`, `Vercel output ready in site/: 18 files (11.46 MB)` (`sha256sum` sincronizado entre origem e `site/`).
-- `./init.sh` → `18 passed in 24.26s`.
-- `E2E_ROOT=site node tests/e2e.mjs` → `E2E OK`, `h2Extras.quadBoundsOk: true`, `h2Extras.valColorsOk: true`, `mobileCheck: { overflowX: false, navClip: false, h5Count: 10 }`, `errors: []`.
+- `npm run build:vercel` → `dist/app.js  301.1kb`, `Vercel output ready in site/: 18 files (11.46 MB)` (`sha256sum` sincronizado entre origem e `site/`).
+- `./init.sh` → `18 passed in 25.05s`.
+- `E2E_ROOT=site node tests/e2e.mjs` → `E2E OK`, `h2Extras.quadBoundsOk: true`, `h2Extras.valColorsOk: true`, `h9Check.rankingRows: 27`, `mobileCheck: { overflowX: false, navClip: false, h5Count: 10 }`, `errors: []`.
 - Auditoria adversarial independente em contexto frio (`7c2fb8ba-c09d-4357-88d6-62388bf564cb`) → **`APROVADO`** (testado em `BR · all`, `BR · Dep. Federal`, `SP · all`, `AL · Dep. Estadual` em `1280×820` e `390×844`, `2018 · RR`, `2022 · AP · Dep. Federal · PTB`, e verificação de `#h5-dyn-drop`: `"vai para 20,8% (queda de 13,5 p.p. frente às candidatas)"`).
 
 ## Riscos residuais

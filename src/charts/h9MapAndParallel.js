@@ -627,39 +627,49 @@ export function renderAto5MapStage(
   });
 
   if (calloutsContainer) {
-    calloutsContainer.innerHTML = COMPACT_UFS.map((uf) => {
-      const d = byUf.get(uf);
-      if (!d) return '';
-      const isTop3 = d.isTop3Eleitas;
-      const stepRank = d[stepMeta.rankKey];
-      const isFocused = focusUF === uf;
+    const rankedRows = sortedByMetric(rows, stepMeta);
+    const rankHead = document.getElementById('ato5-ranking-head');
+    if (rankHead) {
+      rankHead.textContent = `Ranking Discreto · ${stepMeta.badge} (${rankedRows.length})`;
+    }
 
-      const cls = [
-        'ato5-callout-pill',
-        isTop3 ? 'is-top5' : '',
-        isFocused ? 'is-focused' : '',
-      ].filter(Boolean).join(' ');
+    if (rankedRows.length === 0) {
+      calloutsContainer.innerHTML = '<p class="chart-empty">Sem estados com amostra válida neste recorte.</p>';
+    } else {
+      calloutsContainer.innerHTML = rankedRows.map((d, idx) => {
+        const uf = d.uf;
+        const isTop3 = d.isTop3Eleitas;
+        const stepRank = d[stepMeta.rankKey] || (idx + 1);
+        const isFocused = focusUF === uf;
 
-      const rankTag = isTop3
-        ? `<span class="ato5-callout-rank">#${d.top3Rank}</span>`
-        : (stepMeta.isDiscrete && stepRank ? `<span class="ato5-callout-stars">#${stepRank}</span>` : '');
+        const cls = [
+          'ato5-callout-pill',
+          isTop3 ? 'is-top5' : '',
+          isFocused ? 'is-focused' : '',
+        ].filter(Boolean).join(' ');
 
-      return `
-        <button
-          type="button"
-          class="${cls}"
-          data-uf="${uf}"
-          aria-pressed="${selectedUF === uf ? 'true' : 'false'}"
-          aria-label="${UF_NAMES[uf] || uf} (${uf}): ${stepMeta.formatVal(d[stepMeta.metricKey])}"
-        >
-          <span class="ato5-callout-left">
-            <strong>${uf}</strong>
-            ${rankTag}
-          </span>
-          <span class="ato5-callout-val tabular">${stepMeta.shortVal(d[stepMeta.metricKey])}</span>
-        </button>
-      `;
-    }).join('');
+        const top3Tag = isTop3 && stepMeta.index > 0
+          ? `<span class="ato5-callout-rank">★#${d.top3Rank}</span>`
+          : '';
+
+        return `
+          <button
+            type="button"
+            class="${cls}"
+            data-uf="${uf}"
+            aria-pressed="${selectedUF === uf ? 'true' : 'false'}"
+            aria-label="#${stepRank} ${UF_NAMES[uf] || uf} (${uf}): ${stepMeta.formatVal(d[stepMeta.metricKey])}"
+          >
+            <span class="ato5-callout-left">
+              <span class="ato5-callout-pos">#${stepRank}</span>
+              <strong>${uf}</strong>
+              ${top3Tag}
+            </span>
+            <span class="ato5-callout-val tabular">${stepMeta.shortVal(d[stepMeta.metricKey])}</span>
+          </button>
+        `;
+      }).join('');
+    }
 
     calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((btn) => {
       const uf = btn.dataset.uf;

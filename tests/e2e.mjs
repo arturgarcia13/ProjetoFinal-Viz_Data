@@ -611,10 +611,12 @@ await assertUnifiedHover('#canvas-limiar .limiar-panel', '#canvas-limiar', 0);
 await page.click('[data-limiar-unit="party"]');
 await page.click('[data-limiar-unit="chapa"]');
 
-// 6. Ato 5 ("Onde a Cota Vira Voto"): 27 UFs reais, Top 3 eleitas fixos nos 5 passos, ordenado por mediana no Passo 2, comparador no Passo 5
+// 6. Ato 5 ("Onde a Cota Vira Voto"): 27 UFs reais, Top 3 eleitas fixos nos 5 passos, ranking discreto lateral das 27 UFs, ordenado por mediana no Passo 2, comparador no Passo 5
 const h9Check = await page.evaluate(() => ({
   ufPaths: document.querySelectorAll('#canvas-h9-map svg path.ato5-state-path').length,
-  compactCallouts: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill').length,
+  rankingRows: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill').length,
+  rankingHead: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
+  rankingFirstUf: document.querySelector('#ato5-compact-callouts .ato5-callout-pill')?.getAttribute('data-uf') || '',
   stepsCount: document.querySelectorAll('#sec-h9 .step-card').length,
   navPills: document.querySelectorAll('#ato5-nav-pills .ato5-nav-pill').length,
   hasSynthesis: Boolean(document.querySelector('#sec-h9 .ato5-synthesis-box')),
@@ -627,7 +629,8 @@ const h9Check = await page.evaluate(() => ({
 }));
 if (
   h9Check.ufPaths !== 27
-  || h9Check.compactCallouts !== 8
+  || h9Check.rankingRows !== 27
+  || !h9Check.rankingHead.includes('Ranking Discreto')
   || h9Check.stepsCount !== 5
   || h9Check.navPills !== 5
   || !h9Check.hasSynthesis
@@ -661,6 +664,16 @@ await page.click('#ato5-compact-callouts .ato5-callout-pill[data-uf="DF"]');
 await page.waitForFunction(() => !document.getElementById('btn-map-reset-uf').hidden);
 await page.click('#btn-map-reset-uf');
 await page.waitForFunction(() => document.getElementById('btn-map-reset-uf').hidden);
+await page.click('#ato5-nav-pills .ato5-nav-pill[data-ato5-jump="1"]');
+const ato5Step2Rank = await page.evaluate(() => ({
+  head: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
+  firstUf: document.querySelector('#ato5-compact-callouts .ato5-callout-pill')?.getAttribute('data-uf') || '',
+  top3Count: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill.is-top5').length,
+}));
+if (!ato5Step2Rank.head.includes('Orçamento de Mediana') || ato5Step2Rank.firstUf !== 'TO' || ato5Step2Rank.top3Count !== 3) {
+  throw new Error(`Ranking lateral do Ato 5 no Passo 2 inválido: ${JSON.stringify(ato5Step2Rank)}`);
+}
+await page.click('#ato5-nav-pills .ato5-nav-pill[data-ato5-jump="4"]');
 await page.click('[data-ato5-year="2026"]');
 await page.click('[data-ato5-cargo="6"]');
 await page.click('[data-ato5-year="2022"]');

@@ -371,10 +371,15 @@ const h2Extras = await page.evaluate(() => {
     dot22Colors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-dot-2022')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
     dot26Colors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-dot-2026')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
     lineColors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-connector-line')].map((el) => el.getAttribute('stroke')?.toUpperCase()))],
-    valColorsOk: [...document.querySelectorAll('#canvas-h2 .h2-val-label')].every((el) => {
-      const num = Number((el.textContent || '').replace('×', '').replace(',', '.'));
-      const fill = el.getAttribute('fill')?.toUpperCase();
-      return Number.isFinite(num) && (num >= 1 ? fill === '#007D5B' : fill === '#4B636E');
+    valColorsOk: [...document.querySelectorAll('#canvas-h2 .h2-val-badge')].every((badge) => {
+      const txt = badge.querySelector('.h2-val-label');
+      const pill = badge.querySelector('.h2-val-pill');
+      const num = Number((txt?.textContent || '').replace('×', '').replace(',', '.'));
+      const txtFill = txt?.getAttribute('fill')?.toUpperCase();
+      const pillFill = pill?.getAttribute('fill')?.toUpperCase();
+      return Number.isFinite(num) && pill && (num >= 1
+        ? (pillFill === '#007D5B' && txtFill === '#FFFFFF')
+        : (pillFill === '#F1F5F9' && txtFill === '#4B636E'));
     }),
     quadLeft: document.querySelector('#canvas-h2 .h2-quadrant-left')?.textContent || '',
     quadRight: document.querySelector('#canvas-h2 .h2-quadrant-right')?.textContent || '',

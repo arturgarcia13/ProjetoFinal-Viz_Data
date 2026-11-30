@@ -170,7 +170,7 @@ export function renderH2Dumbbell(
       .attr('y', 0)
       .attr('width', rightW)
       .attr('height', dbH)
-      .attr('fill', 'rgba(0, 125, 91, 0.055)');
+      .attr('fill', 'rgba(0, 125, 91, 0.08)');
   }
 
   if (!useTopQuadHeader) {
@@ -368,24 +368,42 @@ export function renderH2Dumbbell(
         .attr('r', show26 ? 6 : 0);
     }
 
-    // Valor numérico alinhado na coluna direita dedicada (cor indica < 1,0× vs ≥ 1,0×)
+    // Valor numérico alinhado na coluna direita em pílula de alto contraste (< 1,0× ardósia suave vs ≥ 1,0× esmeralda sólido)
     const activeRatio = show26 ? d.r26 : d.r22;
-    const valColor = activeRatio >= 1.0 ? H2_COLORS.refLine : SEMANTIC_PALETTE.male;
+    const isAtLeastParity = activeRatio >= 1.0;
     const valText = fmtRatio(activeRatio);
-    const valTxt = row.append('text')
+    const pillW = Math.min(valColW + 6, Math.max(isCompact ? 46 : 52, valText.length * 6.4 + 12));
+    const pillH = isCompact ? 17 : 19;
+    const pillX = W + valColW - pillW;
+
+    const valBadge = row.append('g')
+      .attr('class', 'h2-val-badge')
+      .style('opacity', animate && show26 && !prevShow26 ? 0 : 1);
+
+    valBadge.append('rect')
+      .attr('class', 'h2-val-pill')
+      .attr('x', pillX)
+      .attr('y', cy - pillH / 2)
+      .attr('width', pillW)
+      .attr('height', pillH)
+      .attr('rx', pillH / 2)
+      .attr('fill', isAtLeastParity ? H2_COLORS.refLine : '#F1F5F9')
+      .attr('stroke', isAtLeastParity ? H2_COLORS.refLine : '#CBD5E1')
+      .attr('stroke-width', 1);
+
+    valBadge.append('text')
       .attr('class', 'h2-val-label')
-      .attr('x', W + valColW)
-      .attr('y', cy + 4)
-      .attr('text-anchor', 'end')
-      .style('font-size', '10.5px')
+      .attr('x', pillX + pillW / 2)
+      .attr('y', cy + 3.5)
+      .attr('text-anchor', 'middle')
+      .style('font-size', isCompact ? '9.5px' : '10.2px')
       .style('font-weight', '700')
       .style('font-variant-numeric', 'tabular-nums')
-      .style('opacity', animate && show26 && !prevShow26 ? 0 : 1)
-      .attr('fill', valColor)
+      .attr('fill', isAtLeastParity ? '#FFFFFF' : SEMANTIC_PALETTE.male)
       .text(valText);
 
     if (animate && show26 && !prevShow26) {
-      valTxt.transition().duration(260).delay(delay + 240).style('opacity', 1);
+      valBadge.transition().duration(260).delay(delay + 240).style('opacity', 1);
     }
 
     const node = row.node();

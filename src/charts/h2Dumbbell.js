@@ -289,7 +289,7 @@ export function renderH2Dumbbell(
     .attr('x', W + valColW)
     .attr('y', -14)
     .attr('text-anchor', 'end')
-    .attr('fill', show26 ? H2_COLORS.y2026 : H2_COLORS.y2022)
+    .attr('fill', SEMANTIC_PALETTE.muted)
     .style('font-size', '10px')
     .style('font-weight', '700')
     .text(show26 ? '2026 (F÷M)' : '2022 (F÷M)');
@@ -368,9 +368,10 @@ export function renderH2Dumbbell(
         .attr('r', show26 ? 6 : 0);
     }
 
-    // Valor numérico alinhado na coluna direita dedicada
-    const valColor = show26 ? H2_COLORS.y2026 : H2_COLORS.y2022;
-    const valText = show26 ? fmtRatio(d.r26) : fmtRatio(d.r22);
+    // Valor numérico alinhado na coluna direita dedicada (cor indica < 1,0× vs ≥ 1,0×)
+    const activeRatio = show26 ? d.r26 : d.r22;
+    const valColor = activeRatio >= 1.0 ? H2_COLORS.refLine : SEMANTIC_PALETTE.male;
+    const valText = fmtRatio(activeRatio);
     const valTxt = row.append('text')
       .attr('class', 'h2-val-label')
       .attr('x', W + valColW)

@@ -333,9 +333,12 @@
     - Padronização global de cores (`src/charts/palette.js`, `public/styles.css`, gráficos e `public/index.html`): `2022` unificado em azul (`#0284C7`), `2026` unificado em laranja (`#FA532E`, incl. tag `2026` na Composição `H2`), avanço da mediana no `H2` em `#94A3B8`, Fundo Público (`#007D5B`), Recursos Privados (`#F8DF4F`/`#C98A00`), Piso 30% (`#C98A00`/`#7A5200`), Campanha Direta `H4` (`#0E8C93`), Homens (`#4B636E`) e `1. Candidatas` `H5` (`#647A71`).
     - Textos dinâmicos (`src/main.js`, `public/index.html`): todos os números/contagens no Hero, Atos 1–5 e Síntese (`#recap-1..5`) agora recalculam com os filtros ativos, com correção de sinal em `#h5-dyn-drop` e guardas para `2018` e amostras sem partidos.
   - **Evidência:** `npm run build:vercel` (`dist/app.js  300.5kb`, `site/: 18 files (11.46 MB)`), `./init.sh` (`18 passed in 23.70s` e `18 passed in 26.80s` pelo revisor), `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `h2Extras.quadBoundsOk: true`, `errors: []`) e auditoria `sha256sum` + Chromium em `1280×820` e `390×844` (`overlaps: []`, `clipped: []`).
+- **2026-11-30 (Opção A no `H2`) — Cores `< 1,0×` vs. `≥ 1,0×` na coluna de valores do Dumbbell (`9fae29f` → local):**
+  - Em [src/charts/h2Dumbbell.js](../../src/charts/h2Dumbbell.js), `.h2-val-label` passa a usar ardósia (`#4B636E`, `SEMANTIC_PALETTE.male`) quando `< 1,0×` e esmeralda (`#007D5B`, `H2_COLORS.refLine`) quando `≥ 1,0×`, com cabeçalho da coluna neutro (`SEMANTIC_PALETTE.muted`), preservando pontos `2022` (`#0284C7`), `2026` (`#FA532E`) e conector (`#94A3B8`).
+  - **Evidência:** `npm run build:vercel` (`dist/app.js  300.5kb`, `site/: 18 files (11.46 MB)`), `./init.sh` (`18 passed in 24.64s`) e `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `valColorsOk: true`, `errors: []`).
 
 ## 4. Open Risks & Questions
 - Em 2026, `votacao_munzona_2026` no repositório é de `19/10/2026` (`232` candidaturas `APTO` ausentes recebem `0` votos por ausência de linha, explicitado no Plano de Dados e na interface). Se uma nova extração de `votacao_2026` for baixada posteriormente, basta rodar `.venv/bin/python -m etl.build_dataset && npm run build`.
 
 ## 5. Next Action
-1. Entregas concluídas, buildadas em `site/` e aprovadas por auditoria adversarial; aguardar aprovação humana para `git commit` e `git push` / deploy na Vercel (mantendo `data/definir_corte_de_votos_para_sankey.py` intacto).
+1. Opção A aplicada no Gráfico 2, buildada em `site/` e verificada; aguardar aprovação humana para `git commit` e `git push` para `origin/master` (mantendo `data/definir_corte_de_votos_para_sankey.py` intacto).

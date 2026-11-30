@@ -16,6 +16,65 @@ const UF_REGIONS = {
 export const COMPACT_UFS = ['RN', 'PB', 'PE', 'AL', 'SE', 'DF', 'ES', 'RJ'];
 const COMPACT_SET = new Set(COMPACT_UFS);
 
+export const STAGE_STYLE = {
+  'Urna (Votos)': {
+    cls: 'is-votos',
+    fill: '#F3C853',
+    textColor: '#142620',
+    stroke: 'rgba(255,255,255,0.78)',
+    short: 'Votos',
+    desc: 'Urna · Votos',
+  },
+  'Urna (Cadeiras)': {
+    cls: 'is-cadeiras',
+    fill: '#D946BE',
+    textColor: '#FFFFFF',
+    stroke: 'rgba(162, 28, 175, 0.5)',
+    short: 'Cadeiras',
+    desc: 'Urna · Cadeiras',
+  },
+  Dinheiro: {
+    cls: 'is-dinheiro',
+    fill: '#DC2626',
+    textColor: '#FFFFFF',
+    stroke: 'rgba(153, 27, 27, 0.55)',
+    short: 'Dinheiro',
+    desc: 'Dinheiro (FEFC)',
+  },
+  Papel: {
+    cls: 'is-papel',
+    fill: '#F8DF4F',
+    textColor: '#142620',
+    stroke: 'rgba(255,255,255,0.78)',
+    short: 'Papel',
+    desc: 'Papel (Cota 30%)',
+  },
+  Integridade: {
+    cls: 'is-dinheiro',
+    fill: '#DC2626',
+    textColor: '#FFFFFF',
+    stroke: 'rgba(153, 27, 27, 0.55)',
+    short: 'Integrid.',
+    desc: 'Integridade',
+  },
+  'Sem Vazamento Crítico': {
+    cls: 'is-ok',
+    fill: '#007D5B',
+    textColor: '#FFFFFF',
+    stroke: 'rgba(0, 90, 65, 0.5)',
+    short: 'Paridade',
+    desc: 'Sem Vazamento',
+  },
+  Inconclusivo: {
+    cls: 'is-inc',
+    fill: '#D7E3DD',
+    textColor: '#3D524A',
+    stroke: 'rgba(255,255,255,0.75)',
+    short: 'Inconc.',
+    desc: 'Inconclusivo',
+  },
+};
+
 export const ATO5_STEPS = [
   {
     index: 0,
@@ -28,6 +87,7 @@ export const ATO5_STEPS = [
     subPrefix: '',
     isDiscrete: false,
     isSynthesis: false,
+    isCritical: false,
     formatVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}% eleitas`,
     shortVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}%`,
   },
@@ -42,6 +102,7 @@ export const ATO5_STEPS = [
     subPrefix: 'Med',
     isDiscrete: true,
     isSynthesis: false,
+    isCritical: false,
     formatVal: (v) => fmtCompactBrl(v),
     shortVal: (v) => `${(Number(v || 0) / 1000).toFixed(0)}k`,
   },
@@ -56,6 +117,7 @@ export const ATO5_STEPS = [
     subPrefix: 'FEFC',
     isDiscrete: true,
     isSynthesis: false,
+    isCritical: false,
     formatVal: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')} p.p.`,
     shortVal: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')}`,
   },
@@ -70,6 +132,7 @@ export const ATO5_STEPS = [
     subPrefix: '>33%',
     isDiscrete: true,
     isSynthesis: false,
+    isCritical: false,
     formatVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}% >33%`,
     shortVal: (v) => `${Number(v || 0).toFixed(0)}%`,
   },
@@ -84,6 +147,22 @@ export const ATO5_STEPS = [
     subPrefix: '',
     isDiscrete: true,
     isSynthesis: true,
+    isCritical: false,
+    formatVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}% eleitas`,
+    shortVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}%`,
+  },
+  {
+    index: 5,
+    badge: 'Etapa Crítica de Perda',
+    shortPill: '6. Etapa Crítica',
+    title: 'Em qual etapa do funil cada UF e os 20 maiores partidos concentram sua perda crítica',
+    podiumHeader: 'Diagnóstico da etapa crítica por UF e Partido',
+    metricKey: 'eleitasPct',
+    rankKey: 'eleitasRank',
+    subPrefix: '',
+    isDiscrete: false,
+    isSynthesis: false,
+    isCritical: true,
     formatVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}% eleitas`,
     shortVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}%`,
   },
@@ -147,6 +226,37 @@ function buildStateTooltipCard(d, stepIdx, eligibleCount) {
   });
 }
 
+function fmtRatio(val) {
+  return Number.isFinite(val) && val > 0 ? `${val.toFixed(2).replace('.', ',')}×` : '—';
+}
+
+function buildCriticalTooltipCard(row, kind = 'uf', year = 2022) {
+  const isUf = kind === 'uf';
+  const title = isUf
+    ? `${UF_NAMES[row.key] || row.key} (${row.key}) · ${UF_REGIONS[row.key] || ''}`
+    : `Partido ${row.key} · ${year}`;
+  const st = STAGE_STYLE[row.bottleneck] || STAGE_STYLE.Inconclusivo;
+  const badgeTone = row.bottleneck === 'Sem Vazamento Crítico'
+    ? 'above'
+    : (row.inconclusive ? 'neutral' : 'below');
+
+  return buildTooltipCard({
+    title,
+    badge: st.desc,
+    badgeTone,
+    rows: [
+      { label: 'Papel (Reg. F)', value: fmtPct(row.inclusaoPct), focus: row.bottleneck === 'Papel' },
+      { label: 'Dinheiro (FEFC)', value: fmtRatio(row.eqFefc), focus: row.bottleneck === 'Dinheiro' },
+      { label: 'Urna · Votos', value: fmtRatio(row.rendUrna), focus: row.bottleneck === 'Urna (Votos)' },
+      { label: 'Urna · Cadeiras', value: fmtRatio(row.sucParl), focus: row.bottleneck === 'Urna (Cadeiras)' },
+      { label: 'Integridade', value: row.finalRate >= 0.7 ? fmtPct(row.integridadePct) : 'Amostra PC parc.', focus: row.bottleneck === 'Integridade' },
+    ],
+    hint: isUf
+      ? `${row.nApto} aptos · ${row.elTot} eleitos`
+      : `Clique para filtrar por ${row.key} na página (${row.nApto} aptos)`,
+  });
+}
+
 function discreteFillForRank(rank, totalEligible) {
   if (!rank || !totalEligible) return '#E6EEEA';
   const t = 1 - (rank - 1) / Math.max(1, totalEligible - 1);
@@ -154,7 +264,8 @@ function discreteFillForRank(rank, totalEligible) {
 }
 
 /**
- * Renderiza os 5 cards narrativos do Ato 5 com Top 3 fixo, rankings discretos e Comparador por Estado.
+ * Renderiza os 6 cards narrativos do Ato 5 com Top 3 fixo, rankings discretos,
+ * Síntese & Comparador recolhidos por padrão e transição para a Etapa Crítica.
  */
 export function renderAto5StepCards(container, geoData, {
   activeStep = 0,
@@ -162,6 +273,7 @@ export function renderAto5StepCards(container, geoData, {
   selectedUF = '',
   compareUfA = '',
   compareUfB = '',
+  critData = null,
   onHoverUF = null,
   onSelectUF = null,
   onChangeCompare = null,
@@ -183,8 +295,11 @@ export function renderAto5StepCards(container, geoData, {
     ufB = (top3.find((r) => r.uf !== ufA) || eligible.find((r) => r.uf !== ufA))?.uf || ufB;
   }
 
+  const critDigest = critData
+    ? Object.entries(critData.stageCounts || {}).map(([k, v]) => `${k}:${v}`).join(',')
+    : '';
   const rowDigest = rows.map((r) => `${r.uf}:${r.eleitasPct}:${r.medF}:${r.pctGt33}`).join(';');
-  const dataSig = `${geoData.year}|${geoData.cargo}|${geoData.party || ''}|${geoData.eligibleCount}|${top3.map((u) => u.uf).join(',')}|${ufA}|${ufB}|${rowDigest}`;
+  const dataSig = `${geoData.year}|${geoData.cargo}|${geoData.party || ''}|${geoData.eligibleCount}|${top3.map((u) => u.uf).join(',')}|${ufA}|${ufB}|${rowDigest}|${critDigest}`;
   const needsRebuild = container.dataset.ato5Sig !== dataSig;
 
   if (needsRebuild) {
@@ -193,6 +308,9 @@ export function renderAto5StepCards(container, geoData, {
     ATO5_STEPS.forEach((step, sIdx) => {
       const card = container.querySelector(`.step-card[data-step="${sIdx}"]`);
       if (!card) return;
+
+      const prevSynthOpen = card.querySelector('.ato5-collapse-synth')?.open || false;
+      const prevCompOpen = card.querySelector('.ato5-collapse-comp')?.open || false;
 
       let dynamicHtml = '';
 
@@ -223,9 +341,7 @@ export function renderAto5StepCards(container, geoData, {
             <div class="ato5-podium-list">${cardsHtml}</div>
           </div>
         `;
-      } else if (!step.isSynthesis) {
-        dynamicHtml = '';
-      } else {
+      } else if (step.isSynthesis) {
         const dA = byUf.get(ufA) || eligible[0];
         const dB = byUf.get(ufB) || eligible[1] || eligible[0];
         const totalElig = Math.max(1, geoData.eligibleCount || eligible.length);
@@ -248,34 +364,62 @@ export function renderAto5StepCards(container, geoData, {
         ] : [];
 
         dynamicHtml = `
-          <div class="ato5-synthesis-box">
-            <strong>Síntese (${geoData.year}):</strong> ${summaryLines}. O contraste confirma que caminhos regionais distintos levam mulheres às cadeiras.
-          </div>
-          <div class="ato5-comparator">
-            <div class="ato5-podium-head">Comparador discreto por Estado (de ${totalElig} UFs)</div>
-            <div class="ato5-comparator-selects">
-              <select class="ato5-comp-select" id="ato5-comp-a" aria-label="Selecionar primeiro estado para comparação">${optsHtml(ufA)}</select>
-              <span class="ato5-comp-vs">vs.</span>
-              <select class="ato5-comp-select" id="ato5-comp-b" aria-label="Selecionar segundo estado para comparação">${optsHtml(ufB)}</select>
+          <details class="ato5-collapse ato5-collapse-synth">
+            <summary>Síntese (${geoData.year}) · Top 3 nos quatro indicadores</summary>
+            <div class="ato5-synthesis-box">
+              <strong>Síntese (${geoData.year}):</strong> ${summaryLines}. O contraste confirma que caminhos regionais distintos levam mulheres às cadeiras.
             </div>
-            <table class="ato5-comp-table">
-              <thead>
-                <tr>
-                  <th>Indicador</th>
-                  <th>${dA?.uf || '—'}</th>
-                  <th>${dB?.uf || '—'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${compMetrics.map((m) => `
+          </details>
+          <details class="ato5-collapse ato5-collapse-comp">
+            <summary>Comparador discreto por Estado (de ${totalElig} UFs)</summary>
+            <div class="ato5-comparator">
+              <div class="ato5-comparator-selects">
+                <select class="ato5-comp-select" id="ato5-comp-a" aria-label="Selecionar primeiro estado para comparação">${optsHtml(ufA)}</select>
+                <span class="ato5-comp-vs">vs.</span>
+                <select class="ato5-comp-select" id="ato5-comp-b" aria-label="Selecionar segundo estado para comparação">${optsHtml(ufB)}</select>
+              </div>
+              <table class="ato5-comp-table">
+                <thead>
                   <tr>
-                    <td>${m.label}</td>
-                    <td><strong>${m.aVal}</strong><span class="ato5-comp-rank">#${m.aRk || '—'}</span></td>
-                    <td><strong>${m.bVal}</strong><span class="ato5-comp-rank">#${m.bRk || '—'}</span></td>
+                    <th>Indicador</th>
+                    <th>${dA?.uf || '—'}</th>
+                    <th>${dB?.uf || '—'}</th>
                   </tr>
-                `).join('')}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  ${compMetrics.map((m) => `
+                    <tr>
+                      <td>${m.label}</td>
+                      <td><strong>${m.aVal}</strong><span class="ato5-comp-rank">#${m.aRk || '—'}</span></td>
+                      <td><strong>${m.bVal}</strong><span class="ato5-comp-rank">#${m.bRk || '—'}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        `;
+      } else if (step.isCritical && critData) {
+        const ufCounts = Object.entries(critData.stageCounts || {})
+          .sort((a, b) => b[1] - a[1])
+          .map(([stage, count]) => {
+            const st = STAGE_STYLE[stage] || STAGE_STYLE.Inconclusivo;
+            return `<span class="ato5-stage-badge ${st.cls}">${st.desc}: ${count} UF${count === 1 ? '' : 's'}</span>`;
+          })
+          .join(' ');
+        const partyCountsMap = {};
+        (critData.partyRows || []).forEach((p) => {
+          partyCountsMap[p.bottleneck] = (partyCountsMap[p.bottleneck] || 0) + 1;
+        });
+        const partyLine = Object.entries(partyCountsMap)
+          .sort((a, b) => b[1] - a[1])
+          .map(([stage, count]) => `${count} em ${stage}`)
+          .join(' · ');
+
+        dynamicHtml = `
+          <div class="ato5-crit-summary">
+            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.4rem;">${ufCounts}</div>
+            <div><strong>Top ${(critData.partyRows || []).length} partidos:</strong> ${partyLine || 'Sem dados suficientes'}. Use os botões do gráfico para alternar entre <strong>UFs (27)</strong> e <strong>Partidos (Top 20)</strong>.</div>
           </div>
         `;
       }
@@ -291,6 +435,11 @@ export function renderAto5StepCards(container, geoData, {
         card.appendChild(slot);
       }
       slot.innerHTML = dynamicHtml;
+
+      const synthEl = slot.querySelector('.ato5-collapse-synth');
+      const compEl = slot.querySelector('.ato5-collapse-comp');
+      if (synthEl && prevSynthOpen) synthEl.open = true;
+      if (compEl && prevCompOpen) compEl.open = true;
 
       slot.querySelectorAll('.ato5-podium-card').forEach((btn) => {
         const uf = btn.dataset.podiumUf;
@@ -340,13 +489,13 @@ export function renderAto5StepCards(container, geoData, {
           0,
         );
       }
-      const synthBox = activeCard.querySelector('.ato5-synthesis-box');
-      if (synthBox) {
+      const critBox = activeCard.querySelector('.ato5-crit-summary');
+      if (critBox) {
         tl.fromTo(
-          synthBox,
+          critBox,
           { y: 8, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.36, ease: 'power2.out', clearProps: 'transform,opacity' },
-          0.1,
+          { y: 0, opacity: 1, duration: 0.34, ease: 'power2.out', clearProps: 'transform,opacity' },
+          0.08,
         );
       }
       container.__ato5CardTl = tl;
@@ -355,8 +504,8 @@ export function renderAto5StepCards(container, geoData, {
 }
 
 /**
- * Renderiza o Mapa Geográfico Real do Brasil (data/br_uf.json) com Top 3 Eleitas fixo em destaque
- * e sombreamento discreto dos rankings nos Passos 2–5.
+ * Renderiza o Mapa Geográfico Real do Brasil (data/br_uf.json) com modo Rankings
+ * (Passos 1–5) e modo Etapa Crítica por UF / Partido (Passo 6 ou botão local).
  */
 export function renderAto5MapStage(
   mapContainer,
@@ -370,10 +519,15 @@ export function renderAto5MapStage(
     hoveredUF = null,
     selectedUF = '',
     rankingExpanded = false,
+    viewMode = 'rankings',
+    critPanel = 'uf',
+    critData = null,
+    selectedParty = '',
     onHoverUF = null,
     onSelectUF = null,
     onClearUF = null,
     onToggleRanking = null,
+    onSelectParty = null,
   } = {},
 ) {
   if (!mapContainer || !brUfGeo || !geoData) return;
@@ -385,6 +539,8 @@ export function renderAto5MapStage(
   const rows = geoData.rows || [];
   const byUf = new Map(rows.map((r) => [r.uf, r]));
   const top3Set = new Set((geoData.top3Eleitas || []).map((d) => d.uf));
+  const isCriticalView = viewMode === 'critica' && Boolean(critData);
+  const critByUf = new Map((critData?.ufRows || []).map((r) => [r.key, r]));
 
   const geoSig = `${svgW}|${geoData.year}|${geoData.cargo}|${geoData.party || ''}`;
   let st = mapContainer.__ato5State;
@@ -427,12 +583,15 @@ export function renderAto5MapStage(
       prevStep: clampedStep,
       currentData: geoData,
       byUf,
+      critByUf,
+      isCriticalView,
       top3Set,
       selectedUF,
       tl: null,
       onHoverUF,
       onSelectUF,
       onClearUF,
+      onSelectParty,
     };
     mapContainer.__ato5State = st;
 
@@ -499,6 +658,10 @@ export function renderAto5MapStage(
       node.setAttribute('tabindex', '0');
       node.setAttribute('role', 'button');
       bindTooltipEvents(node, tipCtrl, () => {
+        if (st.isCriticalView) {
+          const cRow = st.critByUf.get(uf);
+          if (cRow) return buildCriticalTooltipCard(cRow, 'uf', st.currentData?.year);
+        }
         const curD = st.byUf.get(uf);
         return curD ? buildStateTooltipCard(curD, st.currentStep, st.currentData?.eligibleCount) : '';
       }, {
@@ -524,12 +687,17 @@ export function renderAto5MapStage(
   st.prevStep = prevStep;
   st.currentData = geoData;
   st.byUf = byUf;
+  st.critByUf = critByUf;
+  st.isCriticalView = isCriticalView;
   st.top3Set = top3Set;
   st.selectedUF = selectedUF;
   st.onHoverUF = onHoverUF;
   st.onSelectUF = onSelectUF;
   st.onClearUF = onClearUF;
-  st.svg.attr('aria-label', `Mapa geográfico das 27 UFs: ${stepMeta.badge}`);
+  st.onSelectParty = onSelectParty;
+  st.svg.attr('aria-label', isCriticalView
+    ? 'Mapa geográfico das 27 UFs por etapa crítica de perda'
+    : `Mapa geográfico das 27 UFs: ${stepMeta.badge}`);
 
   const animate = shouldAnimate();
   const focusUF = hoveredUF || selectedUF;
@@ -546,11 +714,16 @@ export function renderAto5MapStage(
     const ringNode = st.ringEls.get(uf);
     if (!polyNode) return;
 
-    const isTop3 = d.isTop3Eleitas;
+    const critRow = critByUf.get(uf);
+    const critSt = critRow ? (STAGE_STYLE[critRow.bottleneck] || STAGE_STYLE.Inconclusivo) : STAGE_STYLE.Inconclusivo;
+    const isTop3 = !isCriticalView && d.isTop3Eleitas;
     const stepRank = d[stepMeta.rankKey];
-    const targetFill = isTop3
-      ? (d.top3Rank === 1 ? SEMANTIC_PALETTE.femaleTop1 : SEMANTIC_PALETTE.female)
-      : (stepMeta.isDiscrete && d.validSample ? discreteFillForRank(stepRank, totalElig) : '#E6EEEA');
+
+    const targetFill = isCriticalView
+      ? critSt.fill
+      : (isTop3
+          ? (d.top3Rank === 1 ? SEMANTIC_PALETTE.femaleTop1 : SEMANTIC_PALETTE.female)
+          : (stepMeta.isDiscrete && d.validSample ? discreteFillForRank(stepRank, totalElig) : '#E6EEEA'));
 
     const isFocused = focusUF && focusUF === uf;
     const isDimmed = Boolean(focusUF && focusUF !== uf);
@@ -558,7 +731,12 @@ export function renderAto5MapStage(
     const targetStroke = isFocused ? SEMANTIC_PALETTE.ink : (isTop3 ? '#FFFFFF' : '#B9CAC2');
     const targetStrokeW = isFocused ? 2.4 : (isTop3 ? 1.6 : 0.9);
 
-    polyNode.setAttribute('aria-label', `${UF_NAMES[uf] || uf}: ${stepMeta.formatVal(d[stepMeta.metricKey])}`);
+    polyNode.setAttribute(
+      'aria-label',
+      isCriticalView && critRow
+        ? `${UF_NAMES[uf] || uf}: etapa crítica ${critRow.bottleneck}`
+        : `${UF_NAMES[uf] || uf}: ${stepMeta.formatVal(d[stepMeta.metricKey])}`,
+    );
     polyNode.style.fillOpacity = '';
 
     if (animate) {
@@ -586,106 +764,197 @@ export function renderAto5MapStage(
 
     const lbl = st.labelEls.get(uf);
     if (lbl) {
-      const subText = isTop3
-        ? `#${stepRank || d.top3Rank}`
-        : '';
-      lbl.uf.setAttribute('dy', subText ? '-2.5' : '3');
-      lbl.uf.setAttribute('fill', isTop3 ? '#FFFFFF' : SEMANTIC_PALETTE.ink);
-      lbl.uf.setAttribute('stroke', isTop3 ? 'rgba(162, 28, 175, 0.5)' : 'rgba(255,255,255,0.75)');
-      lbl.sub.textContent = subText;
-      lbl.sub.setAttribute('fill', '#F8DF4F');
+      if (isCriticalView) {
+        lbl.uf.setAttribute('dy', '3');
+        lbl.uf.setAttribute('fill', critSt.textColor);
+        lbl.uf.setAttribute('stroke', critSt.stroke);
+        lbl.sub.textContent = '';
+      } else {
+        const subText = isTop3 ? `#${stepRank || d.top3Rank}` : '';
+        lbl.uf.setAttribute('dy', subText ? '-2.5' : '3');
+        lbl.uf.setAttribute('fill', isTop3 ? '#FFFFFF' : SEMANTIC_PALETTE.ink);
+        lbl.uf.setAttribute('stroke', isTop3 ? 'rgba(162, 28, 175, 0.5)' : 'rgba(255,255,255,0.75)');
+        lbl.sub.textContent = subText;
+        lbl.sub.setAttribute('fill', '#F8DF4F');
+      }
       lbl.g.style.opacity = isDimmed ? '0.4' : '1';
     }
   });
 
   if (calloutsContainer) {
-    const rankedRows = sortedByMetric(rows, stepMeta);
-    const showAll = Boolean(rankingExpanded);
-    const visibleRows = showAll ? rankedRows : rankedRows.slice(0, 10);
     const rankHead = document.getElementById('ato5-ranking-head');
-    if (rankHead) {
-      rankHead.textContent = showAll || rankedRows.length <= 10
-        ? `Ranking Discreto · ${stepMeta.badge} (${rankedRows.length})`
-        : `Ranking Discreto · Top 10 de ${rankedRows.length}`;
-    }
-
-    calloutsContainer.classList.toggle('is-expanded', showAll);
-
-    if (visibleRows.length === 0) {
-      calloutsContainer.innerHTML = '<p class="chart-empty">Sem estados com amostra válida neste recorte.</p>';
-    } else {
-      calloutsContainer.innerHTML = visibleRows.map((d, idx) => {
-        const uf = d.uf;
-        const isTop3 = d.isTop3Eleitas;
-        const stepRank = d[stepMeta.rankKey] || (idx + 1);
-        const isFocused = focusUF === uf;
-
-        const cls = [
-          'ato5-callout-pill',
-          isTop3 ? 'is-top5' : '',
-          isFocused ? 'is-focused' : '',
-        ].filter(Boolean).join(' ');
-
-        const top3Tag = isTop3 && stepMeta.index > 0
-          ? `<span class="ato5-callout-rank">★#${d.top3Rank}</span>`
-          : '';
-
-        return `
-          <button
-            type="button"
-            class="${cls}"
-            data-uf="${uf}"
-            aria-pressed="${selectedUF === uf ? 'true' : 'false'}"
-            aria-label="#${stepRank} ${UF_NAMES[uf] || uf} (${uf}): ${stepMeta.formatVal(d[stepMeta.metricKey])}"
-          >
-            <span class="ato5-callout-left">
-              <span class="ato5-callout-pos">#${stepRank}</span>
-              <strong>${uf}</strong>
-              ${top3Tag}
-            </span>
-            <span class="ato5-callout-val tabular">${stepMeta.shortVal(d[stepMeta.metricKey])}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
     const toggleBtn = document.getElementById('ato5-ranking-toggle');
-    if (toggleBtn) {
-      const canExpand = rankedRows.length > 10;
-      toggleBtn.hidden = !canExpand;
-      toggleBtn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
-      toggleBtn.textContent = showAll
-        ? 'Recolher para Top 10 ↑'
-        : `Ver todos (${rankedRows.length}) ↓`;
-      toggleBtn.onclick = () => {
-        if (onToggleRanking) onToggleRanking();
-      };
-    }
 
-    calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((btn) => {
-      const uf = btn.dataset.uf;
-      const d = byUf.get(uf);
-      if (!d) return;
-      bindTooltipEvents(btn, st.tipCtrl, () => buildStateTooltipCard(d, st.currentStep, st.currentData?.eligibleCount), {
-        focusable: true,
-        onEnter: () => { if (st.onHoverUF) st.onHoverUF(uf); },
-        onLeave: () => { if (st.onHoverUF) st.onHoverUF(null); },
+    if (isCriticalView) {
+      const isPartyPanel = critPanel === 'party';
+      const sourceRows = isPartyPanel
+        ? [...(critData.partyRows || [])].sort((a, b) => (b.nApto || 0) - (a.nApto || 0))
+        : [...(critData.ufRows || [])].sort((a, b) => {
+            if (a.inconclusive !== b.inconclusive) return a.inconclusive ? 1 : -1;
+            const dA = byUf.get(a.key);
+            const dB = byUf.get(b.key);
+            return ((dA?.eleitasRank || 99) - (dB?.eleitasRank || 99)) || a.key.localeCompare(b.key);
+          });
+
+      const showAll = isPartyPanel || Boolean(rankingExpanded);
+      const visibleCritRows = showAll ? sourceRows : sourceRows.slice(0, 10);
+
+      if (rankHead) {
+        rankHead.textContent = isPartyPanel
+          ? `Etapa Crítica · Top ${sourceRows.length} Partidos`
+          : (showAll || sourceRows.length <= 10
+              ? `Etapa Crítica · ${sourceRows.length} UFs`
+              : `Etapa Crítica · Top 10 de ${sourceRows.length} UFs`);
+      }
+
+      calloutsContainer.classList.toggle('is-expanded', showAll);
+
+      if (visibleCritRows.length === 0) {
+        calloutsContainer.innerHTML = '<p class="chart-empty">Sem unidades com amostra suficiente neste recorte.</p>';
+      } else {
+        calloutsContainer.innerHTML = visibleCritRows.map((row) => {
+          const stInfo = STAGE_STYLE[row.bottleneck] || STAGE_STYLE.Inconclusivo;
+          const isFocused = isPartyPanel ? (selectedParty === row.key) : (focusUF === row.key);
+          const isSelected = isPartyPanel ? (selectedParty === row.key) : (selectedUF === row.key);
+          const cls = ['ato5-callout-pill', isFocused ? 'is-focused' : ''].filter(Boolean).join(' ');
+          return `
+            <button
+              type="button"
+              class="${cls}"
+              ${isPartyPanel ? `data-crit-party="${row.key}"` : `data-uf="${row.key}"`}
+              data-crit-key="${row.key}"
+              aria-pressed="${isSelected ? 'true' : 'false'}"
+              aria-label="${isPartyPanel ? `Partido ${row.key}` : (UF_NAMES[row.key] || row.key)}: etapa crítica ${row.bottleneck}"
+            >
+              <span class="ato5-callout-left">
+                <strong>${row.key}</strong>
+                ${isPartyPanel ? `<span class="ato5-callout-rank">n=${row.nApto}</span>` : ''}
+              </span>
+              <span class="ato5-stage-badge ${stInfo.cls}">${stInfo.short}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (toggleBtn) {
+        const canExpand = !isPartyPanel && sourceRows.length > 10;
+        toggleBtn.hidden = !canExpand;
+        toggleBtn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+        toggleBtn.textContent = showAll
+          ? 'Recolher para Top 10 ↑'
+          : `Ver todos (${sourceRows.length}) ↓`;
+        toggleBtn.onclick = () => {
+          if (onToggleRanking) onToggleRanking();
+        };
+      }
+
+      const critByKey = new Map(sourceRows.map((r) => [r.key, r]));
+      calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((btn) => {
+        const key = btn.dataset.critKey;
+        const row = critByKey.get(key);
+        if (!row) return;
+        bindTooltipEvents(btn, st.tipCtrl, () => buildCriticalTooltipCard(row, isPartyPanel ? 'party' : 'uf', st.currentData?.year), {
+          focusable: true,
+          onEnter: () => { if (!isPartyPanel && st.onHoverUF) st.onHoverUF(key); },
+          onLeave: () => { if (!isPartyPanel && st.onHoverUF) st.onHoverUF(null); },
+        });
+        btn.addEventListener('click', (evt) => {
+          evt.stopPropagation();
+          if (isPartyPanel) {
+            if (st.onSelectParty) st.onSelectParty(key);
+          } else if (st.onSelectUF) {
+            st.onSelectUF(key);
+          }
+        });
       });
-      btn.addEventListener('click', (evt) => {
-        evt.stopPropagation();
-        if (st.onSelectUF) st.onSelectUF(uf);
+    } else {
+      const rankedRows = sortedByMetric(rows, stepMeta);
+      const showAll = Boolean(rankingExpanded);
+      const visibleRows = showAll ? rankedRows : rankedRows.slice(0, 10);
+      if (rankHead) {
+        rankHead.textContent = showAll || rankedRows.length <= 10
+          ? `Ranking Discreto · ${stepMeta.badge} (${rankedRows.length})`
+          : `Ranking Discreto · Top 10 de ${rankedRows.length}`;
+      }
+
+      calloutsContainer.classList.toggle('is-expanded', showAll);
+
+      if (visibleRows.length === 0) {
+        calloutsContainer.innerHTML = '<p class="chart-empty">Sem estados com amostra válida neste recorte.</p>';
+      } else {
+        calloutsContainer.innerHTML = visibleRows.map((d, idx) => {
+          const uf = d.uf;
+          const isTop3 = d.isTop3Eleitas;
+          const stepRank = d[stepMeta.rankKey] || (idx + 1);
+          const isFocused = focusUF === uf;
+
+          const cls = [
+            'ato5-callout-pill',
+            isTop3 ? 'is-top5' : '',
+            isFocused ? 'is-focused' : '',
+          ].filter(Boolean).join(' ');
+
+          const top3Tag = isTop3 && stepMeta.index > 0
+            ? `<span class="ato5-callout-rank">★#${d.top3Rank}</span>`
+            : '';
+
+          return `
+            <button
+              type="button"
+              class="${cls}"
+              data-uf="${uf}"
+              aria-pressed="${selectedUF === uf ? 'true' : 'false'}"
+              aria-label="#${stepRank} ${UF_NAMES[uf] || uf} (${uf}): ${stepMeta.formatVal(d[stepMeta.metricKey])}"
+            >
+              <span class="ato5-callout-left">
+                <span class="ato5-callout-pos">#${stepRank}</span>
+                <strong>${uf}</strong>
+                ${top3Tag}
+              </span>
+              <span class="ato5-callout-val tabular">${stepMeta.shortVal(d[stepMeta.metricKey])}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      if (toggleBtn) {
+        const canExpand = rankedRows.length > 10;
+        toggleBtn.hidden = !canExpand;
+        toggleBtn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+        toggleBtn.textContent = showAll
+          ? 'Recolher para Top 10 ↑'
+          : `Ver todos (${rankedRows.length}) ↓`;
+        toggleBtn.onclick = () => {
+          if (onToggleRanking) onToggleRanking();
+        };
+      }
+
+      calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((btn) => {
+        const uf = btn.dataset.uf;
+        const d = byUf.get(uf);
+        if (!d) return;
+        bindTooltipEvents(btn, st.tipCtrl, () => buildStateTooltipCard(d, st.currentStep, st.currentData?.eligibleCount), {
+          focusable: true,
+          onEnter: () => { if (st.onHoverUF) st.onHoverUF(uf); },
+          onLeave: () => { if (st.onHoverUF) st.onHoverUF(null); },
+        });
+        btn.addEventListener('click', (evt) => {
+          evt.stopPropagation();
+          if (st.onSelectUF) st.onSelectUF(uf);
+        });
       });
-    });
+    }
   }
 }
 
 export function highlightAto5UF(mapContainer, calloutsContainer, stepsContainer, targetUF) {
   const st = mapContainer?.__ato5State;
+  const isCrit = Boolean(st?.isCriticalView);
   if (mapContainer) {
     let focusedPoly = null;
     mapContainer.querySelectorAll('.ato5-state-path').forEach((el) => {
       const uf = el.dataset.uf;
-      const isTop3 = st?.top3Set?.has(uf) || false;
+      const isTop3 = !isCrit && (st?.top3Set?.has(uf) || false);
       const isTarget = Boolean(targetUF && uf === targetUF);
       el.style.fillOpacity = '';
       el.setAttribute('fill-opacity', !targetUF || isTarget ? '1' : '0.32');
@@ -699,7 +968,7 @@ export function highlightAto5UF(mapContainer, calloutsContainer, stepsContainer,
     mapContainer.querySelectorAll('.ato5-ring-layer path').forEach((el) => {
       const uf = el.dataset.ufRing;
       el.style.strokeOpacity = '';
-      const isTop3 = st?.top3Set?.has(uf) || false;
+      const isTop3 = !isCrit && (st?.top3Set?.has(uf) || false);
       el.setAttribute('stroke-opacity', isTop3 ? (!targetUF || uf === targetUF ? '0.9' : '0.3') : '0');
     });
     if (st?.labelEls) {
@@ -710,8 +979,11 @@ export function highlightAto5UF(mapContainer, calloutsContainer, stepsContainer,
   }
   if (calloutsContainer) {
     calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((el) => {
-      el.classList.toggle('is-focused', targetUF === el.dataset.uf);
-      el.style.opacity = targetUF && targetUF !== el.dataset.uf ? '0.55' : '1';
+      const key = el.dataset.uf || el.dataset.critKey;
+      if (!el.dataset.critParty) {
+        el.classList.toggle('is-focused', targetUF === key);
+        el.style.opacity = targetUF && targetUF !== key ? '0.55' : '1';
+      }
     });
   }
   if (stepsContainer) {

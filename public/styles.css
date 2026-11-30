@@ -2399,6 +2399,80 @@ dialog.methodology-dialog::backdrop {
   color: var(--text-muted);
 }
 
+.ato5-collapse {
+  margin-top: 0.55rem;
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+  background: var(--bg-page);
+  overflow: hidden;
+}
+
+.ato5-collapse summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.48rem 0.68rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ato5-collapse summary::-webkit-details-marker {
+  display: none;
+}
+
+.ato5-collapse summary::after {
+  content: '+';
+  font-size: 0.85rem;
+  color: var(--color-emerald);
+}
+
+.ato5-collapse[open] summary::after {
+  content: '−';
+}
+
+.ato5-collapse[open] summary {
+  border-bottom: 1px solid var(--border-card);
+  background: #FFFFFF;
+}
+
+.ato5-collapse .ato5-synthesis-box,
+.ato5-collapse .ato5-comparator {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.ato5-crit-summary {
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-card);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.ato5-stage-badge {
+  display: inline-block;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ato5-stage-badge.is-votos { background: rgba(229, 169, 16, 0.22); color: #7A5200; }
+.ato5-stage-badge.is-cadeiras { background: rgba(217, 70, 190, 0.16); color: #A21CAF; }
+.ato5-stage-badge.is-dinheiro { background: rgba(220, 38, 38, 0.15); color: #B91C1C; }
+.ato5-stage-badge.is-papel { background: rgba(248, 223, 79, 0.35); color: #7A5200; }
+.ato5-stage-badge.is-ok { background: rgba(0, 125, 91, 0.14); color: #007D5B; }
+.ato5-stage-badge.is-inc { background: #E2ECE7; color: #3D524A; }
+
 /* =====================================================================
    MOMENTO 3: RECAP + BOCA DA TAÇA (EXPLORAÇÃO LIVRE)
    ===================================================================== */

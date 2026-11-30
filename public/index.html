@@ -427,7 +427,7 @@
             <p>
               <span id="h3-dyn-worst-body">Rotulamos os <strong>5 piores partidos em distância negativa</strong> abaixo da linha Y = X (em pontos percentuais), dentro de um déficit total de <span id="h3-dyn-deficit">—</span>.</span> Passe o cursor sobre qualquer bolha ou clique para filtrar.
             </p>
-            <div class="diag-slot" id="verdict-h3"><span class="diag-pill diag-vaza">Diagnóstico: Travado no piso de 30%</span></div>
+            <div class="diag-slot" id="verdict-h3"><span class="diag-pill diag-funciona">Diagnóstico: A Cota Funciona</span></div>
           </article>
 
           <article class="step-card" data-step="2">
@@ -652,7 +652,7 @@
           <article class="step-card" data-step="2">
             <h3>Adaptação tática persiste até 2026</h3>
             <p>
-              Na transição para <strong>2026</strong> entre mulheres aptas (<span id="h6-dyn-f26">—</span>), as contas zeradas seguem em queda e os lotes padronizados permanecem elevados — evidenciando adaptação tática que evita o zero bruto.
+              Na transição para <strong>2026</strong> entre mulheres aptas (<span id="h6-dyn-f26">—</span>), as contas zeradas seguem em queda e os lotes padronizados permanecem elevados — movimento que também ocorre entre os homens (<span id="h6-dyn-m26">—</span>).
             </p>
           </article>
 
@@ -734,7 +734,14 @@
           <article class="step-card" data-step="4">
             <h3>Síntese &amp; Comparador por Estado</h3>
             <p>
-              Consolidamos os quatro indicadores por estado (<span id="ato5-dyn-step4">—</span>) e abrimos um comparador direto para contrastar o desempenho dos líderes na urna com qualquer outra UF.
+              Consolidamos os quatro indicadores por estado (<span id="ato5-dyn-step4">—</span>). Expanda abaixo para ler a síntese numérica ou comparar dois estados diretamente.
+            </p>
+          </article>
+
+          <article class="step-card" data-step="5">
+            <h3>Etapa crítica de perda por UF e por Partido</h3>
+            <p>
+              Mapeamos em qual etapa (<strong>Papel</strong>, <strong>Dinheiro</strong>, <strong>Urna · Votos</strong> ou <strong>Urna · Cadeiras/Sobras</strong>) cada UF e os 20 maiores partidos concentram sua maior perda (<span id="ato5-dyn-step5">—</span>).
             </p>
             <div class="diag-slot" id="verdict-h9"><span class="diag-pill diag-vaza">Diagnóstico: Desigualdade estrutural por UF</span></div>
           </article>
@@ -746,18 +753,26 @@
             <span class="chart-recorte-label" id="ato5-context-tag">2022 · Todos os cargos · Dados reais TSE</span>
           </div>
 
-          <div class="ato5-nav-pills" id="ato5-nav-pills" aria-label="Salto rápido entre os 5 passos do Ato 5"></div>
+          <div class="ato5-nav-pills" id="ato5-nav-pills" aria-label="Salto rápido entre os 6 passos do Ato 5"></div>
 
           <h3 class="chart-conclusive-title" id="title-h9">
             Os 3 estados líderes em mulheres eleitas frente aos rankings de mediana, FEFC e chapas acima de 33%
           </h3>
 
           <div class="chart-controls-bar">
-            <div class="inline-legend">
+            <div class="inline-legend" id="ato5-legend-wrap">
               <span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> <span id="ato5-legend-top3">Top 3 Mulheres Eleitas (fixo)</span></span>
               <span class="legend-item"><i class="legend-swatch" style="background:#B8D8C9;border:1px solid #86B39F"></i> Ranking discreto (27 UFs)</span>
             </div>
             <div class="controls-cluster">
+              <div class="segmented-group" id="ato5-view-group" role="group" aria-label="Modo de visualização no Ato 5">
+                <button type="button" class="segmented-btn active" data-ato5-view="rankings">Rankings</button>
+                <button type="button" class="segmented-btn" data-ato5-view="critica">Etapa Crítica</button>
+              </div>
+              <div class="segmented-group is-hidden" id="ato5-crit-panel-group" role="group" aria-label="Dimensão da Etapa Crítica">
+                <button type="button" class="segmented-btn active" data-ato5-crit-panel="uf">UFs (27)</button>
+                <button type="button" class="segmented-btn" data-ato5-crit-panel="party">Partidos (Top 20)</button>
+              </div>
               <div class="segmented-group" id="ato5-cargo-group" role="group" aria-label="Filtro de cargo no Ato 5">
                 <button type="button" class="segmented-btn active" data-ato5-cargo="all">Todos</button>
                 <button type="button" class="segmented-btn" data-ato5-cargo="7">Dep. Estadual</button>

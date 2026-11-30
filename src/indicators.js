@@ -522,6 +522,8 @@ export function computeH3(candidates, coverageYear = null) {
 
   const above30Cand = parties.filter((p) => p.pctCandF >= 0.33);
   const lockedBelow33 = above30Cand.filter((p) => p.pctPubF < p.pctCandF).length;
+  const gt33CandParties = parties.filter((p) => p.pctCandF > 0.33);
+  const lockedAt33Count = gt33CandParties.filter((p) => p.pctPubF <= 0.33).length;
   const finalRate = apto.length > 0
     ? safeDiv(apto.filter((c) => c.tpConta === 'FINAL').length, apto.length)
     : (coverageYear ? safeDiv(coverageYear.tp_prestacao_apto?.FINAL || 0, coverageYear.population?.apto_cands || 1) : 0);
@@ -557,6 +559,8 @@ export function computeH3(candidates, coverageYear = null) {
     equityRatio,
     totalDeficitBrl,
     subfinancedCount,
+    gt33CandCount: gt33CandParties.length,
+    lockedAt33Count,
     parties,
     verdict,
   };
@@ -732,8 +736,8 @@ export function countSignals(c, voteThreshold = 10) {
 export function computeH6(candidates, { voteThreshold = 10, coverageYear = null } = {}) {
   const apto = candidates.filter((c) => c.apto && (c.g === 'F' || c.g === 'M'));
   const summary = {
-    F: { n: 0, bins: [0, 0, 0, 0], twoPlus: 0, three: 0, sigA: 0, sigB: 0, sigC: 0 },
-    M: { n: 0, bins: [0, 0, 0, 0], twoPlus: 0, three: 0, sigA: 0, sigB: 0, sigC: 0 },
+    F: { n: 0, bins: [0, 0, 0, 0], twoPlus: 0, three: 0, sigA: 0, sigB: 0, sigC: 0, sigBWithA: 0, sigCWithA: 0 },
+    M: { n: 0, bins: [0, 0, 0, 0], twoPlus: 0, three: 0, sigA: 0, sigB: 0, sigC: 0, sigBWithA: 0, sigCWithA: 0 },
   };
 
   for (const c of apto) {
@@ -744,8 +748,14 @@ export function computeH6(candidates, { voteThreshold = 10, coverageYear = null 
     if (s.total >= 2) acc.twoPlus += 1;
     if (s.total === 3) acc.three += 1;
     if (s.sigA) acc.sigA += 1;
-    if (s.sigB) acc.sigB += 1;
-    if (s.sigC) acc.sigC += 1;
+    if (s.sigB) {
+      acc.sigB += 1;
+      if (s.sigA) acc.sigBWithA += 1;
+    }
+    if (s.sigC) {
+      acc.sigC += 1;
+      if (s.sigA) acc.sigCWithA += 1;
+    }
   }
 
   const pct2PlusF = safeDiv(summary.F.twoPlus, summary.F.n);

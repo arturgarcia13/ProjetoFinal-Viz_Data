@@ -62,10 +62,11 @@ export function renderH2Dumbbell(
 
   const minDataRatio = d3.min(rows, (r) => Math.min(r.r22, r.r26)) ?? 0;
   const maxDataRatio = d3.max(rows, (r) => Math.max(r.r22, r.r26)) ?? 1.2;
+  const activeGlobalRatio = step >= 1 ? gapData?.h2_26?.medRatio : gapData?.h2_22?.medRatio;
   const span = Math.max(0.25, maxDataRatio - minDataRatio);
   const pad = span * 0.06;
   const xMin = Math.min(0.85, Math.max(0, minDataRatio - pad));
-  const xMax = Math.max(maxDataRatio + pad, 1.08);
+  const xMax = Math.max(maxDataRatio + pad, 1.08, Number.isFinite(activeGlobalRatio) ? activeGlobalRatio + pad : 1.08);
   const approxW = width - (isCompact ? 86 : 114) - (isCompact ? 62 : 74);
   const tmpScale = d3.scaleLinear().domain([xMin, xMax]).range([0, Math.max(100, approxW)]);
   const approxParityX = Math.max(0, Math.min(approxW, tmpScale(1.0)));
@@ -283,6 +284,44 @@ export function renderH2Dumbbell(
   const prevShow26 = prevStep >= 1 && prevStep < 2;
   const animate = shouldAnimate();
   const dur = animDur(560);
+
+  // Linha de referência "Geral" do recorte completo (todos os partidos) sem rodapé extra
+  if (Number.isFinite(activeGlobalRatio) && activeGlobalRatio >= xMin && activeGlobalRatio <= xMax) {
+    const gx = x(activeGlobalRatio);
+    const gTop = useTopQuadHeader ? 2 : 20;
+    const gTxt = isCompact
+      ? `Geral ${fmtRatio(activeGlobalRatio)}`
+      : `Geral: ${fmtRatio(activeGlobalRatio)}`;
+    const gPillW = gTxt.length * (isCompact ? 5.6 : 6.1) + 14;
+    const gPillX = Math.max(2, Math.min(W - gPillW - 2, gx - gPillW / 2));
+    const gRef = g.append('g').attr('class', 'h2-global-ref').style('pointer-events', 'none');
+    gRef.append('line')
+      .attr('x1', gx)
+      .attr('x2', gx)
+      .attr('y1', -2)
+      .attr('y2', dbH)
+      .attr('stroke', SEMANTIC_PALETTE.femaleText)
+      .attr('stroke-opacity', 0.65)
+      .attr('stroke-width', 1.5);
+    gRef.append('rect')
+      .attr('x', gPillX)
+      .attr('y', -17)
+      .attr('width', gPillW)
+      .attr('height', 15)
+      .attr('rx', 7.5)
+      .attr('fill', '#FDF4FF')
+      .attr('stroke', SEMANTIC_PALETTE.female)
+      .attr('stroke-width', 1);
+    gRef.append('text')
+      .attr('x', gPillX + gPillW / 2)
+      .attr('y', -6.5)
+      .attr('text-anchor', 'middle')
+      .attr('fill', SEMANTIC_PALETTE.femaleText)
+      .style('font-size', isCompact ? '8.5px' : '9.2px')
+      .style('font-weight', '700')
+      .text(gTxt);
+    void gTop;
+  }
 
   // Cabeçalho da coluna de valores à direita
   g.append('text')

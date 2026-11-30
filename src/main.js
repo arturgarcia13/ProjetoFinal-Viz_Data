@@ -10,6 +10,7 @@ import {
   computeH4Sankey1000,
   computeH5,
   computeH6Series,
+  computeH9AndParallel,
   computeThresholdBandComparison,
   countSignals,
 } from './indicators.js';
@@ -53,6 +54,9 @@ const state = {
   ato5CompareA: '',
   ato5CompareB: '',
   ato5RankingExpanded: false,
+  ato5View: 'rankings',
+  ato5ViewLocked: false,
+  ato5CritPanel: 'uf',
 };
 
 let h1AutoTimer = null;
@@ -314,7 +318,7 @@ function update() {
   tweenPctText(document.getElementById('readout-alertas'), pctAlerts);
 
   const recorteLabel = `${state.year} · ${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil (27 UFs)'}${state.party ? ` · ${state.party}` : ''}${extraBin}`;
-  const h1RecorteLabel = `2022 vs. 2026 · ${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil (27 UFs)'}${state.party ? ` · ${state.party}` : ''}`;
+  const h1RecorteLabel = `2022 vs. 2026 · ${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil (27 UFs)'}${state.party ? ` · ${state.party}` : ''}${state.year === 2018 ? ' · (2018 fora: coligações ≠ federações)' : ''}`;
   setText('methodology-recorte-val', recorteLabel);
   setText('recorte-h1-label', h1RecorteLabel);
   document.querySelectorAll('.active-recorte-text').forEach((el) => { el.textContent = recorteLabel; });
@@ -365,8 +369,9 @@ function update() {
   setText('h1-dyn-q-pair', `${fmtPctDirect(qVal22, 1)} em 2022 e ${fmtPctDirect(qVal26, 1)} em 2026 em 30%–33%`);
   setText('h1-dyn-lt30', `${fmtPctDirect(lt30Cur22, 1)} em 2022 e ${fmtPctDirect(lt30Cur26, 1)} em 2026 abaixo de 30% (${isApto ? 'Aptas' : 'Registradas'})`);
   setText('h1-dyn-apto-shift', `${fmtPctDirect(lt30Reg22, 1)} → ${fmtPctDirect(lt30Apto22, 1)} em 2022; ${fmtPctDirect(lt30Reg26, 1)} → ${fmtPctDirect(lt30Apto26, 1)} em 2026 abaixo de 30%`);
+  const h1ConcPhrase = leadQ > 50 ? 'maioria absoluta' : 'maior concentração';
   setText('title-h1', `Em ${showYrH1} (${isApto ? 'Aptas' : 'Registradas'}), ${fmtPctDirect(curQ, 0)} das chapas ficam em 30%–33%, contra ${fmtPctDirect(curB, 0)} logo abaixo (27%–30%)`);
-  setText('h1-dyn-text', `${fmtPctDirect(leadQ, 1)} das chapas de ${leadYr} ficam entre 30% e 33% (${isApto ? 'Aptas' : 'Registradas'}); abaixo do piso (<30%) são ${fmtPctDirect(leadLt30, 1)}. O piso funciona como teto operacional.`);
+  setText('h1-dyn-text', `${fmtPctDirect(leadQ, 1)} (${h1ConcPhrase}) das chapas de ${leadYr} ficam entre 30% e 33% (${isApto ? 'Aptas' : 'Registradas'}); abaixo do piso (<30%) são ${fmtPctDirect(leadLt30, 1)}. O piso funciona como teto operacional.`);
 
   const cH1 = document.getElementById('canvas-h1');
   R.h1 = (step = stepOf('h1'), prevStep = stepOf('h1')) => renderH1Histogram(cH1, h1Data, {
@@ -506,14 +511,17 @@ function update() {
       : (h3.subfinancedCount > 0
         ? `Foco nos ${worstN} ${worstN === 1 ? 'pior partido' : 'piores partidos'} abaixo da meta`
         : 'Todos os partidos dentro ou acima da meta'));
+    const lockTxt = h3.gt33CandCount > 0
+      ? ` Entre ${h3.gt33CandCount} legendas com >33% de candidaturas, ${h3.lockedAt33Count} travam em ≤33% do fundo.`
+      : '';
     setText('h3-dyn-worst-body', h3.parties.length === 0
       ? `Nenhuma legenda atingiu o corte mínimo (n ≥ 10 APTO e Fundo Público > 0) em ${state.year}.`
       : (h3.subfinancedCount > 0
-        ? `Rotulamos os ${worstN} ${worstN === 1 ? 'pior partido' : 'piores partidos'} em distância negativa abaixo da linha Y = X (${h3.subfinancedCount} de ${h3.parties.length} legendas abaixo em ${state.year}), dentro de um déficit total de −${fmtCompactBrl(h3.totalDeficitBrl)}.`
-        : `Nenhuma das ${h3.parties.length} legendas em ${state.year} está abaixo da linha Y = X (razão agregada ${h3.equityRatio.toFixed(2).replace('.', ',')}×).`));
+        ? `Rotulamos os ${worstN} ${worstN === 1 ? 'pior partido' : 'piores partidos'} em distância negativa abaixo da linha Y = X (${h3.subfinancedCount} de ${h3.parties.length} legendas abaixo em ${state.year}; razão ${h3.equityRatio.toFixed(2).replace('.', ',')}×), dentro de um déficit total de −${fmtCompactBrl(h3.totalDeficitBrl)}.${lockTxt}`
+        : `Nenhuma das ${h3.parties.length} legendas em ${state.year} está abaixo da linha Y = X (razão agregada ${h3.equityRatio.toFixed(2).replace('.', ',')}×).${lockTxt}`));
     setText('h3-dyn-step2', h3.parties.length === 0
       ? `Sem partidos com amostra mínima para ${CARGO_LABEL[state.h3Cargo]} (${state.year}).`
-      : `Recorte ativo: ${CARGO_LABEL[state.h3Cargo]} (${state.year} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}) — ${h3.subfinancedCount} de ${h3.parties.length} legendas abaixo da diagonal (déficit total de −${fmtCompactBrl(h3.totalDeficitBrl)}).`);
+      : `Recorte ativo: ${CARGO_LABEL[state.h3Cargo]} (${state.year} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}) — razão agregada ${h3.equityRatio.toFixed(2).replace('.', ',')}× (${h3.verdict.label}), com ${h3.subfinancedCount} de ${h3.parties.length} legendas abaixo da diagonal (déficit de −${fmtCompactBrl(h3.totalDeficitBrl)}).`);
     renderH3Scatter(cH3, h3, {
       step,
       prevStep,
@@ -545,6 +553,7 @@ function update() {
   // H5
   const h5Rows = getScopedRows({ year: state.year, ignoreParty: true });
   const h5 = computeH5(h5Rows, { selectedParty: state.party });
+  const brasilH5 = computeH5(filterCandidates(APP_DATA.candidates, { year: state.year, cargo: state.cargo }));
   renderVerdictPill('verdict-h5', h5.verdict);
   const dropVoteCount = h5.byParty.filter((p) => p.pctVotosF < p.pctCandF * 0.78).length;
   const cand30Count = h5.byParty.filter((p) => p.pctCandF >= 0.30).length;
@@ -566,6 +575,7 @@ function update() {
     prevStep,
     width: getCanvasWidth(cH5),
     selectedParty: state.party,
+    brasilSummary: brasilH5,
     onSelectParty: toggleParty,
     onClearParty: clearParty,
   });
@@ -582,9 +592,11 @@ function update() {
   const y18F = h6Series.byYear[2018]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
   const y22F = h6Series.byYear[2022]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
   const y26F = h6Series.byYear[2026]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
+  const y26M = h6Series.byYear[2026]?.summary?.M || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
   setText('h6-dyn-f18', `votação residual ${fmtPct(y18F.sigA / (y18F.n || 1))}, conta zerada ${fmtPct(y18F.sigB / (y18F.n || 1))}, lote padronizado ${fmtPct(y18F.sigC / (y18F.n || 1))}`);
   setText('h6-dyn-f22', `conta zerada ${fmtPct(y18F.sigB / (y18F.n || 1))} → ${fmtPct(y22F.sigB / (y22F.n || 1))}; lote padronizado ${fmtPct(y18F.sigC / (y18F.n || 1))} → ${fmtPct(y22F.sigC / (y22F.n || 1))}`);
   setText('h6-dyn-f26', `conta zerada ${fmtPct(y26F.sigB / (y26F.n || 1))}, lote padronizado ${fmtPct(y26F.sigC / (y26F.n || 1))}`);
+  setText('h6-dyn-m26', `conta zerada ${fmtPct(y26M.sigB / (y26M.n || 1))}, lote padronizado ${fmtPct(y26M.sigC / (y26M.n || 1))}`);
 
   const cH6 = document.getElementById('canvas-h6');
   R.h6 = (step = stepOf('h6'), prevStep = stepOf('h6')) => {
@@ -634,7 +646,7 @@ function update() {
   });
   R.limiar();
 
-  // Ato 5 — Onde a Cota Vira Voto (Top 3 Eleitas fixo + Rankings Discretos + Comparador por Estado)
+  // Ato 5 — Onde a Cota Vira Voto (Top 3 Eleitas fixo + Rankings Discretos + Comparador + Etapa Crítica)
   const ato5Data = computeAto5Geography(APP_DATA.candidates, {
     year: state.ato5Year,
     cargo: state.ato5Cargo,
@@ -642,7 +654,13 @@ function update() {
     slateKeys: binSlates,
     ufList: Object.keys(UF_NAMES).sort(),
   });
-  renderVerdictPill('verdict-h9', ato5Data.verdict);
+  const ato5CritData = computeH9AndParallel(getScopedRows({
+    year: state.ato5Year,
+    cargo: state.ato5Cargo,
+    ignoreUF: true,
+    ignoreParty: true,
+  }));
+  renderVerdictPill('verdict-h9', ato5CritData.verdict);
 
   const cargoTagAto5 = state.ato5Cargo === 'all' ? 'Todos os cargos' : CARGO_LABEL[state.ato5Cargo];
   const partyTagAto5 = state.party ? ` · ${state.party}` : '';
@@ -655,11 +673,15 @@ function update() {
   const medTop = topLeaderAto5('medF');
   const fefcTop = topLeaderAto5('fefcSaldo');
   const gt33Top = eligibleAto5.filter((r) => r.slatesCount >= 2).sort((a, b) => (b.pctGt33 - a.pctGt33) || a.uf.localeCompare(b.uf))[0];
+  const domStage = Object.entries(ato5CritData.stageCounts || {}).sort((a, b) => b[1] - a[1])[0];
   setText('ato5-dyn-step0', `${state.ato5Year}: ${top3Text}`);
   setText('ato5-dyn-step1', `${ato5Data.eligibleCount} UFs válidas · líder: ${medTop ? `${medTop.uf} (${fmtCompactBrl(medTop.medF)})` : '—'}`);
   setText('ato5-dyn-step2', `líder: ${fefcTop ? `${fefcTop.uf} (${fefcTop.fefcSaldo >= 0 ? '+' : '−'}${Math.abs(fefcTop.fefcSaldo).toFixed(1).replace('.', ',')} p.p.)` : '—'}`);
   setText('ato5-dyn-step3', `líder: ${gt33Top ? `${gt33Top.uf} (${fmtPctDirect(gt33Top.pctGt33, 1)})` : '—'}`);
   setText('ato5-dyn-step4', `${ato5Data.eligibleCount} de 27 UFs válidas · top 3: ${ato5Data.top3Eleitas.map((d) => d.uf).join(', ') || '—'}`);
+  setText('ato5-dyn-step5', domStage
+    ? `gargalo dominante: ${domStage[0]} (${domStage[1]} de ${ato5CritData.ufRows.length} UFs) · ${ato5CritData.partyRows.length} partidos`
+    : 'amostra insuficiente');
 
   // Síntese (#recap-1..5) totalmente sincronizada com os filtros ativos
   const r6Yr = h6Series.byYear[state.year] || h6Series.byYear[2022];
@@ -688,19 +710,44 @@ function update() {
 
   const syncAto5StepUI = (stepIdx) => {
     const stepMeta = ATO5_STEPS[Math.max(0, Math.min(ATO5_STEPS.length - 1, stepIdx))];
-    setText('title-h9', `${stepMeta.title} (${state.ato5Year} · ${cargoTagAto5})`);
+    const isCritView = state.ato5View === 'critica';
+    setText('title-h9', `${(isCritView ? ATO5_STEPS[5] : stepMeta).title} (${state.ato5Year} · ${cargoTagAto5})`);
+
+    document.querySelectorAll('[data-ato5-view]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.ato5View === state.ato5View);
+    });
+    const critPanelGrp = document.getElementById('ato5-crit-panel-group');
+    if (critPanelGrp) critPanelGrp.classList.toggle('is-hidden', !isCritView);
+    document.querySelectorAll('[data-ato5-crit-panel]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.ato5CritPanel === state.ato5CritPanel);
+    });
+
+    const legWrap = document.getElementById('ato5-legend-wrap');
+    if (legWrap) {
+      legWrap.innerHTML = isCritView
+        ? `<span class="legend-item"><i class="legend-swatch" style="background:#F3C853"></i> Urna · Votos</span>
+           <span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> Urna · Cadeiras</span>
+           <span class="legend-item"><i class="legend-swatch" style="background:#DC2626"></i> Dinheiro</span>
+           <span class="legend-item"><i class="legend-swatch" style="background:#F8DF4F"></i> Papel</span>
+           <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> Sem Vazamento</span>`
+        : `<span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> <span id="ato5-legend-top3">Top 3 Mulheres Eleitas (fixo)</span></span>
+           <span class="legend-item"><i class="legend-swatch" style="background:#B8D8C9;border:1px solid #86B39F"></i> Ranking discreto (27 UFs)</span>`;
+    }
 
     if (navPillsEl) {
       navPillsEl.innerHTML = ATO5_STEPS.map((s, i) => `
         <button
           type="button"
-          class="ato5-nav-pill${i === stepIdx ? ' is-active' : ''}${s.isSynthesis ? ' is-synthesis' : ''}"
+          class="ato5-nav-pill${i === stepIdx ? ' is-active' : ''}${s.isSynthesis || s.isCritical ? ' is-synthesis' : ''}"
           data-ato5-jump="${i}"
         >${s.shortPill}</button>
       `).join('');
       navPillsEl.querySelectorAll('[data-ato5-jump]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const targetIdx = Number(btn.dataset.ato5Jump);
+          if (!state.ato5ViewLocked) {
+            state.ato5View = targetIdx === 5 ? 'critica' : 'rankings';
+          }
           const card = cAto5Steps?.querySelector(`.step-card[data-step="${targetIdx}"]`);
           if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
           if (isStaticMode() && R.h9) R.h9(targetIdx, stepOf('h9'));
@@ -729,6 +776,7 @@ function update() {
       selectedUF: state.ato5SelectedUf,
       compareUfA: state.ato5CompareA,
       compareUfB: state.ato5CompareB,
+      critData: ato5CritData,
       onHoverUF: handleHoverAto5,
       onSelectUF: handleSelectAto5,
       onChangeCompare: (a, b) => {
@@ -744,6 +792,10 @@ function update() {
       hoveredUF: state.ato5HoveredUf,
       selectedUF: state.ato5SelectedUf,
       rankingExpanded: state.ato5RankingExpanded,
+      viewMode: state.ato5View,
+      critPanel: state.ato5CritPanel,
+      critData: ato5CritData,
+      selectedParty: state.party,
       onHoverUF: handleHoverAto5,
       onSelectUF: handleSelectAto5,
       onClearUF: () => {
@@ -755,6 +807,7 @@ function update() {
         const curStep = cAto5Map?.__ato5State?.currentStep ?? stepOf('h9');
         if (R.h9) R.h9(curStep, curStep);
       },
+      onSelectParty: toggleParty,
     });
   };
   R.h9();
@@ -812,6 +865,25 @@ function bindEvents() {
       document.querySelectorAll('[data-limiar-year]').forEach((b) => b.classList.toggle('active', b === btn));
       update();
       if (R.limiar) R.limiar(stepOf('limiar'), -1);
+    });
+  });
+
+  document.querySelectorAll('[data-ato5-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.ato5View = btn.dataset.ato5View;
+      state.ato5ViewLocked = true;
+      const cur = stepOf('h9');
+      if (R.h9) R.h9(cur, cur);
+    });
+  });
+
+  document.querySelectorAll('[data-ato5-crit-panel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.ato5CritPanel = btn.dataset.ato5CritPanel;
+      state.ato5View = 'critica';
+      state.ato5ViewLocked = true;
+      const cur = stepOf('h9');
+      if (R.h9) R.h9(cur, cur);
     });
   });
 
@@ -898,6 +970,9 @@ function bindEvents() {
     state.ato5CompareA = '';
     state.ato5CompareB = '';
     state.ato5RankingExpanded = false;
+    state.ato5View = 'rankings';
+    state.ato5ViewLocked = false;
+    state.ato5CritPanel = 'uf';
     document.getElementById('filter-year').value = '2022';
     document.getElementById('filter-cargo').value = 'all';
     document.getElementById('filter-uf').value = '';
@@ -1035,6 +1110,9 @@ async function init() {
           update();
         }, 320);
       }
+    }
+    if (key === 'h9' && !state.ato5ViewLocked) {
+      state.ato5View = idx === 5 ? 'critica' : 'rankings';
     }
 
     if (R[key]) R[key](idx, prevIdx);

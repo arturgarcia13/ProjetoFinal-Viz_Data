@@ -385,11 +385,17 @@ const h2Extras = await page.evaluate(() => {
     quadRight: document.querySelector('#canvas-h2 .h2-quadrant-right')?.textContent || '',
     quadBoundsOk: Boolean(ql && qr && qLine && ql.right <= qLine.left + 1 && qr.left >= qLine.right - 1),
     svgText: document.querySelector('#canvas-h2 svg')?.textContent || '',
+    hasGlobalRef: Boolean(document.querySelector('#canvas-h2 svg .h2-global-ref')),
+    globalRefLabel: document.querySelector('#canvas-h2 svg .h2-global-ref text')?.textContent?.trim() || '',
+    hasUniverseFooter: Boolean(document.querySelector('#canvas-h2 svg .h2-universe-footer')),
   };
 });
 if (
   h2Extras.annotations !== 0
   || h2Extras.dashed !== 0
+  || !h2Extras.hasGlobalRef
+  || !h2Extras.globalRefLabel.startsWith('Geral')
+  || h2Extras.hasUniverseFooter
   || h2Extras.ticks.includes('0,0×')
   || h2Extras.dot22Colors.join(',') !== '#0284C7'
   || h2Extras.dot26Colors.join(',') !== '#FA532E'
@@ -429,12 +435,20 @@ const h3InitCheck = await page.evaluate(() => ({
   worstLabels: document.querySelectorAll('#canvas-h3 svg g[aria-label="text"] text[data-worst5="1"]').length,
   allText: document.querySelector('#canvas-h3 svg')?.textContent || '',
   legendText: document.getElementById('legend-h3')?.textContent || '',
+  hasY30Line: Boolean(document.querySelector('#canvas-h3 svg .h3-y30-line')),
+  y30Label: document.querySelector('#canvas-h3 svg .h3-y30-label')?.textContent?.trim() || '',
+  yBandCount: document.querySelectorAll('#canvas-h3 svg .h3-y-band').length,
+  lockedBadge: document.querySelector('#canvas-h3 svg .h3-locked-badge')?.textContent?.trim() || '',
   hasSvgRef: Boolean(window.__h3SvgRef = document.querySelector('#canvas-h3 svg.h3-scatter-svg')),
 }));
 if (
   !h3InitCheck.recorte?.includes('Deputado Federal')
   || h3InitCheck.annotations !== 0
   || h3InitCheck.worstLabels > 5
+  || !h3InitCheck.hasY30Line
+  || !h3InitCheck.y30Label.includes('Piso 30% (Y)')
+  || h3InitCheck.yBandCount !== 0
+  || !h3InitCheck.lockedBadge.includes('>33% cand. travados ≤33% fundo:')
   || !h3InitCheck.allText.includes('Cota mínima (30%)')
   || !h3InitCheck.allText.includes('↑ Repasse proporcional (ou acima)')
   || !h3InitCheck.allText.includes('↓ Repasse menor que o peso na chapa')
@@ -511,6 +525,9 @@ const h5Check = await page.evaluate(() => ({
   annotations: document.querySelectorAll('#canvas-h5 svg .direct-annotation').length,
   legendItems: document.querySelectorAll('#sec-h5 .inline-legend .legend-item').length,
   refIsLast: document.querySelector('#canvas-h5 svg > g')?.lastElementChild?.classList.contains('h5-ref-overlay'),
+  brasilColCount: document.querySelectorAll('#canvas-h5 .h5-ref-col').length,
+  firstPartyLabel: document.querySelector('#canvas-h5 .h5-party-label')?.textContent?.trim() || '',
+  hasHeaderLossPill: Boolean(document.querySelector('#sec-h5 .h5-loss-pill')),
   eleitasFill: document.querySelector('#canvas-h5 .h5-bar-eleitas')?.getAttribute('fill')?.toUpperCase(),
   dropText: document.getElementById('h5-dyn-drop')?.textContent || '',
 }));
@@ -518,10 +535,13 @@ if (
   h5Check.annotations !== 0
   || h5Check.legendItems !== 3
   || !h5Check.refIsLast
+  || h5Check.brasilColCount !== 1
+  || h5Check.firstPartyLabel !== 'BRASIL'
+  || h5Check.hasHeaderLossPill
   || h5Check.eleitasFill !== '#D946BE'
   || !h5Check.dropText.includes('queda de ')
 ) {
-  throw new Error(`H5 inválido (referência sobre colunas, Eleitas rosa #D946BE, legenda e texto de queda): ${JSON.stringify(h5Check)}`);
+  throw new Error(`H5 inválido (coluna BRASIL fixa, referência sobre colunas, Eleitas rosa #D946BE, legenda e texto de queda): ${JSON.stringify(h5Check)}`);
 }
 await assertUnifiedHover('#canvas-h5 .h5-party-row', '#canvas-h5', 0);
 
@@ -554,10 +574,17 @@ for (const [stepIdx, yrStr] of [[0, '2018'], [1, '2022'], [2, '2026']]) {
   await h6Dots[stepIdx].click();
   const sCheck = await page.evaluate(() => ({
     menOp: Number(document.querySelector('#canvas-h6 .h6-dot-M')?.getAttribute('opacity') || 0),
+    ghostOp: Number(document.querySelector('#canvas-h6 .h6-prev-ghost')?.getAttribute('opacity') || 0),
     recorte: document.getElementById('recorte-h6-label')?.textContent || '',
     sameSvg: window.__h6SvgRef === document.querySelector('#canvas-h6 svg.h6-series-svg'),
   }));
-  if (sCheck.menOp !== 0 || !sCheck.recorte.includes(yrStr) || !sCheck.sameSvg) {
+  const expectGhost = stepIdx === 1 || stepIdx === 2;
+  if (
+    sCheck.menOp !== 0
+    || !sCheck.recorte.includes(yrStr)
+    || !sCheck.sameSvg
+    || (expectGhost ? sCheck.ghostOp <= 0.1 : sCheck.ghostOp !== 0)
+  ) {
     throw new Error(`H6 Passo ${stepIdx + 1} (${yrStr} somente mulheres) inválido: ${JSON.stringify(sCheck)}`);
   }
 }
@@ -617,7 +644,7 @@ await assertUnifiedHover('#canvas-limiar .limiar-panel', '#canvas-limiar', 0);
 await page.click('[data-limiar-unit="party"]');
 await page.click('[data-limiar-unit="chapa"]');
 
-// 6. Ato 5 ("Onde a Cota Vira Voto"): 27 UFs reais, Top 3 eleitas fixos nos 5 passos, ranking discreto lateral recolhido em Top 10 (expansível até 27), cards dos passos 2–4 sem rankings discretos e rótulo #N no mapa
+// 6. Ato 5 ("Onde a Cota Vira Voto"): 27 UFs reais, 6 passos (Rankings + Etapa Crítica), Síntese & Comparador recolhidos por padrão, e transição para Etapa Crítica por UF e por Partido
 const h9Check = await page.evaluate(() => ({
   ufPaths: document.querySelectorAll('#canvas-h9-map svg path.ato5-state-path').length,
   rankingRows: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill').length,
@@ -628,6 +655,8 @@ const h9Check = await page.evaluate(() => ({
   navPills: document.querySelectorAll('#ato5-nav-pills .ato5-nav-pill').length,
   hasSynthesis: Boolean(document.querySelector('#sec-h9 .ato5-synthesis-box')),
   hasComparator: Boolean(document.querySelector('#sec-h9 .ato5-comparator')),
+  synthOpen: Boolean(document.querySelector('#sec-h9 .ato5-collapse-synth')?.open),
+  compOpen: Boolean(document.querySelector('#sec-h9 .ato5-collapse-comp')?.open),
   step1Top3Ufs: [...document.querySelectorAll('#sec-h9 .step-card[data-step="0"] .ato5-podium-card')].map((el) => el.getAttribute('data-podium-uf')),
   midStepCardRankCount: [1, 2, 3].reduce((acc, idx) => acc + document.querySelectorAll(`#sec-h9 .step-card[data-step="${idx}"] .ato5-podium-card`).length, 0),
   missingLblTransforms: [...document.querySelectorAll('#canvas-h9-map .ato5-label-layer g')]
@@ -639,10 +668,12 @@ if (
   || h9Check.rankingRows !== 10
   || !h9Check.toggleVisible
   || !h9Check.rankingHead.includes('Top 10 de 27')
-  || h9Check.stepsCount !== 5
-  || h9Check.navPills !== 5
+  || h9Check.stepsCount !== 6
+  || h9Check.navPills !== 6
   || !h9Check.hasSynthesis
   || !h9Check.hasComparator
+  || h9Check.synthOpen
+  || h9Check.compOpen
   || h9Check.step1Top3Ufs.join(',') !== 'AP,DF,MA'
   || h9Check.midStepCardRankCount !== 0
   || h9Check.missingLblTransforms !== 0
@@ -665,9 +696,11 @@ if (h9PodiumHover.apOp !== '1' || h9PodiumHover.apStroke !== '#142620' || Number
   throw new Error(`Hover em card Top 3 do Ato 5 não destacou estado no mapa: ${JSON.stringify(h9PodiumHover)}`);
 }
 await page.mouse.move(10, 10);
+await page.click('#sec-h9 .ato5-collapse-comp summary');
 await page.select('#ato5-comp-b', 'TO');
 const compText = await page.$eval('.ato5-comp-table', (el) => el.textContent);
 if (!compText.includes('TO')) throw new Error('Comparador do Ato 5 não atualizou para TO');
+await page.click('#sec-h9 .ato5-collapse-comp summary'); // Fecha novamente para manter estado recolhido
 await page.click('#ato5-compact-callouts .ato5-callout-pill[data-uf="DF"]');
 await page.waitForFunction(() => !document.getElementById('btn-map-reset-uf').hidden);
 await page.click('#btn-map-reset-uf');
@@ -701,6 +734,26 @@ await page.click('#ato5-ranking-toggle');
 if ((await page.$$eval('#ato5-compact-callouts .ato5-callout-pill', (els) => els.length)) !== 10) {
   throw new Error('Recolher do ranking lateral do Ato 5 não voltou para Top 10');
 }
+await page.click('#ato5-nav-pills .ato5-nav-pill[data-ato5-jump="5"]');
+const ato5CritCheck = await page.evaluate(() => ({
+  critBtnActive: document.querySelector('[data-ato5-view="critica"]')?.classList.contains('active'),
+  panelVisible: !document.getElementById('ato5-crit-panel-group')?.classList.contains('is-hidden'),
+  head: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
+  subLabelsCount: [...document.querySelectorAll('#canvas-h9-map .ato5-lbl-sub')].map((e) => e.textContent.trim()).filter(Boolean).length,
+}));
+if (!ato5CritCheck.critBtnActive || !ato5CritCheck.panelVisible || !ato5CritCheck.head.includes('Etapa Crítica') || ato5CritCheck.subLabelsCount !== 0) {
+  throw new Error(`Passo 6 (Etapa Crítica) do Ato 5 inválido: ${JSON.stringify(ato5CritCheck)}`);
+}
+await page.click('[data-ato5-crit-panel="party"]');
+const ato5PartyCheck = await page.evaluate(() => ({
+  head: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
+  partyRows: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill[data-crit-party]').length,
+}));
+if (!ato5PartyCheck.head.includes('Partidos') || ato5PartyCheck.partyRows < 15) {
+  throw new Error(`Painel de Partidos na Etapa Crítica inválido: ${JSON.stringify(ato5PartyCheck)}`);
+}
+await page.click('[data-ato5-crit-panel="uf"]');
+await page.click('[data-ato5-view="rankings"]');
 await page.click('#ato5-nav-pills .ato5-nav-pill[data-ato5-jump="4"]');
 await page.click('[data-ato5-year="2026"]');
 await page.click('[data-ato5-cargo="6"]');

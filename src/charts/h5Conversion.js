@@ -11,20 +11,35 @@ const SHORT = { REPUBLICANOS: 'REPUBL.', SOLIDARIEDADE: 'SOLID.', CIDADANIA: 'CI
 export function renderH5Conversion(
   container,
   h5Data,
-  { step = 2, prevStep = 2, width = 700, selectedParty = '', onSelectParty = null, onClearParty = null } = {},
+  { step = 2, prevStep = 2, width = 700, selectedParty = '', onSelectParty = null, onClearParty = null, brasilSummary = null } = {},
 ) {
   container.innerHTML = '';
-  const parties = (h5Data?.byParty || []).map((p) => ({
+  const partyItems = (h5Data?.byParty || []).map((p) => ({
     party: p.party,
     cand: p.pctCandF * 100,
     votos: p.pctVotosF * 100,
     eleitas: p.pctEleitasF * 100,
+    isRef: false,
   }));
 
-  if (parties.length === 0) {
+  if (partyItems.length === 0) {
     container.innerHTML = '<p class="chart-empty">Sem partidos com cadeiras eleitas suficientes neste recorte.</p>';
     return;
   }
+
+  const refSource = brasilSummary || h5Data;
+  const parties = refSource
+    ? [
+        {
+          party: 'BRASIL',
+          cand: (refSource.pctCandF || 0) * 100,
+          votos: (refSource.pctVotosF || 0) * 100,
+          eleitas: (refSource.pctEleitasF || 0) * 100,
+          isRef: true,
+        },
+        ...partyItems,
+      ]
+    : partyItems;
 
   const stages = [
     { key: 'cand', label: '1. Candidatas', color: SEMANTIC_PALETTE.funnelStart, min: 0 },
@@ -67,23 +82,37 @@ export function renderH5Conversion(
 
   parties.forEach((p, pIdx) => {
     const gx = x0(p.party);
-    const dimmed = selectedParty && selectedParty !== p.party;
+    const dimmed = !p.isRef && selectedParty && selectedParty !== p.party;
     const delay = animDelay(pIdx * 22);
-    const row = g.append('g').attr('class', 'h5-party-row').attr('data-party', p.party)
+    const row = g.append('g')
+      .attr('class', p.isRef ? 'h5-party-row h5-ref-col' : 'h5-party-row')
+      .attr('data-party', p.isRef ? '' : p.party)
       .attr('transform', `translate(${gx},0)`)
-      .style('cursor', onSelectParty ? 'pointer' : 'default')
+      .style('cursor', !p.isRef && onSelectParty ? 'pointer' : 'default')
       .style('opacity', dimmed ? 0.3 : 1);
+
+    if (p.isRef) {
+      row.append('rect')
+        .attr('x', -4)
+        .attr('y', 0)
+        .attr('width', x0.bandwidth() + 8)
+        .attr('height', H)
+        .attr('rx', 4)
+        .attr('fill', SEMANTIC_PALETTE.surfaceAlt)
+        .attr('stroke', '#CBD5E1')
+        .attr('stroke-dasharray', '3,2');
+    }
 
     row.append('rect').attr('x', -6).attr('y', 0).attr('width', x0.bandwidth() + 12).attr('height', H + margin.bottom - 6).attr('fill', 'transparent');
 
-    const label = SHORT[p.party] && x0.bandwidth() < 62 ? SHORT[p.party] : p.party;
+    const label = p.isRef ? 'BRASIL' : (SHORT[p.party] && x0.bandwidth() < 62 ? SHORT[p.party] : p.party);
     const lx = x0.bandwidth() / 2;
     row.append('text').attr('class', 'h5-party-label')
       .attr('x', lx).attr('y', isCompact ? H + 10 : H + 16).attr('text-anchor', isCompact ? 'end' : 'middle')
       .attr('transform', isCompact ? `rotate(-90 ${lx} ${H + 10})` : null)
       .attr('dy', isCompact ? '0.35em' : null)
       .attr('font-size', isCompact ? 9.5 : 10.5).attr('font-weight', 700)
-      .attr('fill', selectedParty === p.party ? SEMANTIC_PALETTE.female : SEMANTIC_PALETTE.ink).text(label);
+      .attr('fill', p.isRef ? SEMANTIC_PALETTE.muted : (selectedParty === p.party ? SEMANTIC_PALETTE.female : SEMANTIC_PALETTE.ink)).text(label);
 
     stages.forEach((s) => {
       const wasShown = prevStep >= s.min;
@@ -107,15 +136,15 @@ export function renderH5Conversion(
     node.setAttribute('role', 'button');
     node.setAttribute('aria-label', `${p.party}: candidatas ${fmtPct(p.cand)}, votos ${fmtPct(p.votos)}, eleitas ${fmtPct(p.eleitas)}`);
     bindTooltipEvents(node, tipCtrl, () => buildTooltipCard({
-      title: p.party,
+      title: p.isRef ? 'BRASIL (Referência Nacional)' : p.party,
       rows: [
         { label: '1. Candidatas', value: fmtPct(p.cand) },
         { label: '2. Votos nominais', value: fmtPct(p.votos) },
         { label: '3. Eleitas', value: fmtPct(p.eleitas), focus: true },
       ],
-      hint: 'Clique para destacar o partido nos demais gráficos',
+      hint: p.isRef ? 'Média nacional do ano e cargo selecionados' : 'Clique para destacar o partido nos demais gráficos',
     }), { focusable: true });
-    if (onSelectParty) {
+    if (!p.isRef && onSelectParty) {
       row.on('click', (evt) => { evt.stopPropagation(); onSelectParty(p.party); });
       row.on('keydown', (evt) => { if (evt.key === 'Enter' || evt.key === ' ') { evt.preventDefault(); onSelectParty(p.party); } });
     }

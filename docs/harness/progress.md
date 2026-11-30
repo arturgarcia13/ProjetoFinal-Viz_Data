@@ -11,7 +11,22 @@
 
 ---
 
-## 1. Task Contract (Quadrantes H2, Padronização Global de Cores e Números Dinâmicos no Texto)
+## 1. Task Contract (Melhorias Aprovadas H1, H2, H3, H5, H8 e Ato 5 / H9)
+
+- **Outcome:**
+  1. **H1 (`1.1` + `1.3`):** Exibir em `#recorte-h1-label` a nota `· (2018 fora: coligações ≠ federações)` quando `state.year === 2018` (sem plotar 2018), e ajustar `#h1-dyn-text` para diferenciar `"maioria absoluta"` (`> 50%`) de `"maior concentração"` (`≤ 50%`).
+  2. **H2 (`2.2`, sem rodapé):** Adicionar no Dumbbell (`src/charts/h2Dumbbell.js`) a linha de referência `"Geral"` (razão global do recorte `F ÷ M`, ex. `1,17×` em 2022 / `1,02×` em 2026) sem rodapé extra. *(Item `2.1` permanece em aberto, fora deste escopo).*
+  3. **H3 (`3.1`–`3.3`, sem faixa):** Adicionar linha horizontal tracejada em `Y = 30%` (`Piso 30% (Y)`) sem faixa amarela, calcular em `computeH3` a contagem de partidos `>33%` candidatas com fundo `≤33%` exibindo selo no SVG, e alinhar `#verdict-h3` estático + textos dos Passos 1–2 explicando `Geral` vs. `Dep. Federal`.
+  4. **H4 (`4`):** Permanece em aberto, sem alterações neste ciclo.
+  5. **H5 (`5`, somente barra `BRASIL`):** Adicionar apenas a coluna de referência `BRASIL` à esquerda das barras partidárias em `src/charts/h5Conversion.js` (sem pílula extra de perda no cabeçalho).
+  6. **H8 (`7.1`–`7.3`):** Em `src/charts/h6Signals.js`, exibir barra fantasma/contorno pontilhado do ano anterior nos Passos 1 (`2018` atrás de `2022`) e 2 (`2022` atrás de `2026`), incluir no tooltip de `Conta zerada` e `Lote padronizado` a fração com votação residual (`≤N votos`), e calibrar o texto do Passo 2 citando a tendência paralela entre homens (`33,8% → 39,0%`).
+  7. **Ato 5 / H9 (`8`):** No Passo 5 (`data-step="4"`), manter **Síntese** e **Comparador discreto por Estado** recolhidos por padrão (`<details>`); adicionar um **6º card (`data-step="5"`, Etapa Crítica)** criando transição para o modo **Etapa Crítica de Perda por UF e por Partido**, com alternador **`Rankings | Etapa Crítica`** e painel **`UFs (27) | Partidos (Top 20)`** alimentados por `computeH9AndParallel`.
+- **Scope & Non-goals:** `public/index.html`, `public/styles.css`, `src/indicators.js`, `src/main.js`, `src/charts/{h2Dumbbell,h3Scatter,h5Conversion,h6Signals,h9MapAndParallel}.js`, `tests/{test_indicators.py,e2e.mjs}`, `docs/guia_dos_graficos.md`, `docs/harness/progress.md`. Sem alterar ETL, `data/*.json`, `2.1` ou `H4`.
+- **Acceptance Evidence:** `npm run build:vercel`, `./init.sh`, `E2E_ROOT=site node tests/e2e.mjs` verdes (desktop `1280×820` e mobile `390×844` com `0` colisões/clippings) + commit e push em `origin/master` conforme `AGENTS.md`.
+- **Actions Needing Human Approval:** `2.1` e `4` (em aberto).
+- **Iteration Ceiling & Retry Budget:** máximo de 3 tentativas consecutivas diante da mesma falha.
+
+### Contrato anterior (histórico — Quadrantes H2, Padronização Global de Cores e Números Dinâmicos no Texto)
 
 - **Outcome:**
   1. **Quadrantes no Gráfico 2 (`H2` Dumbbell):** nomear os dois quadrantes em torno de `Mesma proporção (1,0×)` — esquerdo (`< 1,0×`): `← Homens têm mediana maior`; direito (`> 1,0×`): `Mulheres têm mediana maior →`, com contraste e sem colisão/clipping em desktop e mobile.
@@ -352,8 +367,17 @@
     - **Fontes, Cotas e Alertas:** Fundo Público / Proporcional / `>33%` / `≥1,0×` em esmeralda (`#007D5B` / `#34D399` na Hero), Recursos Privados em índigo (`#6366F1` / `#4338CA` em `H2` e `H4`), Cota `30%` / `30%–33%` em amarelo solar (`#F8DF4F` / `#C98A00`), `1. Candidatas` `H5` em `#647A71`, `2. Votos nominais` `H5` em `#E5A910`, Déficit/Queda (`H3` e `Gráfico 6`) em vermelho (`#DC2626`) e `Fornecedores Compartilhados` (`H4`) em cobre (`#B45309`).
   - **Evidência:** `npm run build:vercel` (`dist/app.js  300.4kb`, `site/: 18 files (11.46 MB)`), `./init.sh` (`18 passed in 25.56s`) e `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, verificando `#6366F1`, `#D946BE`, `#B45309`, `#0E8C93`, `#FA532E`, `#0284C7`, `errors: []`).
 
+- **2026-11-30 (Melhorias Aprovadas H1, H2, H3, H5, H8 e Ato 5 / H9 — em aberto `2.1` e `4`, `5b45644` → local):**
+  - **H1 (`1.1` + `1.3`):** [src/main.js](../../src/main.js) acrescenta `· (2018 fora: coligações ≠ federações)` em `#recorte-h1-label` quando `state.year === 2018` e alterna `#h1-dyn-text` entre `"maioria absoluta"` (`> 50%`) e `"maior concentração"` (`≤ 50%`).
+  - **H2 (`2.2` sem rodapé):** [src/charts/h2Dumbbell.js](../../src/charts/h2Dumbbell.js) adiciona a linha sólida de referência `.h2-global-ref` (`Geral: X,XX×`) a partir da razão global do recorte completo (`medRatio`), sem rodapé extra.
+  - **H3 (`3.1`–`3.3` sem faixa):** [src/indicators.js](../../src/indicators.js) calcula `gt33CandCount` e `lockedAt33Count`; [src/charts/h3Scatter.js](../../src/charts/h3Scatter.js) exibe linha tracejada `Piso 30% (Y)` (`.h3-y30-line`) e selo `.h3-locked-badge` (`>33% cand. travados ≤33% fundo: X de Y`), mantendo apenas o selo e a linha sem faixa amarela; [public/index.html](../../public/index.html) e [src/main.js](../../src/main.js) alinham `#verdict-h3` e textos dinâmicos (`Geral` vs. `Dep. Federal`).
+  - **H5 (`5` somente barra `BRASIL`):** [src/charts/h5Conversion.js](../../src/charts/h5Conversion.js) e [src/main.js](../../src/main.js) exibem a coluna fixa `BRASIL` (recorte nacional sem filtro de UF/partido) à esquerda das barras partidárias, sem pílula extra no cabeçalho.
+  - **H8 (`7.1`–`7.3`):** [src/indicators.js](../../src/indicators.js) (`sigBWithA` / `sigCWithA`), [src/charts/h6Signals.js](../../src/charts/h6Signals.js) (silhueta tracejada `.h6-prev-ghost` do ano anterior nos Passos 1–2 e cruzamento com votação residual nos tooltips), [public/index.html](../../public/index.html) e [src/main.js](../../src/main.js) (`#h6-dyn-m26` no Passo 2).
+  - **Ato 5 / H9 (`8`):** [public/index.html](../../public/index.html), [public/styles.css](../../public/styles.css), [src/charts/h9MapAndParallel.js](../../src/charts/h9MapAndParallel.js) e [src/main.js](../../src/main.js) mantêm **Síntese** e **Comparador discreto por Estado** recolhidos em `<details class="ato5-collapse">` no Passo 5 (`data-step="4"`) e acrescentam o **6º card (`data-step="5"`, Etapa Crítica)** com alternância **`Rankings | Etapa Crítica`** e **`UFs (27) | Partidos (Top 20)`** integrada a `computeH9AndParallel`.
+
 ## 4. Open Risks & Questions
+- **Itens em aberto aguardando definição do usuário:** **`2.1`** (complementação do Passo 3 do `H2` com `divergentChart.js`) e **`4`** (Sankey do `H4`).
 - Em 2026, `votacao_munzona_2026` no repositório é de `19/10/2026` (`232` candidaturas `APTO` ausentes recebem `0` votos por ausência de linha, explicitado no Plano de Dados e na interface). Se uma nova extração de `votacao_2026` for baixada posteriormente, basta rodar `.venv/bin/python -m etl.build_dataset && npm run build`.
 
 ## 5. Next Action
-1. Paleta 1-para-1 aplicada, validada e enviada para `origin/master` conforme [AGENTS.md](../../AGENTS.md) (mantendo `data/definir_corte_de_votos_para_sankey.py` intacto).
+1. Aguardar validação/definição do usuário para os itens em aberto **`2.1`** (`H2` Passo 3) e **`4`** (`H4` Sankey).

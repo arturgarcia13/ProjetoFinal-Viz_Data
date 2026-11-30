@@ -156,7 +156,7 @@ export function renderThresholdCompare(container, compData, { step = 2, prevStep
 
     // Trilhos verticais sutis (30%–33% | > 33%) sempre visíveis como moldura
     [
-      { x: xL, lbl: '30%–33%', color: isLoaded ? '#7A5200' : SEMANTIC_PALETTE.muted },
+      { x: xL, lbl: '30%–33%', color: isLoaded ? SEMANTIC_PALETTE.highlightText : SEMANTIC_PALETTE.muted },
       { x: xR, lbl: '> 33%', color: isLoaded ? SEMANTIC_PALETTE.emerald : SEMANTIC_PALETTE.muted },
     ].forEach((axis) => {
       card.append('line')
@@ -254,7 +254,7 @@ export function renderThresholdCompare(container, compData, { step = 2, prevStep
       .attr('x', xL - 9)
       .attr('y', yL + 4)
       .attr('text-anchor', 'end')
-      .attr('fill', '#7A5200')
+      .attr('fill', SEMANTIC_PALETTE.highlightText)
       .style('font-size', '10.8px')
       .style('font-weight', '700')
       .style('opacity', enteringNow ? 0 : 1)

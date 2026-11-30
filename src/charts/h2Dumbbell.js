@@ -5,15 +5,15 @@ import { bindTooltipEvents, buildTooltipCard, createChartTooltip, fmtCompactBrl,
 
 const SHORT = { REPUBLICANOS: 'REPUBL.', SOLIDARIEDADE: 'SOLID.', CIDADANIA: 'CIDAD.' };
 
-// Cores fixas no Gráfico 2: 2022 em azul, 2026 em laranja, conector neutro
+// Cores semânticas centralizadas: 2022 azul, 2026 laranja, conector neutro único
 const H2_COLORS = {
-  y2022: '#0284C7',
-  y2026: '#FA532E',
-  connector: '#94A3B8',
-  refLine: '#007D5B',
-  pub: '#007D5B',
-  priv: '#F8DF4F',
-  privStroke: '#C98A00',
+  y2022: SEMANTIC_PALETTE.y2022,
+  y2026: SEMANTIC_PALETTE.y2026,
+  connector: SEMANTIC_PALETTE.connector,
+  refLine: SEMANTIC_PALETTE.emerald,
+  pub: SEMANTIC_PALETTE.fefc,
+  priv: SEMANTIC_PALETTE.privFill,
+  privStroke: SEMANTIC_PALETTE.privStroke,
 };
 
 /**
@@ -60,23 +60,34 @@ export function renderH2Dumbbell(
     return;
   }
 
-  // Margem direita reservada para coluna alinhada de valores (sem colisão com pontos/setas/linha 1,0×)
-  const valColW = isCompact ? 50 : 62;
-  const margin = { top: 38, right: valColW + 12, bottom: 44, left: isCompact ? 86 : 114 };
-  const rowH = isCompact ? 24 : 27;
-  const dbH = Math.max(220, rows.length * rowH);
-  const svgW = width;
-  const svgH = margin.top + dbH + margin.bottom;
-  const W = svgW - margin.left - margin.right;
-
   const minDataRatio = d3.min(rows, (r) => Math.min(r.r22, r.r26)) ?? 0;
   const maxDataRatio = d3.max(rows, (r) => Math.max(r.r22, r.r26)) ?? 1.2;
   const span = Math.max(0.25, maxDataRatio - minDataRatio);
   const pad = span * 0.06;
-  const xMin = Math.max(0, minDataRatio - pad);
-  const xMax = maxDataRatio + pad;
+  const xMin = Math.min(0.85, Math.max(0, minDataRatio - pad));
+  const xMax = Math.max(maxDataRatio + pad, 1.08);
+  const approxW = width - (isCompact ? 86 : 114) - (isCompact ? 62 : 74);
+  const tmpScale = d3.scaleLinear().domain([xMin, xMax]).range([0, Math.max(100, approxW)]);
+  const approxParityX = Math.max(0, Math.min(approxW, tmpScale(1.0)));
+  const useTopQuadHeader = isCompact || approxParityX < 150 || (approxW - approxParityX) < 105;
+
+  // Margem direita reservada para coluna alinhada de valores (sem colisão com pontos/linha 1,0×)
+  const valColW = isCompact ? 50 : 62;
+  const margin = {
+    top: useTopQuadHeader ? (isCompact ? 72 : 60) : 46,
+    right: valColW + 12,
+    bottom: 44,
+    left: isCompact ? 86 : 114,
+  };
+  const rowH = isCompact ? 24 : 27;
+  const bandTopPad = useTopQuadHeader ? 8 : 30;
+  const dbH = Math.max(228, rows.length * rowH + bandTopPad);
+  const svgW = width;
+  const svgH = margin.top + dbH + margin.bottom;
+  const W = svgW - margin.left - margin.right;
+
   const x = d3.scaleLinear().domain([xMin, xMax]).range([0, W]);
-  const y = d3.scalePoint().domain(rows.map((r) => r.party)).range([12, dbH - 12]).padding(0.45);
+  const y = d3.scalePoint().domain(rows.map((r) => r.party)).range([bandTopPad + 10, dbH - 12]).padding(0.45);
 
   const tipCtrl = createChartTooltip(container, { wrapClass: 'h2-wrap', tooltipClass: 'h2-tooltip' });
   const svg = d3.select(tipCtrl.wrap).append('svg')
@@ -102,11 +113,11 @@ export function renderH2Dumbbell(
 
   const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
 
-  // Eixo X inferior ajustado ao menor e maior valor (zoom nos dados)
+  // Eixo X inferior ajustado ao menor e maior valor (sem colisão de ticks no mobile ou em outliers)
   g.append('g')
     .attr('class', 'h2-x-axis')
     .attr('transform', `translate(0,${dbH})`)
-    .call(d3.axisBottom(x).ticks(6).tickFormat((d) => {
+    .call(d3.axisBottom(x).ticks(isCompact ? 4 : 6).tickFormat((d) => {
       const decimals = Math.abs(d * 10 - Math.round(d * 10)) < 1e-6 ? 1 : 2;
       return `${d.toFixed(decimals).replace('.', ',')}×`;
     }))
@@ -139,24 +150,131 @@ export function renderH2Dumbbell(
     .call((a) => a.select('.domain').remove())
     .call((a) => a.selectAll('.tick text').attr('fill', SEMANTIC_PALETTE.ink).style('font-size', isCompact ? '10px' : '11px').style('font-weight', '700'));
 
+  // Quadrantes nomeados em torno da linha de mesma proporção (1,0×) sem invadir o lado oposto
+  const parityX = Math.max(0, Math.min(W, x(1.0)));
+  const leftW = Math.max(0, parityX);
+  const rightW = Math.max(0, W - parityX);
+
+  const quadG = g.append('g').attr('class', 'h2-quadrants');
+  if (leftW > 0) {
+    quadG.append('rect')
+      .attr('x', 0)
+      .attr('y', 0)
+      .attr('width', leftW)
+      .attr('height', dbH)
+      .attr('fill', 'rgba(75, 99, 110, 0.045)');
+  }
+  if (rightW > 0) {
+    quadG.append('rect')
+      .attr('x', parityX)
+      .attr('y', 0)
+      .attr('width', rightW)
+      .attr('height', dbH)
+      .attr('fill', 'rgba(0, 125, 91, 0.055)');
+  }
+
+  if (!useTopQuadHeader) {
+    const leftQuadTxt = quadG.append('text')
+      .attr('class', 'h2-quadrant-label h2-quadrant-left')
+      .attr('x', 6)
+      .attr('y', 13)
+      .attr('text-anchor', 'start')
+      .attr('fill', SEMANTIC_PALETTE.male)
+      .style('font-size', '9.8px')
+      .style('font-weight', '700');
+
+    if (leftW >= 185) {
+      leftQuadTxt.text('← Homens têm mediana maior');
+    } else {
+      leftQuadTxt.append('tspan').attr('x', 6).attr('dy', 0).text('← Homens têm');
+      leftQuadTxt.append('tspan').attr('x', 6).attr('dy', 10.5).text('mediana maior');
+    }
+
+    const rightQuadTxt = quadG.append('text')
+      .attr('class', 'h2-quadrant-label h2-quadrant-right')
+      .attr('x', W - 6)
+      .attr('y', 13)
+      .attr('text-anchor', 'end')
+      .attr('fill', H2_COLORS.refLine)
+      .style('font-size', '9.8px')
+      .style('font-weight', '700');
+
+    if (rightW >= 185) {
+      rightQuadTxt.text('Mulheres têm mediana maior →');
+    } else {
+      rightQuadTxt.append('tspan').attr('x', W - 6).attr('dy', 0).text('Mulheres têm');
+      rightQuadTxt.append('tspan').attr('x', W - 6).attr('dy', 10.5).text('mediana maior →');
+    }
+  } else if (isCompact) {
+    const row1X = -margin.left + 4;
+    quadG.append('rect').attr('x', row1X).attr('y', -62).attr('width', 8).attr('height', 8).attr('rx', 1.5)
+      .attr('fill', 'rgba(75, 99, 110, 0.28)').attr('stroke', SEMANTIC_PALETTE.male).attr('stroke-width', 0.8);
+    quadG.append('text')
+      .attr('class', 'h2-quadrant-label h2-quadrant-left')
+      .attr('x', row1X + 12)
+      .attr('y', -54.5)
+      .attr('text-anchor', 'start')
+      .attr('fill', SEMANTIC_PALETTE.male)
+      .style('font-size', '9.2px')
+      .style('font-weight', '700')
+      .text('< 1,0×: Homens têm mediana maior');
+
+    quadG.append('rect').attr('x', row1X).attr('y', -49).attr('width', 8).attr('height', 8).attr('rx', 1.5)
+      .attr('fill', 'rgba(0, 125, 91, 0.25)').attr('stroke', H2_COLORS.refLine).attr('stroke-width', 0.8);
+    quadG.append('text')
+      .attr('class', 'h2-quadrant-label h2-quadrant-right')
+      .attr('x', row1X + 12)
+      .attr('y', -41.5)
+      .attr('text-anchor', 'start')
+      .attr('fill', H2_COLORS.refLine)
+      .style('font-size', '9.2px')
+      .style('font-weight', '700')
+      .text('> 1,0×: Mulheres têm mediana maior');
+  } else {
+    const startX = -margin.left + 4;
+    const endX = W + valColW;
+    quadG.append('rect').attr('x', startX).attr('y', -52).attr('width', 9).attr('height', 9).attr('rx', 2)
+      .attr('fill', 'rgba(75, 99, 110, 0.25)').attr('stroke', SEMANTIC_PALETTE.male).attr('stroke-width', 0.8);
+    quadG.append('text')
+      .attr('class', 'h2-quadrant-label h2-quadrant-left')
+      .attr('x', startX + 13)
+      .attr('y', -44)
+      .attr('text-anchor', 'start')
+      .attr('fill', SEMANTIC_PALETTE.male)
+      .style('font-size', '10px')
+      .style('font-weight', '700')
+      .text('← < 1,0×: Homens têm mediana maior');
+
+    quadG.append('text')
+      .attr('class', 'h2-quadrant-label h2-quadrant-right')
+      .attr('x', endX)
+      .attr('y', -44)
+      .attr('text-anchor', 'end')
+      .attr('fill', H2_COLORS.refLine)
+      .style('font-size', '10px')
+      .style('font-weight', '700')
+      .text('> 1,0×: Mulheres têm mediana maior →');
+  }
+
   // Linha de referência de mesma proporção (1,0×) sólida e discreta
   if (xMin <= 1.0 && xMax >= 1.0) {
-    const parityX = x(1.0);
-    g.append('line')
+    quadG.append('line')
       .attr('x1', parityX)
       .attr('x2', parityX)
-      .attr('y1', -6)
+      .attr('y1', -18)
       .attr('y2', dbH)
       .attr('stroke', H2_COLORS.refLine)
-      .attr('stroke-opacity', 0.48)
-      .attr('stroke-width', 1.5);
+      .attr('stroke-opacity', 0.55)
+      .attr('stroke-width', 1.6);
 
-    g.append('text')
-      .attr('x', parityX)
-      .attr('y', -14)
-      .attr('text-anchor', 'middle')
+    const refAnchor = parityX < 75 ? 'start' : (parityX > W - 75 ? 'end' : 'middle');
+    const refLabelX = parityX < 75 ? Math.max(2, parityX) : (parityX > W - 75 ? Math.min(W, parityX) : parityX);
+    quadG.append('text')
+      .attr('x', refLabelX)
+      .attr('y', -27)
+      .attr('text-anchor', refAnchor)
       .attr('fill', H2_COLORS.refLine)
-      .style('font-size', '10.5px')
+      .style('font-size', isCompact ? '9.5px' : '10.2px')
       .style('font-weight', '700')
       .text('Mesma proporção (1,0×)');
   }
@@ -319,7 +437,7 @@ function renderCompositionChart(container, h2b22, h2b26, { step, prevStep, width
     pubCol: H2_COLORS.pub,
     privCol: H2_COLORS.priv,
     privStroke: H2_COLORS.privStroke,
-    tagCol: year === 2022 ? H2_COLORS.y2022 : SEMANTIC_PALETTE.ink,
+    tagCol: year === 2022 ? H2_COLORS.y2022 : H2_COLORS.y2026,
   });
 
   const groups = [

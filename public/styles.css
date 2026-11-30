@@ -104,6 +104,11 @@
   --color-emerald: #007D5B;
   --color-male: #4B636E;
   --color-male-soft: rgba(75, 99, 110, 0.14);
+  --color-y2022: #0284C7;
+  --color-y2022-text: #0369A1;
+  --color-y2026: #FA532E;
+  --color-funnel-start: #647A71;
+  --color-votes-stage: #E5A910;
 
   --text-primary: #142620;
   --text-secondary: #3D524A;
@@ -208,6 +213,27 @@ code {
   color: var(--color-male);
   font-weight: 600;
   border-bottom: 1.5px dashed rgba(75, 99, 110, 0.5);
+}
+
+.hl-y2022 {
+  color: var(--color-y2022-text);
+  font-weight: 700;
+  border-bottom: 2px solid rgba(2, 132, 199, 0.42);
+  padding-bottom: 1px;
+}
+
+.hl-y2026 {
+  color: #D93814;
+  font-weight: 700;
+  border-bottom: 2px solid rgba(250, 83, 46, 0.42);
+  padding-bottom: 1px;
+}
+
+.hl-stage-start {
+  color: var(--color-funnel-start);
+  font-weight: 700;
+  border-bottom: 2px solid rgba(100, 122, 113, 0.42);
+  padding-bottom: 1px;
 }
 
 .hl-emerald {

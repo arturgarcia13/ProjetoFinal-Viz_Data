@@ -269,7 +269,7 @@ export function renderH1Histogram(
         .attr('x', x(b.range) + x.bandwidth() * 0.52)
         .attr('width', x.bandwidth() * 0.46)
         .attr('rx', 3)
-        .attr('fill', SEMANTIC_PALETTE.female)
+        .attr('fill', SEMANTIC_PALETTE.y2026)
         .attr('y', H)
         .attr('height', 0);
 
@@ -290,7 +290,7 @@ export function renderH1Histogram(
         .attr('text-anchor', 'middle')
         .attr('font-size', isCompact ? 8.5 : 10)
         .attr('font-weight', 700)
-        .attr('fill', '#D93814')
+        .attr('fill', SEMANTIC_PALETTE.femaleText)
         .style('pointer-events', 'none')
         .style('opacity', 0);
 
@@ -369,7 +369,7 @@ export function renderH1Histogram(
     els.hit.attr('stroke', selected ? SEMANTIC_PALETTE.ink : 'none');
 
     const w22 = show26 ? x.bandwidth() * 0.46 : x.bandwidth();
-    const fill22 = SEMANTIC_PALETTE.male;
+    const fill22 = SEMANTIC_PALETTE.y2022;
     const targetY22 = show22 ? y(v22) : H;
     const targetH22 = show22 ? Math.max(0, H - y(v22)) : 0;
     const targetY26 = show26 ? y(v26) : H;
@@ -453,7 +453,7 @@ export function renderH1Histogram(
       prev.v22,
       v22,
       x(b.range) + w22 / 2,
-      SEMANTIC_PALETTE.male,
+      SEMANTIC_PALETTE.y2022Text,
       220,
     );
     updateBarLabel(
@@ -463,7 +463,7 @@ export function renderH1Histogram(
       prev.v26,
       v26,
       x(b.range) + x.bandwidth() * 0.75,
-      '#D93814',
+      SEMANTIC_PALETTE.femaleText,
       240,
     );
 

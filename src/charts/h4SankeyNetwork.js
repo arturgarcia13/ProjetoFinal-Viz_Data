@@ -6,16 +6,16 @@ import { bindTooltipEvents, buildTooltipCard, createChartTooltip, fmtCompactBrl,
 let h4ClipUid = 0;
 
 const NODE_COLORS = {
-  pub: '#007D5B',
-  priv: '#E5A910',
-  f_gt: '#FA532E',
+  pub: SEMANTIC_PALETTE.fefc,
+  priv: SEMANTIC_PALETTE.privFill,
+  f_gt: SEMANTIC_PALETTE.female,
   f_le: '#F28B6B',
-  m_gt: '#4B636E',
+  m_gt: SEMANTIC_PALETTE.male,
   m_le: '#7F959F',
-  shared: '#D946BE',
-  direct: '#0284C7',
-  cands: '#8B5CF6',
-  party: '#64748B',
+  shared: SEMANTIC_PALETTE.pinkDeep,
+  direct: SEMANTIC_PALETTE.direct,
+  cands: SEMANTIC_PALETTE.cands,
+  party: SEMANTIC_PALETTE.party,
 };
 
 function layoutColumnNodes(items, totalH, gap, minH = 14) {
@@ -353,6 +353,8 @@ export function renderH4Sankey(container, sankeyData, { step = 1, prevStep = 1, 
         .attr('height', n.h)
         .attr('rx', 3)
         .attr('fill', n.color)
+        .attr('stroke', n.id === 'priv' ? SEMANTIC_PALETTE.privStroke : 'none')
+        .attr('stroke-width', n.id === 'priv' ? 1 : 0)
         .attr('tabindex', 0)
         .style('cursor', 'pointer');
 

@@ -113,7 +113,7 @@ export function renderH3Scatter(
       .attr('x', W - 10)
       .attr('y', H - 10)
       .attr('text-anchor', 'end')
-      .attr('fill', '#D93814')
+      .attr('fill', SEMANTIC_PALETTE.femaleText)
       .style('font-size', isCompact ? '9px' : '11px')
       .style('font-weight', '700')
       .text('↓ Repasse menor que o peso na chapa');
@@ -128,7 +128,7 @@ export function renderH3Scatter(
       drawPath(diagLine, { duration: 640 });
     }
 
-    // Linha vertical da cota mínima (30%) com selo discreto no topo
+    // Linha vertical da cota mínima (30%) com selo unificado na cor da cota
     const x30 = x(30);
     g.append('line')
       .attr('class', 'h3-quota-line')
@@ -136,8 +136,8 @@ export function renderH3Scatter(
       .attr('x2', x30)
       .attr('y1', 0)
       .attr('y2', H)
-      .attr('stroke', '#647A71')
-      .attr('stroke-width', 1.4)
+      .attr('stroke', SEMANTIC_PALETTE.highlightInk)
+      .attr('stroke-width', 1.6)
       .attr('stroke-dasharray', '4,4');
 
     const badgeW = isCompact ? 96 : 114;
@@ -146,13 +146,13 @@ export function renderH3Scatter(
       .attr('width', badgeW)
       .attr('height', 17)
       .attr('rx', 8.5)
-      .attr('fill', '#EEF4F1')
-      .attr('stroke', '#B9CAC2');
+      .attr('fill', '#FFF8DB')
+      .attr('stroke', SEMANTIC_PALETTE.highlightInk);
     badgeG.append('text')
       .attr('x', badgeW / 2)
       .attr('y', 12)
       .attr('text-anchor', 'middle')
-      .attr('fill', '#334E45')
+      .attr('fill', SEMANTIC_PALETTE.highlightText)
       .style('font-size', isCompact ? '8.8px' : '9.8px')
       .style('font-weight', '700')
       .text('Cota mínima (30%)');
@@ -278,7 +278,7 @@ export function renderH3Scatter(
 
   const targetFill = (d) => (d.yPct < d.xPct ? SEMANTIC_PALETTE.female : SEMANTIC_PALETTE.emerald);
   const targetOp = (d) => (selectedParty ? (selectedParty === d.party ? 0.95 : 0.22) : 0.82);
-  const targetStroke = (d) => (selectedParty === d.party ? SEMANTIC_PALETTE.ink : (d.isOutlier ? '#7A5200' : '#FFFFFF'));
+  const targetStroke = (d) => (selectedParty === d.party ? SEMANTIC_PALETTE.ink : (d.isOutlier ? SEMANTIC_PALETTE.highlightText : '#FFFFFF'));
   const targetStrokeW = (d) => (selectedParty === d.party ? 2.4 : (d.isOutlier ? 2.2 : 1.5));
 
   if (animate) {

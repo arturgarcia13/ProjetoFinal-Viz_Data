@@ -27,8 +27,8 @@ export function renderH5Conversion(
   }
 
   const stages = [
-    { key: 'cand', label: '1. Candidatas', color: SEMANTIC_PALETTE.male, min: 0 },
-    { key: 'votos', label: '2. Votos nominais', color: '#E5A910', min: 1 },
+    { key: 'cand', label: '1. Candidatas', color: SEMANTIC_PALETTE.funnelStart, min: 0 },
+    { key: 'votos', label: '2. Votos nominais', color: SEMANTIC_PALETTE.votesStage, min: 1 },
     { key: 'eleitas', label: '3. Eleitas', color: SEMANTIC_PALETTE.female, min: 2 },
   ];
 
@@ -125,7 +125,7 @@ export function renderH5Conversion(
   const refOverlay = g.append('g').attr('class', 'h5-ref-overlay').style('pointer-events', 'none');
   refOverlay.append('line')
     .attr('x1', 0).attr('x2', W).attr('y1', y30).attr('y2', y30)
-    .attr('stroke', SEMANTIC_PALETTE.emerald).attr('stroke-width', 2).attr('stroke-dasharray', '5,4');
+    .attr('stroke', SEMANTIC_PALETTE.highlightInk).attr('stroke-width', 2).attr('stroke-dasharray', '5,4');
   const refPillW = 94;
   const refPillH = 18;
   refOverlay.append('rect')
@@ -134,14 +134,14 @@ export function renderH5Conversion(
     .attr('width', refPillW)
     .attr('height', refPillH)
     .attr('rx', 9)
-    .attr('fill', 'rgba(255, 255, 255, 0.94)')
-    .attr('stroke', SEMANTIC_PALETTE.emerald)
+    .attr('fill', 'rgba(255, 248, 219, 0.96)')
+    .attr('stroke', SEMANTIC_PALETTE.highlightInk)
     .attr('stroke-width', 1);
   refOverlay.append('text')
     .attr('x', W - 2 - refPillW / 2)
     .attr('y', y30 - 8)
     .attr('text-anchor', 'middle')
-    .attr('fill', SEMANTIC_PALETTE.emerald)
+    .attr('fill', SEMANTIC_PALETTE.highlightText)
     .attr('font-size', 10.5)
     .attr('font-weight', 700)
     .text('Meta legal: 30%');

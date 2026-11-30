@@ -171,7 +171,7 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
         .attr('text-anchor', 'middle')
         .attr('font-size', isCompact ? 9 : 10.5)
         .attr('font-weight', 700)
-        .attr('fill', '#D93814')
+        .attr('fill', SEMANTIC_PALETTE.femaleText)
         .style('pointer-events', 'none')
         .style('opacity', 0);
 

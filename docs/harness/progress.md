@@ -11,7 +11,18 @@
 
 ---
 
-## 1. Task Contract (Revisão Geral dos Gráficos 1–7, Remoção do Gráfico 8, Correção de Filtros e Novo Ato 5)
+## 1. Task Contract (Quadrantes H2, Padronização Global de Cores e Números Dinâmicos no Texto)
+
+- **Outcome:**
+  1. **Quadrantes no Gráfico 2 (`H2` Dumbbell):** nomear os dois quadrantes em torno de `Mesma proporção (1,0×)` — esquerdo (`< 1,0×`): `← Homens têm mediana maior`; direito (`> 1,0×`): `Mulheres têm mediana maior →`, com contraste e sem colisão/clipping em desktop e mobile.
+  2. **Padronização semântica global de cores:** única cor para `2022` (`#0284C7`) em todos os gráficos e textos (`H1`, `H2`, destaques HTML), única cor para `2026` (`#FA532E`, corrigindo tag `2026` da Composição `H2`), única cor neutra para o avanço da mediana no `H2` (`#94A3B8`), e unificação de Fundo Público (`#007D5B`), Recursos Privados (`#F8DF4F`/`#C98A00`), Piso 30% (`#C98A00`/`#F8DF4F`), Proporcionalidade/Meta (`#007D5B`) e Campanha Direta `H4` (`#0E8C93`, liberando `#0284C7` apenas para `2022`).
+  3. **Textos dinâmicos sincronizados com todos os filtros:** tornar dinâmicos todos os números, contagens e descrições numéricas nos textos narrativos (Hero, Atos 1–5 e Síntese `#recap-1..5`) para refletir imediatamente os filtros de ano, cargo, UF, partido, faixa `H1`, limiar e controles locais.
+- **Scope & Non-goals:** `src/charts/palette.js`, `src/charts/{h1Histogram,h2Dumbbell,h3Scatter,h4SankeyNetwork,h5Conversion}.js`, `public/index.html`, `public/styles.css`, `src/main.js`, `tests/e2e.mjs`, `docs/guia_dos_graficos.md`, `docs/harness/`. Sem alterar ETL/`data/*.json` nem fazer `git push` sem aprovação.
+- **Acceptance Evidence:** `npm run build:vercel`, `./init.sh`, `E2E_ROOT=site node tests/e2e.mjs` verdes (verificando quadrantes do `H2`, cores unificadas `2022=#0284C7` / `2026=#FA532E` e atualização dos textos ao filtrar) + revisão adversarial independente em contexto frio.
+- **Actions Needing Human Approval:** `git commit` e `git push`/deploy no Vercel.
+- **Iteration Ceiling & Retry Budget:** máximo de 3 tentativas consecutivas diante da mesma falha.
+
+### Contrato anterior (histórico — Revisão Geral dos Gráficos 1–7, Remoção do Gráfico 8, Correção de Filtros e Novo Ato 5)
 
 - **Outcome:** Executar integralmente as alterações planejadas e confirmadas com o usuário:
   1. **Gráfico 1 (`H1`):** remover legenda `"Zona crítica (30%–33%)"` (rótulo já presente no SVG).
@@ -315,9 +326,16 @@
     - Marcações e filtros globais: removidos todos os `.step-tag` (`stepTagsCount: 0`) e `#ato5-active-pill`, legendas redundantes (`#legend-h4`), e sincronizados `#filter-year`, `#filter-uf`, `#filter-party` e `#filter-cargo`.
     - `Ato 5 (H9)`: Top 3 estados que mais elegeram mulheres (`AP, DF, MA` em 2022; `RN, MA, CE` em 2026) fixados como destaque nos 5 passos; passos 2–4 exibem rankings discretos por mediana (`medF`, líder `TO` em 2022), proporcionalidade do FEFC (`fefcSaldo`) e chapas `>33%` (`pctGt33`); passo 5 traz Síntese & Comparador por Estado (`#ato5-comp-a` vs `#ato5-comp-b`).
   - **Evidência:** `npm run build:vercel` (`dist/app.js  290.4kb`, `Vercel output ready in site/: 18 files (11.45 MB)`), `./init.sh` (`18 passed in 30.04s`, e `18 passed in 28.20s` pelo revisor) e `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `stepTagsCount: 0`, `h9Check.step1Top3Ufs: ['AP', 'DF', 'MA']`, `h9Check.step2MedFirst: 'TO'`, `mobileCheck: { overflowX: false, navClip: false, h5Count: 10 }`, `errors: []`).
+- **2026-11-30 — Quadrantes nomeados no Dumbbell `H2`, padronização semântica global de cores e números dinâmicos nos textos:**
+  - **Contrato e entrega:** Checklist em `receipts/2026-11-30-quadrantes-cores-textos-dinamicos.md` (`APROVADO` pelo revisor adversarial frio `7c2fb8ba-c09d-4357-88d6-62388bf564cb`).
+  - **Alterações aplicadas:**
+    - `H2` Dumbbell (`src/charts/h2Dumbbell.js`): nomeados os quadrantes esquerdo (`← Homens têm mediana maior`) e direito (`Mulheres têm mediana maior →`) em torno de `Mesma proporção (1,0×)`, com cabeçalho automático superior em larguras estreitas/mobile/outliers (`SP · all`, `AL · Dep. Estadual`) e `ticks(4)` em mobile.
+    - Padronização global de cores (`src/charts/palette.js`, `public/styles.css`, gráficos e `public/index.html`): `2022` unificado em azul (`#0284C7`), `2026` unificado em laranja (`#FA532E`, incl. tag `2026` na Composição `H2`), avanço da mediana no `H2` em `#94A3B8`, Fundo Público (`#007D5B`), Recursos Privados (`#F8DF4F`/`#C98A00`), Piso 30% (`#C98A00`/`#7A5200`), Campanha Direta `H4` (`#0E8C93`), Homens (`#4B636E`) e `1. Candidatas` `H5` (`#647A71`).
+    - Textos dinâmicos (`src/main.js`, `public/index.html`): todos os números/contagens no Hero, Atos 1–5 e Síntese (`#recap-1..5`) agora recalculam com os filtros ativos, com correção de sinal em `#h5-dyn-drop` e guardas para `2018` e amostras sem partidos.
+  - **Evidência:** `npm run build:vercel` (`dist/app.js  300.5kb`, `site/: 18 files (11.46 MB)`), `./init.sh` (`18 passed in 23.70s` e `18 passed in 26.80s` pelo revisor), `E2E_ROOT=site node tests/e2e.mjs` (`E2E OK`, `h2Extras.quadBoundsOk: true`, `errors: []`) e auditoria `sha256sum` + Chromium em `1280×820` e `390×844` (`overlaps: []`, `clipped: []`).
 
 ## 4. Open Risks & Questions
 - Em 2026, `votacao_munzona_2026` no repositório é de `19/10/2026` (`232` candidaturas `APTO` ausentes recebem `0` votos por ausência de linha, explicitado no Plano de Dados e na interface). Se uma nova extração de `votacao_2026` for baixada posteriormente, basta rodar `.venv/bin/python -m etl.build_dataset && npm run build`.
 
 ## 5. Next Action
-1. Revisão dos gráficos, filtros e novo Ato 5 concluída, buildada em `site/` e verificada; aguardar aprovação humana para `git commit` e `git push` / deploy na Vercel (preservando o arquivo pré-existente `data/definir_corte_de_votos_para_sankey.py`).
+1. Entregas concluídas, buildadas em `site/` e aprovadas por auditoria adversarial; aguardar aprovação humana para `git commit` e `git push` / deploy na Vercel (mantendo `data/definir_corte_de_votos_para_sankey.py` intacto).

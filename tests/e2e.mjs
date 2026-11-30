@@ -260,15 +260,15 @@ for (const cid of ['#canvas-h1', '#canvas-h2', '#canvas-h3', '#canvas-h4', '#can
   if (!hasSvg) throw new Error(`SVG ausente em ${cid}`);
 }
 
-// 2. H1: Inicia em Todas Registradas, sem legenda "Zona crítica", zero textos internos, 2022 em ardósia (#4B636E), alternância para Aptas + filtro coordenado
+// 2. H1: Inicia em Todas Registradas, sem legenda "Zona crítica", zero textos internos, 2022 em azul (#0284C7), alternância para Aptas + filtro coordenado
 const h1Dots = await page.$$('#sec-h1 .step-dot');
 await h1Dots[1].click(); // Passo 2: apenas 2022
 const h1Step2Check = await page.evaluate(() => ({
   bar22Fill: document.querySelector('#canvas-h1 .h1-col[data-bin="30-33"] .bar-2022')?.getAttribute('fill'),
   legendHidden: document.getElementById('legend-h1')?.classList.contains('is-hidden'),
 }));
-if (h1Step2Check.bar22Fill?.toUpperCase() !== '#4B636E' || !h1Step2Check.legendHidden) {
-  throw new Error(`H1 Passo 2 inválido (esperado #4B636E e legenda oculta): ${JSON.stringify(h1Step2Check)}`);
+if (h1Step2Check.bar22Fill?.toUpperCase() !== '#0284C7' || !h1Step2Check.legendHidden) {
+  throw new Error(`H1 Passo 2 inválido (esperado #0284C7 e legenda oculta): ${JSON.stringify(h1Step2Check)}`);
 }
 await h1Dots[3].click(); // Restaura Passo 4
 const h1InitialMode = await page.$eval('#controls-h1 button.active', (el) => el.dataset.h1Mode);
@@ -312,6 +312,8 @@ const h2Comp4 = await page.evaluate(() => ({
   rows: document.querySelectorAll('#canvas-h2 .h2-row').length,
   y22: document.querySelectorAll('#canvas-h2 .h2b-yr-2022').length,
   y26: document.querySelectorAll('#canvas-h2 .h2b-yr-2026').length,
+  y22TagFill: document.querySelector('#canvas-h2 .h2b-yr-2022 .h2b-year-tag')?.getAttribute('fill')?.toUpperCase(),
+  y26TagFill: document.querySelector('#canvas-h2 .h2b-yr-2026 .h2b-year-tag')?.getAttribute('fill')?.toUpperCase(),
   legendItems: document.querySelectorAll('#legend-h2 .legend-item').length,
   barColors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2b-src-bar rect')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
   innerBarLabels: [...document.querySelectorAll('#canvas-h2 .h2b-src-bar text')].filter((el) => !el.classList.contains('h2b-year-tag')).length,
@@ -321,6 +323,8 @@ if (
   h2Comp4.rows !== 0
   || h2Comp4.y22 !== 2
   || h2Comp4.y26 !== 2
+  || h2Comp4.y22TagFill !== '#0284C7'
+  || h2Comp4.y26TagFill !== '#FA532E'
   || h2Comp4.legendItems !== 2
   || h2Comp4.barColors.length !== 2
   || !h2Comp4.barColors.includes('#007D5B')
@@ -356,15 +360,23 @@ if (!h2Step1Ui.recorte.includes('Baseline 2022') || h2Step1Ui.legendItems.join('
 await h2Dots[1].click(); // Passo 2: Dumbbell
 const h2RowsCount = await page.$$eval('#canvas-h2 .h2-row', (els) => els.length);
 if (h2RowsCount < 8) throw new Error(`H2 deveria ter ≥8 partidos, obteve ${h2RowsCount}`);
-const h2Extras = await page.evaluate(() => ({
-  annotations: document.querySelectorAll('#canvas-h2 svg .direct-annotation').length,
-  dashed: document.querySelectorAll('#canvas-h2 svg [stroke-dasharray]').length,
-  ticks: [...document.querySelectorAll('#canvas-h2 .h2-x-axis .tick text')].map((el) => el.textContent.trim()),
-  dot22Colors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-dot-2022')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
-  dot26Colors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-dot-2026')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
-  lineColors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-connector-line')].map((el) => el.getAttribute('stroke')?.toUpperCase()))],
-  svgText: document.querySelector('#canvas-h2 svg')?.textContent || '',
-}));
+const h2Extras = await page.evaluate(() => {
+  const ql = document.querySelector('#canvas-h2 .h2-quadrant-left')?.getBoundingClientRect();
+  const qr = document.querySelector('#canvas-h2 .h2-quadrant-right')?.getBoundingClientRect();
+  const qLine = [...document.querySelectorAll('#canvas-h2 .h2-quadrants line')][0]?.getBoundingClientRect();
+  return {
+    annotations: document.querySelectorAll('#canvas-h2 svg .direct-annotation').length,
+    dashed: document.querySelectorAll('#canvas-h2 svg [stroke-dasharray]').length,
+    ticks: [...document.querySelectorAll('#canvas-h2 .h2-x-axis .tick text')].map((el) => el.textContent.trim()),
+    dot22Colors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-dot-2022')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
+    dot26Colors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-dot-2026')].map((el) => el.getAttribute('fill')?.toUpperCase()))],
+    lineColors: [...new Set([...document.querySelectorAll('#canvas-h2 .h2-connector-line')].map((el) => el.getAttribute('stroke')?.toUpperCase()))],
+    quadLeft: document.querySelector('#canvas-h2 .h2-quadrant-left')?.textContent || '',
+    quadRight: document.querySelector('#canvas-h2 .h2-quadrant-right')?.textContent || '',
+    quadBoundsOk: Boolean(ql && qr && qLine && ql.right <= qLine.left + 1 && qr.left >= qLine.right - 1),
+    svgText: document.querySelector('#canvas-h2 svg')?.textContent || '',
+  };
+});
 if (
   h2Extras.annotations !== 0
   || h2Extras.dashed !== 0
@@ -372,6 +384,11 @@ if (
   || h2Extras.dot22Colors.join(',') !== '#0284C7'
   || h2Extras.dot26Colors.join(',') !== '#FA532E'
   || h2Extras.lineColors.join(',') !== '#94A3B8'
+  || !h2Extras.quadLeft.includes('Homens têm')
+  || !h2Extras.quadLeft.includes('mediana maior')
+  || !h2Extras.quadRight.includes('Mulheres têm')
+  || !h2Extras.quadRight.includes('mediana maior')
+  || !h2Extras.quadBoundsOk
   || !h2Extras.svgText.includes('Mesma proporção (1,0×)')
   || h2Extras.svgText.includes('Paridade')
   || !h2Extras.svgText.includes('Partido')
@@ -439,9 +456,19 @@ const h4Check = await page.evaluate(() => ({
   links01: document.querySelectorAll('#canvas-h4 .h4-link-01').length,
   links12: document.querySelectorAll('#canvas-h4 .h4-link-12').length,
   hubs: document.querySelectorAll('#canvas-h4 .h4-hub').length,
+  privFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="priv"]')?.getAttribute('fill')?.toUpperCase(),
+  directFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="direct"]')?.getAttribute('fill')?.toUpperCase(),
   hasSvgRef: Boolean(window.__h4SvgRef = document.querySelector('#canvas-h4 svg.h4-sankey-svg')),
 }));
-if (h4Check.nodes !== 10 || h4Check.links01 !== 8 || h4Check.links12 < 12 || h4Check.hubs !== 0 || !h4Check.hasSvgRef) {
+if (
+  h4Check.nodes !== 10
+  || h4Check.links01 !== 8
+  || h4Check.links12 < 12
+  || h4Check.hubs !== 0
+  || h4Check.privFill !== '#F8DF4F'
+  || h4Check.directFill === '#0284C7'
+  || !h4Check.hasSvgRef
+) {
   throw new Error(`H4 Sankey 1000v inválido: ${JSON.stringify(h4Check)}`);
 }
 const h4Dots = await page.$$('#sec-h4 .step-dot');
@@ -469,9 +496,15 @@ const h5Check = await page.evaluate(() => ({
   annotations: document.querySelectorAll('#canvas-h5 svg .direct-annotation').length,
   legendItems: document.querySelectorAll('#sec-h5 .inline-legend .legend-item').length,
   refIsLast: document.querySelector('#canvas-h5 svg > g')?.lastElementChild?.classList.contains('h5-ref-overlay'),
+  dropText: document.getElementById('h5-dyn-drop')?.textContent || '',
 }));
-if (h5Check.annotations !== 0 || h5Check.legendItems !== 3 || !h5Check.refIsLast) {
-  throw new Error(`H5 inválido (referência deve ficar sobre as colunas e legenda sem Meta 30%): ${JSON.stringify(h5Check)}`);
+if (
+  h5Check.annotations !== 0
+  || h5Check.legendItems !== 3
+  || !h5Check.refIsLast
+  || !h5Check.dropText.includes('queda de ')
+) {
+  throw new Error(`H5 inválido (referência sobre colunas, legenda e texto de queda): ${JSON.stringify(h5Check)}`);
 }
 await assertUnifiedHover('#canvas-h5 .h5-party-row', '#canvas-h5', 0);
 
@@ -622,26 +655,51 @@ await page.click('[data-ato5-cargo="6"]');
 await page.click('[data-ato5-year="2022"]');
 await page.click('[data-ato5-cargo="all"]');
 
-// 7. Boca da Taça: filtros sincronizados (ano, cargo, UF, partido) e reset completo
-const cand22 = await page.$eval('#readout-cand', (el) => el.textContent);
+// 7. Boca da Taça: filtros sincronizados (ano, cargo, UF, partido), atualização dinâmica dos textos e reset completo
+const baselineSnap = await page.evaluate(() => ({
+  cand: document.getElementById('readout-cand')?.textContent || '',
+  h1Lead: document.getElementById('h1-lead-pct')?.textContent || '',
+  h2Step0: document.getElementById('h2-dyn-step0')?.textContent || '',
+  h5Step0: document.getElementById('h5-dyn-step0')?.textContent || '',
+  recap1: document.getElementById('recap-1')?.textContent || '',
+  recap5: document.getElementById('recap-5')?.textContent || '',
+}));
 await page.select('#filter-year', '2026');
-await page.waitForFunction((prev) => document.getElementById('readout-cand').textContent !== prev, {}, cand22);
+await page.waitForFunction((prev) => document.getElementById('readout-cand').textContent !== prev, {}, baselineSnap.cand);
 const filter26Sync = await page.evaluate(() => ({
   limiar: document.getElementById('recorte-limiar-label')?.textContent || '',
   h6: document.getElementById('recorte-h6-label')?.textContent || '',
   ato5: document.getElementById('ato5-context-tag')?.textContent || '',
+  h1Lead: document.getElementById('h1-lead-pct')?.textContent || '',
+  h5Step0: document.getElementById('h5-dyn-step0')?.textContent || '',
+  recap1: document.getElementById('recap-1')?.textContent || '',
+  recap5: document.getElementById('recap-5')?.textContent || '',
 }));
-if (!filter26Sync.limiar.includes('2026') || !filter26Sync.h6.includes('2026') || !filter26Sync.ato5.includes('2026')) {
-  throw new Error(`Filtro de ano 2026 não sincronizou todos os gráficos: ${JSON.stringify(filter26Sync)}`);
+if (
+  !filter26Sync.limiar.includes('2026')
+  || !filter26Sync.h6.includes('2026')
+  || !filter26Sync.ato5.includes('2026')
+  || filter26Sync.h1Lead === baselineSnap.h1Lead
+  || filter26Sync.h5Step0 === baselineSnap.h5Step0
+  || filter26Sync.recap1 === baselineSnap.recap1
+  || filter26Sync.recap5 === baselineSnap.recap5
+) {
+  throw new Error(`Filtro de ano 2026 não sincronizou gráficos e textos dinâmicos: ${JSON.stringify({ baselineSnap, filter26Sync })}`);
 }
 await page.select('#filter-cargo', '7');
 await page.select('#filter-uf', 'CE');
 const filterCargoUf = await page.evaluate(() => ({
   h3: document.getElementById('recorte-h3-label')?.textContent || '',
+  h2Step0: document.getElementById('h2-dyn-step0')?.textContent || '',
   ato5BtnHidden: document.getElementById('btn-map-reset-uf')?.hidden,
 }));
-if (!filterCargoUf.h3.includes('Estadual') || !filterCargoUf.h3.includes('Ceará') || filterCargoUf.ato5BtnHidden) {
-  throw new Error(`Filtros de cargo/UF não sincronizaram H3/Ato 5: ${JSON.stringify(filterCargoUf)}`);
+if (
+  !filterCargoUf.h3.includes('Estadual')
+  || !filterCargoUf.h3.includes('Ceará')
+  || filterCargoUf.h2Step0 === baselineSnap.h2Step0
+  || filterCargoUf.ato5BtnHidden
+) {
+  throw new Error(`Filtros de cargo/UF não sincronizaram H3/H2/Ato 5: ${JSON.stringify(filterCargoUf)}`);
 }
 await page.select('#filter-uf', 'AP');
 const compAp = await page.evaluate(() => ({
@@ -652,7 +710,7 @@ if (!compAp.a || !compAp.b || compAp.a === compAp.b) {
   throw new Error(`Comparador do Ato 5 repetiu estado ao selecionar líder #1 (AP): ${JSON.stringify(compAp)}`);
 }
 await page.click('#btn-reset-filters');
-await page.waitForFunction((prev) => document.getElementById('readout-cand').textContent === prev, {}, cand22);
+await page.waitForFunction((prev) => document.getElementById('readout-cand').textContent === prev, {}, baselineSnap.cand);
 
 // 8. Breakpoints 1440px, 768px e Mobile 390x844 sem overflow horizontal e sem clipping nos gráficos
 for (const vp of [{ width: 1440, height: 900 }, { width: 768, height: 1024 }]) {

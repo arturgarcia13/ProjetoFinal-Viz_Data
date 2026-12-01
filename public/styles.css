@@ -2049,42 +2049,6 @@ dialog.methodology-dialog::backdrop {
 /* =====================================================================
    ATO 5 — ONDE A COTA VIRA VOTO (5 PASSOS + CALLOUTS COMPACTOS)
    ===================================================================== */
-.ato5-nav-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-bottom: 0.55rem;
-}
-
-.ato5-nav-pill {
-  border: 1px solid var(--border-card);
-  background: var(--bg-page);
-  color: var(--text-secondary);
-  border-radius: 999px;
-  padding: 0.22rem 0.62rem;
-  font-family: var(--font-sans);
-  font-size: 0.71rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.18s ease;
-}
-
-.ato5-nav-pill:hover {
-  border-color: var(--color-emerald);
-  color: var(--text-primary);
-}
-
-.ato5-nav-pill.is-active {
-  background: var(--color-emerald);
-  border-color: var(--color-emerald);
-  color: #FFFFFF;
-}
-
-.ato5-nav-pill.is-synthesis.is-active {
-  background: var(--color-emerald);
-  border-color: var(--color-emerald);
-}
-
 .ato5-stage-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 218px;

@@ -697,7 +697,7 @@ const h9Check = await page.evaluate(() => ({
   rankingHead: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
   rankingFirstUf: document.querySelector('#ato5-compact-callouts .ato5-callout-pill')?.getAttribute('data-uf') || '',
   stepsCount: document.querySelectorAll('#sec-h9 .step-card').length,
-  navPills: document.querySelectorAll('#ato5-nav-pills .ato5-nav-pill').length,
+  navPills: document.querySelectorAll('#ato5-nav-pills, #sec-h9 .ato5-nav-pill').length,
   hasSynthesis: Boolean(document.querySelector('#sec-h9 .ato5-synthesis-box')),
   hasComparator: Boolean(document.querySelector('#sec-h9 .ato5-comparator')),
   synthOpen: Boolean(document.querySelector('#sec-h9 .ato5-collapse-synth')?.open),
@@ -715,7 +715,7 @@ const h9Check = await page.evaluate(() => ({
   || !h9Check.rankingHead.includes('Ranking · Top 10 de 27')
   || h9Check.rankingHead.toLowerCase().includes('discreto')
   || h9Check.stepsCount !== 6
-  || h9Check.navPills !== 6
+  || h9Check.navPills !== 0
   || !h9Check.hasSynthesis
   || !h9Check.hasComparator
   || h9Check.synthOpen
@@ -763,7 +763,8 @@ await page.click('#ato5-compact-callouts .ato5-callout-pill[data-uf="DF"]');
 await page.waitForFunction(() => !document.getElementById('btn-map-reset-uf').hidden);
 await page.click('#btn-map-reset-uf');
 await page.waitForFunction(() => document.getElementById('btn-map-reset-uf').hidden);
-await page.click('#ato5-nav-pills .ato5-nav-pill[data-ato5-jump="1"]');
+const h9Dots = await page.$$('#sec-h9 .step-dot');
+await h9Dots[1].click();
 const ato5Step2Collapsed = await page.evaluate(() => ({
   rows: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill').length,
   firstUf: document.querySelector('#ato5-compact-callouts .ato5-callout-pill')?.getAttribute('data-uf') || '',
@@ -793,7 +794,7 @@ await page.click('#ato5-ranking-toggle');
 if ((await page.$$eval('#ato5-compact-callouts .ato5-callout-pill', (els) => els.length)) !== 10) {
   throw new Error('Recolher do ranking lateral do Ato 5 não voltou para Top 10');
 }
-await page.click('#ato5-nav-pills .ato5-nav-pill[data-ato5-jump="5"]');
+await h9Dots[5].click();
 const ato5CritCheck = await page.evaluate(() => ({
   critBtnActive: document.querySelector('[data-ato5-view="critica"]')?.classList.contains('active'),
   panelVisible: !document.getElementById('ato5-crit-panel-group')?.classList.contains('is-hidden'),
@@ -826,7 +827,7 @@ if (!ato5PartyCheck.head.includes('Partidos') || ato5PartyCheck.partyRows < 15) 
 }
 await page.click('[data-ato5-crit-panel="uf"]');
 await page.click('[data-ato5-view="rankings"]');
-await page.click('#ato5-nav-pills .ato5-nav-pill[data-ato5-jump="4"]');
+await h9Dots[4].click();
 await page.click('[data-ato5-year="2026"]');
 await page.click('[data-ato5-cargo="6"]');
 await page.click('[data-ato5-year="2022"]');

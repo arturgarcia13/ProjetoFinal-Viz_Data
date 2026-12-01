@@ -830,7 +830,6 @@ function update() {
   const cAto5Steps = document.getElementById('ato5-steps-col');
   const cAto5Map = document.getElementById('canvas-h9-map');
   const cAto5Callouts = document.getElementById('ato5-compact-callouts');
-  const navPillsEl = document.getElementById('ato5-nav-pills');
 
   const syncAto5StepUI = (stepIdx) => {
     const stepMeta = ATO5_STEPS[Math.max(0, Math.min(ATO5_STEPS.length - 1, stepIdx))];
@@ -853,27 +852,6 @@ function update() {
            <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> Sem Vazamento</span>`
         : `<span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> <span id="ato5-legend-top3">Top 3 Mulheres Eleitas (fixo)</span></span>
            <span class="legend-item"><i class="legend-swatch" style="background:#B8D8C9;border:1px solid #86B39F"></i> Ranking (27 UFs)</span>`;
-    }
-
-    if (navPillsEl) {
-      navPillsEl.innerHTML = ATO5_STEPS.map((s, i) => `
-        <button
-          type="button"
-          class="ato5-nav-pill${i === stepIdx ? ' is-active' : ''}${s.isSynthesis || s.isCritical ? ' is-synthesis' : ''}"
-          data-ato5-jump="${i}"
-        >${s.shortPill}</button>
-      `).join('');
-      navPillsEl.querySelectorAll('[data-ato5-jump]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const targetIdx = Number(btn.dataset.ato5Jump);
-          if (!state.ato5ViewLocked) {
-            state.ato5View = targetIdx === 5 ? 'critica' : 'rankings';
-          }
-          const card = cAto5Steps?.querySelector(`.step-card[data-step="${targetIdx}"]`);
-          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          if (isStaticMode() && R.h9) R.h9(targetIdx, stepOf('h9'));
-        });
-      });
     }
   };
 

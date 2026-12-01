@@ -93,7 +93,6 @@ export const ATO5_STEPS = [
   {
     index: 0,
     badge: 'Top 3 Mulheres Eleitas',
-    shortPill: '1. Top 3 Eleitas',
     title: 'Os três estados que mais elegeram mulheres seguem destacados em todo o roteiro',
     podiumHeader: 'Top 3 · % de Mulheres Eleitas (fixos nos 5 passos)',
     metricKey: 'eleitasPct',
@@ -108,7 +107,6 @@ export const ATO5_STEPS = [
   {
     index: 1,
     badge: 'Razão da Mediana (F÷M)',
-    shortPill: '2. Razão Mediana',
     title: 'Ranking por razão da mediana de receita (Mulher ÷ Homem)',
     podiumHeader: 'Ranking · Razão da Mediana (F ÷ M)',
     metricKey: 'medRatio',
@@ -123,7 +121,6 @@ export const ATO5_STEPS = [
   {
     index: 2,
     badge: 'Proporcionalidade do FEFC',
-    shortPill: '3. Prop. FEFC',
     title: 'Ranking por proporcionalidade do FEFC (saldo em p.p.)',
     podiumHeader: 'Ranking · Saldo do FEFC (p.p.)',
     metricKey: 'fefcSaldo',
@@ -138,7 +135,6 @@ export const ATO5_STEPS = [
   {
     index: 3,
     badge: 'Chapas Além do Piso (>33%)',
-    shortPill: '4. Chapas >33%',
     title: 'Ranking por chapas além do piso legal (>33%)',
     podiumHeader: 'Ranking · Chapas > 33%',
     metricKey: 'pctGt33',
@@ -153,7 +149,6 @@ export const ATO5_STEPS = [
   {
     index: 4,
     badge: 'Síntese & Comparador',
-    shortPill: '5. Síntese',
     title: 'Síntese & Comparador por Estado frente aos 3 líderes na urna',
     podiumHeader: 'Comparador direto entre estados',
     metricKey: 'eleitasPct',
@@ -168,7 +163,6 @@ export const ATO5_STEPS = [
   {
     index: 5,
     badge: 'Etapa Crítica de Vazamento',
-    shortPill: '6. Etapa Crítica',
     title: 'Vazamento e Sem Vazamento por UF e por Partido (etapa principal e total de etapas críticas)',
     podiumHeader: 'Diagnóstico da etapa crítica por UF e Partido',
     metricKey: 'eleitasPct',

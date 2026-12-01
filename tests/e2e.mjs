@@ -630,6 +630,17 @@ if (
   throw new Error(`H5 inválido (coluna BRASIL fixa, referência sobre colunas, Eleitas rosa #D946BE, legenda e título): ${JSON.stringify(h5Check)}`);
 }
 await assertUnifiedHover('#canvas-h5 .h5-party-row', '#canvas-h5', 0);
+await page.click('[data-h5-year="2026"]');
+const h5Year26 = await page.evaluate(() => ({
+  recorte: document.getElementById('recorte-h5-label')?.textContent?.trim() || '',
+  title: document.getElementById('title-h5')?.textContent?.trim() || '',
+  s2Year: document.getElementById('h5-s2-year')?.textContent?.trim() || '',
+  barsCount: document.querySelectorAll('#canvas-h5 .h5-party-row').length,
+}));
+if (!h5Year26.recorte.includes('2026') || !h5Year26.title.includes('2026') || h5Year26.s2Year !== '2026' || h5Year26.barsCount < 5) {
+  throw new Error(`H5 toggle 2026 inválido: ${JSON.stringify(h5Year26)}`);
+}
+await page.click('[data-h5-year="2022"]');
 
 // H6 (Gráfico 7): sem "Sinal A/B/C", APTO explícito, 4 passos 2018(F)->2022(F)->2026(F)->2026(F+M) no mesmo SVG
 const h6Init = await page.evaluate(() => ({

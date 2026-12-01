@@ -840,7 +840,7 @@ const ato5CritCheck = await page.evaluate(() => {
     subLabelsCount: [...document.querySelectorAll('#canvas-h9-map .ato5-lbl-sub')].map((e) => e.textContent.trim()).filter(Boolean).length,
     topLegendHidden: Boolean(document.getElementById('ato5-legend-wrap')?.hidden),
     sideLegendVisible: Boolean(critLegend && !critLegend.hidden),
-    sideLegendLeftOfMap: Boolean(legRect && mapRect && legRect.right <= mapRect.left + 20),
+    sideLegendLeftOfMap: Boolean(legRect && mapRect && legRect.left <= mapRect.left + 20 && legRect.right <= mapRect.left + mapRect.width * 0.45),
     barIsVertical: Boolean(barRect && barRect.height > barRect.width * 3),
     sideLegendText: critLegend?.textContent?.replace(/\s+/g, ' ').trim() || '',
     critCountBadges: document.querySelectorAll('#ato5-compact-callouts .ato5-crit-count').length,

@@ -252,6 +252,9 @@ def test_ato4_threshold_band_comparison_and_ato5_geography():
       geo22TopMedUf: [...geo22.rows].filter(r => r.medRank === 1).map(r => r.uf),
       geo22Top5Ufs: geo22.top5Eleitas.map(r => ({ uf: r.uf, pct: r.eleitasPct, rank: r.eleitasRank })),
       geo22AnyPillar: geo22.anyPillarCount,
+      geo22Nat: geo22.national,
+      geo22LeakSummary: geo22.leakSummary,
+      geo22MsLeaks: geo22.rows.find(r => r.uf === 'MS')?.leakCount,
       geo26Count: geo26.rows.length,
     }));
     """
@@ -275,6 +278,12 @@ def test_ato4_threshold_band_comparison_and_ato5_geography():
     assert len(out["geo22Top5Ufs"]) >= 5 and out["geo22AnyPillar"] >= 1
     assert top5_map["RO"]["rank"] == 5 and top5_map["SE"]["rank"] == 5
     assert top5_map["RO"]["pct"] == top5_map["SE"]["pct"] == 21.9
+    assert out["geo22Nat"]["votesRatio"] > 0 and out["geo22Nat"]["elRateRatio"] > 0
+    assert out["geo22LeakSummary"]["med"] == 9
+    assert out["geo22LeakSummary"]["fefc"] == 11
+    assert out["geo22LeakSummary"]["votes"] == 14
+    assert out["geo22LeakSummary"]["eleicao"] == 16
+    assert out["geo22MsLeaks"] == 4
     assert out["geo26Count"] == 27
 
 

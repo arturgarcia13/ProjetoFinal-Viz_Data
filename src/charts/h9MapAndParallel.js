@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { IBGE_TO_UF, UF_NAMES } from '../data.js';
 import { SEMANTIC_PALETTE } from './palette.js';
 import { shouldAnimate } from './motion.js';
-import { bindTooltipEvents, buildTooltipCard, createChartTooltip, fmtCompactBrl, fmtPct } from './tooltip.js';
+import { bindTooltipEvents, buildTooltipCard, createChartTooltip, fmtCompactBrl, fmtInt, fmtPct } from './tooltip.js';
 
 const UF_REGIONS = {
   AC: 'Norte', AP: 'Norte', AM: 'Norte', PA: 'Norte', RO: 'Norte', RR: 'Norte', TO: 'Norte',
@@ -16,74 +16,36 @@ const UF_REGIONS = {
 export const COMPACT_UFS = ['RN', 'PB', 'PE', 'AL', 'SE', 'DF', 'ES', 'RJ'];
 const COMPACT_SET = new Set(COMPACT_UFS);
 
-export const STAGE_STYLE = {
-  'Urna (Votos)': {
-    cls: 'is-votos',
-    fill: '#F3C853',
-    textColor: '#142620',
-    stroke: 'rgba(255,255,255,0.78)',
-    short: 'Votos',
-    desc: 'Urna · Votos',
-  },
-  'Urna (Cadeiras)': {
-    cls: 'is-cadeiras',
-    fill: '#D946BE',
-    textColor: '#FFFFFF',
-    stroke: 'rgba(162, 28, 175, 0.5)',
-    short: 'Cadeiras',
-    desc: 'Urna · Cadeiras',
-  },
-  Dinheiro: {
-    cls: 'is-dinheiro',
-    fill: '#DC2626',
-    textColor: '#FFFFFF',
-    stroke: 'rgba(153, 27, 27, 0.55)',
-    short: 'Dinheiro',
-    desc: 'Dinheiro (FEFC)',
-  },
-  Papel: {
-    cls: 'is-papel',
-    fill: '#F8DF4F',
-    textColor: '#142620',
-    stroke: 'rgba(255,255,255,0.78)',
-    short: 'Papel',
-    desc: 'Papel (Cota 30%)',
-  },
-  Integridade: {
-    cls: 'is-dinheiro',
-    fill: '#DC2626',
-    textColor: '#FFFFFF',
-    stroke: 'rgba(153, 27, 27, 0.55)',
-    short: 'Integrid.',
-    desc: 'Integridade',
-  },
-  'Sem Vazamento Crítico': {
-    cls: 'is-ok',
-    fill: '#007D5B',
-    textColor: '#FFFFFF',
-    stroke: 'rgba(0, 90, 65, 0.5)',
-    short: 'Paridade',
-    desc: 'Sem Vazamento',
-  },
-  Inconclusivo: {
-    cls: 'is-inc',
-    fill: '#D7E3DD',
-    textColor: '#3D524A',
-    stroke: 'rgba(255,255,255,0.75)',
-    short: 'Inconc.',
-    desc: 'Inconclusivo',
-  },
+const STAGE_SHORT = {
+  Receita: 'Rec',
+  FEFC: 'FEFC',
+  Votos: 'Vot',
+  Eleição: 'Elei',
 };
 
-export function criticalIntensityFill(row) {
-  if (!row || row.inconclusive) return { fill: '#D7E3DD', textColor: '#3D524A', stroke: 'rgba(255,255,255,0.75)' };
-  if (row.bottleneck === 'Sem Vazamento Crítico' || row.criticalCount === 0) {
+function fmtRatio(val) {
+  return Number.isFinite(val) && val > 0 ? `${val.toFixed(2).replace('.', ',')}×` : '0,00×';
+}
+
+function fmtSaldo(val) {
+  if (!Number.isFinite(val)) return '—';
+  return `${val >= 0 ? '+' : '−'}${Math.abs(val).toFixed(1).replace('.', ',')} p.p.`;
+}
+
+export function leakIntensityFill(row) {
+  if (!row || !row.validSample || !Number.isFinite(row.leakCount)) {
+    return { fill: '#D7E3DD', textColor: '#3D524A', stroke: 'rgba(255,255,255,0.75)' };
+  }
+  if (row.leakCount === 0) {
     return { fill: '#007D5B', textColor: '#FFFFFF', stroke: 'rgba(0, 90, 65, 0.5)' };
   }
-  if (row.criticalCount >= 3) {
-    return { fill: '#B91C1C', textColor: '#FFFFFF', stroke: 'rgba(127, 29, 29, 0.6)' };
+  if (row.leakCount >= 4) {
+    return { fill: '#991B1B', textColor: '#FFFFFF', stroke: 'rgba(127, 29, 29, 0.65)' };
   }
-  if (row.criticalCount === 2) {
+  if (row.leakCount === 3) {
+    return { fill: '#DC2626', textColor: '#FFFFFF', stroke: 'rgba(153, 27, 27, 0.55)' };
+  }
+  if (row.leakCount === 2) {
     return { fill: '#EA580C', textColor: '#FFFFFF', stroke: 'rgba(154, 52, 18, 0.5)' };
   }
   return { fill: '#FDBA74', textColor: '#142620', stroke: 'rgba(255, 255, 255, 0.85)' };
@@ -92,195 +54,145 @@ export function criticalIntensityFill(row) {
 export const ATO5_STEPS = [
   {
     index: 0,
-    badge: 'Top 3 Mulheres Eleitas',
-    title: 'Os três estados que mais elegeram mulheres seguem destacados em todo o roteiro',
-    podiumHeader: 'Top 3 · % de Mulheres Eleitas (fixos nos 5 passos)',
-    metricKey: 'eleitasPct',
-    rankKey: 'eleitasRank',
-    subPrefix: '',
-    isDiscrete: false,
-    isSynthesis: false,
-    isCritical: false,
-    formatVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}% eleitas`,
-    shortVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}%`,
+    badge: 'Razão da Mediana de Receita (F÷M)',
+    title: 'Estados onde a razão da mediana de receita (Mulher ÷ Homem) é menor que 1',
+    metricKey: 'medRatio',
+    rankKey: 'medRank',
+    leakKey: 'leakMed',
+    isLeakSummary: false,
+    formatVal: (v) => fmtRatio(v),
+    shortVal: (v) => fmtRatio(v),
+    legendLeak: () => 'Vazou (< 1,00×)',
+    legendOk: () => 'Não vazou (≥ 1,00×)',
   },
   {
     index: 1,
-    badge: 'Razão da Mediana (F÷M)',
-    title: 'Ranking por razão da mediana de receita (Mulher ÷ Homem)',
-    podiumHeader: 'Ranking · Razão da Mediana (F ÷ M)',
-    metricKey: 'medRatio',
-    rankKey: 'medRank',
-    subPrefix: 'Med',
-    isDiscrete: true,
-    isSynthesis: false,
-    isCritical: false,
-    formatVal: (v) => fmtRatio(v),
-    shortVal: (v) => fmtRatio(v),
+    badge: 'Proporcionalidade do FEFC',
+    title: 'Estados com proporcionalidade do FEFC (saldo em p.p.) menor que 0',
+    metricKey: 'fefcSaldo',
+    rankKey: 'fefcRank',
+    leakKey: 'leakFefc',
+    isLeakSummary: false,
+    formatVal: (v) => fmtSaldo(v),
+    shortVal: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')} p.p.`,
+    legendLeak: () => 'Vazou (< 0,0 p.p.)',
+    legendOk: () => 'Não vazou (≥ 0,0 p.p.)',
   },
   {
     index: 2,
-    badge: 'Proporcionalidade do FEFC',
-    title: 'Ranking por proporcionalidade do FEFC (saldo em p.p.)',
-    podiumHeader: 'Ranking · Saldo do FEFC (p.p.)',
-    metricKey: 'fefcSaldo',
-    rankKey: 'fefcRank',
-    subPrefix: 'FEFC',
-    isDiscrete: true,
-    isSynthesis: false,
-    isCritical: false,
-    formatVal: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')} p.p.`,
-    shortVal: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')}`,
+    badge: 'Razão da Mediana de Votos (F÷M)',
+    title: 'Estados com razão da mediana de votos (F÷M) abaixo da razão nacional',
+    metricKey: 'votesRatio',
+    rankKey: 'votesRank',
+    leakKey: 'leakVotes',
+    isLeakSummary: false,
+    formatVal: (v) => fmtRatio(v),
+    shortVal: (v) => fmtRatio(v),
+    legendLeak: (nat) => `Vazou (< ${fmtRatio(nat?.votesRatio)} nacional)`,
+    legendOk: (nat) => `Não vazou (≥ ${fmtRatio(nat?.votesRatio)})`,
   },
   {
     index: 3,
-    badge: 'Chapas Além do Piso (>33%)',
-    title: 'Ranking por chapas além do piso legal (>33%)',
-    podiumHeader: 'Ranking · Chapas > 33%',
-    metricKey: 'pctGt33',
-    rankKey: 'gt33Rank',
-    subPrefix: '>33%',
-    isDiscrete: true,
-    isSynthesis: false,
-    isCritical: false,
-    formatVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}% >33%`,
-    shortVal: (v) => `${Number(v || 0).toFixed(0)}%`,
+    badge: 'Razão da Taxa de Eleição (F÷M)',
+    title: 'Estados com razão da taxa de eleição (F÷M) abaixo da razão nacional',
+    metricKey: 'elRateRatio',
+    rankKey: 'elRateRank',
+    leakKey: 'leakEleicao',
+    isLeakSummary: false,
+    formatVal: (v) => fmtRatio(v),
+    shortVal: (v) => fmtRatio(v),
+    legendLeak: (nat) => `Vazou (< ${fmtRatio(nat?.elRateRatio)} nacional)`,
+    legendOk: (nat) => `Não vazou (≥ ${fmtRatio(nat?.elRateRatio)})`,
   },
   {
     index: 4,
-    badge: 'Síntese & Comparador',
-    title: 'Síntese & Comparador por Estado frente aos 3 líderes na urna',
-    podiumHeader: 'Comparador direto entre estados',
-    metricKey: 'eleitasPct',
-    rankKey: 'eleitasRank',
-    subPrefix: '',
-    isDiscrete: true,
-    isSynthesis: true,
-    isCritical: false,
-    formatVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}% eleitas`,
-    shortVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}%`,
-  },
-  {
-    index: 5,
-    badge: 'Etapa Crítica de Vazamento',
-    title: 'Vazamento e Sem Vazamento por UF e por Partido (etapa principal e total de etapas críticas)',
-    podiumHeader: 'Diagnóstico da etapa crítica por UF e Partido',
-    metricKey: 'eleitasPct',
-    rankKey: 'eleitasRank',
-    subPrefix: '',
-    isDiscrete: false,
-    isSynthesis: false,
-    isCritical: true,
-    formatVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}% eleitas`,
-    shortVal: (v) => `${Number(v || 0).toFixed(1).replace('.', ',')}%`,
+    badge: 'Etapas com Vazamento (0 a 4)',
+    title: 'Quantidade de etapas em que cada estado vazou (de 0 a 4)',
+    metricKey: 'leakCount',
+    rankKey: null,
+    leakKey: null,
+    isLeakSummary: true,
+    formatVal: (v) => `${v ?? 0}/4 etapas`,
+    shortVal: (v) => `${v ?? 0}/4`,
+    legendLeak: () => 'Vazou',
+    legendOk: () => 'Sem vazamento',
   },
 ];
 
-function sortedByMetric(rows, stepMeta) {
-  const eligible = rows.filter((r) => (
-    r.validSample
-    && (stepMeta.metricKey !== 'eleitasPct' || r.elTot > 0)
-    && (stepMeta.metricKey !== 'pctGt33' || r.slatesCount >= 2)
-  ));
+function sortedForStep(rows, stepMeta) {
+  const eligible = rows.filter((r) => r.validSample);
+  if (stepMeta.isLeakSummary) {
+    return [...eligible].sort((a, b) => ((b.leakCount || 0) - (a.leakCount || 0)) || a.uf.localeCompare(b.uf));
+  }
   return [...eligible].sort((a, b) => (b[stepMeta.metricKey] - a[stepMeta.metricKey]) || a.uf.localeCompare(b.uf));
 }
 
-function buildStateTooltipCard(d, stepIdx, eligibleCount) {
+function buildStateTooltipCard(d, stepIdx, geoData) {
   const name = UF_NAMES[d.uf] || d.uf;
   const region = UF_REGIONS[d.uf] || '';
-  const totalUfs = eligibleCount || 27;
+  const totalUfs = geoData?.eligibleCount || 27;
+  const nat = geoData?.national || {};
 
   const metricRows = [
     {
       idx: 0,
-      label: '1. Mulheres Eleitas',
-      val: fmtPct(d.eleitasPct),
-      rank: d.eleitasRank,
-      sub: `${d.elF}/${d.elTot}`,
+      label: '1. Mediana Receita (F÷M)',
+      val: fmtRatio(d.medRatio),
+      rank: d.medRank,
+      leak: d.leakMed,
+      sub: `F: ${fmtCompactBrl(d.medF)} · M: ${fmtCompactBrl(d.medM)} · corte < 1,00×`,
     },
     {
       idx: 1,
-      label: '2. Razão da Mediana (F÷M)',
-      val: fmtRatio(d.medRatio),
-      rank: d.medRank,
-      sub: `F: ${fmtCompactBrl(d.medF)} · M: ${fmtCompactBrl(d.medM)}`,
+      label: '2. Prop. FEFC (saldo)',
+      val: fmtSaldo(d.fefcSaldo),
+      rank: d.fefcRank,
+      leak: d.leakFefc,
+      sub: 'corte < 0,0 p.p.',
     },
     {
       idx: 2,
-      label: '3. Prop. FEFC',
-      val: `${d.fefcSaldo >= 0 ? '+' : '−'}${Math.abs(d.fefcSaldo).toFixed(1).replace('.', ',')} p.p.`,
-      rank: d.fefcRank,
+      label: '3. Mediana Votos (F÷M)',
+      val: fmtRatio(d.votesRatio),
+      rank: d.votesRank,
+      leak: d.leakVotes,
+      sub: `F: ${fmtInt(d.medVotosF)} · M: ${fmtInt(d.medVotosM)} · nac.: ${fmtRatio(nat.votesRatio)}`,
     },
     {
       idx: 3,
-      label: '4. Chapas > 33%',
-      val: fmtPct(d.pctGt33),
-      rank: d.gt33Rank,
-      sub: `${d.slatesCount} chapas`,
+      label: '4. Taxa Eleição (F÷M)',
+      val: fmtRatio(d.elRateRatio),
+      rank: d.elRateRank,
+      leak: d.leakEleicao,
+      sub: `F: ${fmtPct(d.elRateF)} · M: ${fmtPct(d.elRateM)} · nac.: ${fmtRatio(nat.elRateRatio)}`,
     },
   ];
 
+  const leakBadge = !d.validSample
+    ? 'Amostra reduzida'
+    : (d.leakCount === 0
+        ? 'Sem vazamento (0/4)'
+        : `Vazou em ${d.leakCount}/4 etapa${d.leakCount === 1 ? '' : 's'}`);
+
   return buildTooltipCard({
     title: `${name} (${d.uf}) · ${region}`,
-    badge: d.isTop3Eleitas ? `Top 3 Eleitas (#${d.top3Rank})` : (d.eleitasRank ? `#${d.eleitasRank}/${totalUfs} em eleitas` : 'Amostra reduzida'),
-    badgeTone: d.isTop3Eleitas ? 'below' : (d.eleitasRank && d.eleitasRank <= 8 ? 'above' : 'neutral'),
+    badge: leakBadge,
+    badgeTone: !d.validSample ? 'neutral' : (d.leakCount === 0 ? 'above' : 'below'),
     rows: metricRows.map((r) => ({
       label: r.label,
-      value: r.rank ? `${r.val} (#${r.rank}/${totalUfs})` : r.val,
+      value: `${r.val}${r.leak ? ' · vazou' : ''}${r.rank ? ` (#${r.rank}/${totalUfs})` : ''}`,
       sub: r.sub,
-      focus: r.idx === stepIdx || d.isTop3Eleitas,
+      focus: stepIdx === 4 ? r.leak : r.idx === stepIdx,
     })),
-    hint: 'Clique no estado para fixar e comparar no Passo 5',
+    hint: d.leakStages?.length
+      ? `Etapas com vazamento: ${d.leakStages.join(', ')} · Clique para comparar no Passo 5`
+      : 'Nenhuma etapa com vazamento · Clique para comparar no Passo 5',
   });
-}
-
-function fmtRatio(val) {
-  return Number.isFinite(val) && val > 0 ? `${val.toFixed(2).replace('.', ',')}×` : '—';
-}
-
-function buildCriticalTooltipCard(row, kind = 'uf', year = 2022) {
-  const isUf = kind === 'uf';
-  const title = isUf
-    ? `${UF_NAMES[row.key] || row.key} (${row.key}) · ${UF_REGIONS[row.key] || ''}`
-    : `Partido ${row.key} · ${year}`;
-  const st = STAGE_STYLE[row.bottleneck] || STAGE_STYLE.Inconclusivo;
-  const isClean = row.bottleneck === 'Sem Vazamento Crítico';
-  const badgeTone = isClean ? 'above' : (row.inconclusive ? 'neutral' : 'below');
-  const badgeText = row.inconclusive
-    ? 'Inconclusivo'
-    : (isClean
-        ? 'Sem Vazamento'
-        : `Vazamento (${row.criticalCount}/${row.evaluatedCount} · ${st.desc})`);
-  const fefcSaldoStr = Number.isFinite(row.fefcSaldo)
-    ? `${row.fefcSaldo >= 0 ? '+' : '−'}${Math.abs(row.fefcSaldo).toFixed(1).replace('.', ',')} p.p.`
-    : '—';
-
-  return buildTooltipCard({
-    title,
-    badge: badgeText,
-    badgeTone,
-    rows: [
-      { label: 'Papel (Reg. F ÷ 30%)', value: `${fmtPct(row.inclusaoPct)} (${fmtRatio(row.inclusaoPct / 30)})`, focus: row.bottleneck === 'Papel' },
-      { label: 'Dinheiro (Prop. FEFC)', value: `${fefcSaldoStr} (${fmtRatio(row.eqFefc)})`, focus: row.bottleneck === 'Dinheiro' },
-      { label: 'Urna · Votos', value: fmtRatio(row.rendUrna), focus: row.bottleneck === 'Urna (Votos)' },
-      { label: 'Urna · Cadeiras', value: fmtRatio(row.sucParl), focus: row.bottleneck === 'Urna (Cadeiras)' },
-      { label: 'Integridade', value: row.finalRate >= 0.7 ? fmtPct(row.integridadePct) : 'Amostra PC parc.', focus: row.bottleneck === 'Integridade' },
-    ],
-    hint: isUf
-      ? `${row.nApto} aptos · ${row.elTot} eleitos · críticas (<0,95): ${row.criticalStages?.join(', ') || 'nenhuma'}`
-      : `Clique para filtrar por ${row.key} na página (${row.nApto} aptos)`,
-  });
-}
-
-function discreteFillForRank(rank, totalEligible) {
-  if (!rank || !totalEligible) return '#E6EEEA';
-  const t = 1 - (rank - 1) / Math.max(1, totalEligible - 1);
-  return d3.interpolateRgb('#EFF4F1', '#A8D3BE')(t);
 }
 
 /**
- * Renderiza os 6 cards narrativos do Ato 5 com Top 3 fixo, rankings discretos,
- * Síntese & Comparador recolhidos por padrão e transição para a Etapa Crítica.
+ * Renderiza o conteúdo dinâmico dos 5 cards narrativos do Ato 5,
+ * mantendo o Comparador por Estado (recolhido por padrão) no Passo 5.
  */
 export function renderAto5StepCards(container, geoData, {
   activeStep = 0,
@@ -288,103 +200,102 @@ export function renderAto5StepCards(container, geoData, {
   selectedUF = '',
   compareUfA = '',
   compareUfB = '',
-  critData = null,
-  onHoverUF = null,
-  onSelectUF = null,
   onChangeCompare = null,
 } = {}) {
   if (!container || !geoData) return;
-  container.__ato5Handlers = { onHoverUF, onSelectUF, onChangeCompare };
+  container.__ato5Handlers = { onChangeCompare };
   const rows = geoData.rows || [];
   const byUf = new Map(rows.map((r) => [r.uf, r]));
-  const top3 = geoData.top3Eleitas || [];
-  const eligible = rows.filter((r) => r.validSample).sort((a, b) => (a.eleitasRank || 99) - (b.eleitasRank || 99) || a.uf.localeCompare(b.uf));
+  const eligible = rows
+    .filter((r) => r.validSample)
+    .sort((a, b) => ((b.leakCount || 0) - (a.leakCount || 0)) || a.uf.localeCompare(b.uf));
 
-  const defaultA = top3[0]?.uf || eligible[0]?.uf || 'AP';
+  const defaultA = eligible[0]?.uf || 'MS';
   const defaultB = (selectedUF && selectedUF !== defaultA && byUf.has(selectedUF))
     ? selectedUF
-    : (top3[2]?.uf || top3[1]?.uf || eligible.find((r) => r.uf !== defaultA)?.uf || 'MA');
+    : (eligible[eligible.length - 1]?.uf || eligible[1]?.uf || 'SE');
   const ufA = byUf.has(compareUfA) ? compareUfA : defaultA;
   let ufB = byUf.has(compareUfB) ? compareUfB : defaultB;
   if (ufB === ufA && eligible.length >= 2) {
-    ufB = (top3.find((r) => r.uf !== ufA) || eligible.find((r) => r.uf !== ufA))?.uf || ufB;
+    ufB = eligible.find((r) => r.uf !== ufA)?.uf || ufB;
   }
 
-  const critDigest = critData
-    ? Object.entries(critData.stageCounts || {}).map(([k, v]) => `${k}:${v}`).join(',')
-    : '';
-  const rowDigest = rows.map((r) => `${r.uf}:${r.eleitasPct}:${r.medF}:${r.pctGt33}`).join(';');
-  const dataSig = `${geoData.year}|${geoData.cargo}|${geoData.party || ''}|${geoData.eligibleCount}|${top3.map((u) => u.uf).join(',')}|${ufA}|${ufB}|${rowDigest}|${critDigest}`;
+  const rowDigest = rows.map((r) => `${r.uf}:${r.leakCount}:${r.medRatio}:${r.fefcSaldo}:${r.votesRatio}:${r.elRateRatio}`).join(';');
+  const dataSig = `${geoData.year}|${geoData.cargo}|${geoData.party || ''}|${geoData.eligibleCount}|${ufA}|${ufB}|${rowDigest}`;
   const needsRebuild = container.dataset.ato5Sig !== dataSig;
 
   if (needsRebuild) {
     container.dataset.ato5Sig = dataSig;
+    const nat = geoData.national || {};
+    const ls = geoData.leakSummary || { med: 0, fefc: 0, votes: 0, eleicao: 0, byCount: {}, anyLeak: 0, noLeak: 0 };
 
     ATO5_STEPS.forEach((step, sIdx) => {
       const card = container.querySelector(`.step-card[data-step="${sIdx}"]`);
       if (!card) return;
 
-      const prevSynthOpen = card.querySelector('.ato5-collapse-synth')?.open || false;
       const prevCompOpen = card.querySelector('.ato5-collapse-comp')?.open || false;
-
       let dynamicHtml = '';
 
       if (sIdx === 0) {
-        const cardsHtml = top3.map((d) => {
-          const isSelected = selectedUF === d.uf;
-          return `
-            <button
-              type="button"
-              class="ato5-podium-card${isSelected ? ' is-selected' : ''}"
-              data-podium-uf="${d.uf}"
-              aria-pressed="${isSelected ? 'true' : 'false'}"
-            >
-              <span class="ato5-podium-rank${d.top3Rank === 1 ? ' is-first' : ''}">#${d.top3Rank}</span>
-              <span class="ato5-podium-meta">
-                <strong>${UF_NAMES[d.uf] || d.uf} <small>(${d.uf})</small></strong>
-                <small>${UF_REGIONS[d.uf] || ''} · ${d.elF}/${d.elTot} cadeiras</small>
-              </span>
-              <span class="ato5-podium-vals tabular">
-                <span class="ato5-val-pill">${step.formatVal(d.eleitasPct)}</span>
-              </span>
-            </button>
-          `;
-        }).join('');
-        dynamicHtml = `
-          <div class="ato5-podium-wrap">
-            <div class="ato5-podium-head">${step.podiumHeader}</div>
-            <div class="ato5-podium-list">${cardsHtml}</div>
-          </div>
-        `;
-      } else if (step.isSynthesis) {
+        dynamicHtml = `<div class="ato5-step-stat"><strong>${ls.med} de ${geoData.eligibleCount} UFs</strong> vazam nesta etapa (razão &lt; 1,00× em ${geoData.year}).</div>`;
+      } else if (sIdx === 1) {
+        dynamicHtml = `<div class="ato5-step-stat"><strong>${ls.fefc} de ${geoData.eligibleCount} UFs</strong> vazam nesta etapa (saldo do FEFC &lt; 0,0 p.p. em ${geoData.year}).</div>`;
+      } else if (sIdx === 2) {
+        dynamicHtml = `<div class="ato5-step-stat">Referência nacional (${geoData.year}): <strong>${fmtRatio(nat.votesRatio)}</strong> (mediana ${fmtInt(nat.medVotosF)} F vs. ${fmtInt(nat.medVotosM)} M). <strong>${ls.votes} de ${geoData.eligibleCount} UFs</strong> ficam abaixo.</div>`;
+      } else if (sIdx === 3) {
+        dynamicHtml = `<div class="ato5-step-stat">Referência nacional (${geoData.year}): <strong>${fmtRatio(nat.elRateRatio)}</strong> (taxa ${fmtPct(nat.elRateF)} F vs. ${fmtPct(nat.elRateM)} M). <strong>${ls.eleicao} de ${geoData.eligibleCount} UFs</strong> ficam abaixo.</div>`;
+      } else if (step.isLeakSummary) {
         const dA = byUf.get(ufA) || eligible[0];
         const dB = byUf.get(ufB) || eligible[1] || eligible[0];
         const totalElig = Math.max(1, geoData.eligibleCount || eligible.length);
+        const bc = ls.byCount || {};
 
-        const summaryLines = top3.map((d) => (
-          `${d.uf} (#${d.top3Rank} eleitas, ${d.eleitasPct.toFixed(1).replace('.', ',')}%): Mediana #${d.medRank || '—'}, FEFC #${d.fefcRank || '—'}, >33% #${d.gt33Rank || '—'}`
-        )).join(' · ');
-
-        const optsHtml = (cur) => rows
-          .filter((r) => r.validSample)
-          .sort((a, b) => (a.eleitasRank || 99) - (b.eleitasRank || 99) || a.uf.localeCompare(b.uf))
-          .map((r) => `<option value="${r.uf}"${r.uf === cur ? ' selected' : ''}>${r.uf} — ${UF_NAMES[r.uf] || r.uf}${r.isTop3Eleitas ? ` (★#${r.top3Rank})` : ''}</option>`)
+        const optsHtml = (cur) => eligible
+          .map((r) => `<option value="${r.uf}"${r.uf === cur ? ' selected' : ''}>${r.uf} — ${UF_NAMES[r.uf] || r.uf} (${r.leakCount}/4)</option>`)
           .join('');
 
         const compMetrics = dA && dB ? [
-          { label: 'Mulheres Eleitas', aVal: fmtPct(dA.eleitasPct), aRk: dA.eleitasRank, bVal: fmtPct(dB.eleitasPct), bRk: dB.eleitasRank },
-          { label: 'Razão Mediana (F÷M)', aVal: fmtRatio(dA.medRatio), aRk: dA.medRank, bVal: fmtRatio(dB.medRatio), bRk: dB.medRank },
-          { label: 'Proporcionalidade FEFC', aVal: `${dA.fefcSaldo >= 0 ? '+' : '−'}${Math.abs(dA.fefcSaldo).toFixed(1).replace('.', ',')} p.p.`, aRk: dA.fefcRank, bVal: `${dB.fefcSaldo >= 0 ? '+' : '−'}${Math.abs(dB.fefcSaldo).toFixed(1).replace('.', ',')} p.p.`, bRk: dB.fefcRank },
-          { label: 'Chapas > 33%', aVal: fmtPct(dA.pctGt33), aRk: dA.gt33Rank, bVal: fmtPct(dB.pctGt33), bRk: dB.gt33Rank },
+          {
+            label: 'Mediana Receita (F÷M)',
+            aVal: fmtRatio(dA.medRatio),
+            aLeak: dA.leakMed,
+            bVal: fmtRatio(dB.medRatio),
+            bLeak: dB.leakMed,
+          },
+          {
+            label: 'Prop. FEFC (p.p.)',
+            aVal: fmtSaldo(dA.fefcSaldo),
+            aLeak: dA.leakFefc,
+            bVal: fmtSaldo(dB.fefcSaldo),
+            bLeak: dB.leakFefc,
+          },
+          {
+            label: 'Mediana Votos (F÷M)',
+            aVal: fmtRatio(dA.votesRatio),
+            aLeak: dA.leakVotes,
+            bVal: fmtRatio(dB.votesRatio),
+            bLeak: dB.leakVotes,
+          },
+          {
+            label: 'Taxa Eleição (F÷M)',
+            aVal: fmtRatio(dA.elRateRatio),
+            aLeak: dA.leakEleicao,
+            bVal: fmtRatio(dB.elRateRatio),
+            bLeak: dB.leakEleicao,
+          },
+          {
+            label: 'Etapas com vazamento',
+            aVal: `${dA.leakCount}/4`,
+            aLeak: (dA.leakCount || 0) > 0,
+            bVal: `${dB.leakCount}/4`,
+            bLeak: (dB.leakCount || 0) > 0,
+          },
         ] : [];
 
         dynamicHtml = `
-          <details class="ato5-collapse ato5-collapse-synth">
-            <summary>Síntese (${geoData.year}) · Top 3 nos quatro indicadores</summary>
-            <div class="ato5-synthesis-box">
-              <strong>Síntese (${geoData.year}):</strong> ${summaryLines}. O contraste confirma que caminhos regionais distintos levam mulheres às cadeiras.
-            </div>
-          </details>
+          <div class="ato5-crit-summary">
+            <div><strong>Resumo (${geoData.year}):</strong> ${bc[4] || 0} UF(s) vazam em 4/4 · ${bc[3] || 0} em 3/4 · ${bc[2] || 0} em 2/4 · ${bc[1] || 0} em 1/4 · ${bc[0] || 0} sem vazamento.</div>
+          </div>
           <details class="ato5-collapse ato5-collapse-comp">
             <summary>Comparador por Estado (de ${totalElig} UFs)</summary>
             <div class="ato5-comparator">
@@ -405,51 +316,14 @@ export function renderAto5StepCards(container, geoData, {
                   ${compMetrics.map((m) => `
                     <tr>
                       <td>${m.label}</td>
-                      <td><strong>${m.aVal}</strong><span class="ato5-comp-rank">#${m.aRk || '—'}</span></td>
-                      <td><strong>${m.bVal}</strong><span class="ato5-comp-rank">#${m.bRk || '—'}</span></td>
+                      <td><strong class="${m.aLeak ? 'is-leak-val' : ''}">${m.aVal}</strong></td>
+                      <td><strong class="${m.bLeak ? 'is-leak-val' : ''}">${m.bVal}</strong></td>
                     </tr>
                   `).join('')}
                 </tbody>
               </table>
             </div>
           </details>
-        `;
-      } else if (step.isCritical && critData) {
-        const leakUfs = (critData.ufRows || []).filter((u) => !u.inconclusive && u.bottleneck !== 'Sem Vazamento Crítico').length;
-        const cleanUfs = (critData.ufRows || []).filter((u) => !u.inconclusive && u.bottleneck === 'Sem Vazamento Crítico').length;
-        const ufCounts = Object.entries(critData.stageCounts || {})
-          .sort((a, b) => b[1] - a[1])
-          .map(([stage, count]) => {
-            const st = STAGE_STYLE[stage] || STAGE_STYLE.Inconclusivo;
-            return `<span class="ato5-stage-badge ${st.cls}">${st.desc}: ${count} UF${count === 1 ? '' : 's'}</span>`;
-          })
-          .join(' ');
-        const partyCountsMap = {};
-        (critData.partyRows || []).forEach((p) => {
-          partyCountsMap[p.bottleneck] = (partyCountsMap[p.bottleneck] || 0) + 1;
-        });
-        const partyLine = Object.entries(partyCountsMap)
-          .sort((a, b) => b[1] - a[1])
-          .map(([stage, count]) => `${count} em ${stage}`)
-          .join(' · ');
-
-        dynamicHtml = `
-          <div class="ato5-crit-summary">
-            <div style="margin-bottom:0.35rem;"><strong>Mapa:</strong> ${leakUfs} UF${leakUfs === 1 ? '' : 's'} com vazamento · ${cleanUfs} sem vazamento.</div>
-            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.4rem;">${ufCounts}</div>
-            <div><strong>Top ${(critData.partyRows || []).length} partidos:</strong> ${partyLine || 'Sem dados suficientes'}. Use os botões do gráfico para alternar entre <strong>UFs (27)</strong> e <strong>Partidos (Top 20)</strong>.</div>
-            <details class="ato5-collapse ato5-collapse-stages" style="margin-top:0.45rem;">
-              <summary>Como cada etapa é calculada (critério &lt; 0,95)</summary>
-              <ul class="ato5-stage-defs">
-                <li><strong>Papel:</strong> % de candidatas registradas ÷ 30% (piso legal).</li>
-                <li><strong>Dinheiro (FEFC):</strong> fatia do FEFC destinada às mulheres ÷ % de candidatas aptas (mesma base da proporcionalidade do FEFC).</li>
-                <li><strong>Urna · Votos:</strong> % de votos nominais femininos ÷ % de candidatas aptas.</li>
-                <li><strong>Urna · Cadeiras:</strong> % de mulheres eleitas ÷ % de votos nominais femininos.</li>
-                <li><strong>Integridade:</strong> 1 − (% de candidatas aptas com ≥ 2 sinais de alerta contábil/voto).</li>
-              </ul>
-              <p class="ato5-stage-rule">Toda etapa com índice abaixo de <strong>0,95</strong> é contada como <strong>etapa crítica</strong> (ex.: <code>2/5</code> na barra lateral). Se nenhuma etapa fica abaixo de 0,95, o estado aparece como <strong>Sem Vazamento</strong>.</p>
-            </details>
-          </div>
         `;
       }
 
@@ -465,24 +339,10 @@ export function renderAto5StepCards(container, geoData, {
       }
       slot.innerHTML = dynamicHtml;
 
-      const synthEl = slot.querySelector('.ato5-collapse-synth');
       const compEl = slot.querySelector('.ato5-collapse-comp');
-      if (synthEl && prevSynthOpen) synthEl.open = true;
       if (compEl && prevCompOpen) compEl.open = true;
 
-      slot.querySelectorAll('.ato5-podium-card').forEach((btn) => {
-        const uf = btn.dataset.podiumUf;
-        btn.addEventListener('mouseenter', () => container.__ato5Handlers?.onHoverUF?.(uf));
-        btn.addEventListener('mouseleave', () => container.__ato5Handlers?.onHoverUF?.(null));
-        btn.addEventListener('focus', () => container.__ato5Handlers?.onHoverUF?.(uf));
-        btn.addEventListener('blur', () => container.__ato5Handlers?.onHoverUF?.(null));
-        btn.addEventListener('click', (evt) => {
-          evt.stopPropagation();
-          container.__ato5Handlers?.onSelectUF?.(uf);
-        });
-      });
-
-      if (sIdx === 4) {
+      if (step.isLeakSummary) {
         const selA = slot.querySelector('#ato5-comp-a');
         const selB = slot.querySelector('#ato5-comp-b');
         selA?.addEventListener('change', (e) => container.__ato5Handlers?.onChangeCompare?.(e.target.value, selB?.value || ufB));
@@ -491,50 +351,24 @@ export function renderAto5StepCards(container, geoData, {
     });
   }
 
-  container.querySelectorAll('.ato5-podium-card').forEach((btn) => {
-    const isSel = selectedUF === btn.dataset.podiumUf;
-    btn.classList.toggle('is-selected', isSel);
-    btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
-  });
-
   if (shouldAnimate() && (activeStep !== prevStep || needsRebuild)) {
     const activeCard = container.querySelector(`.step-card[data-step="${activeStep}"]`);
-    if (activeCard) {
+    const dyn = activeCard?.querySelector('.ato5-card-dynamic');
+    if (dyn) {
       if (container.__ato5CardTl) container.__ato5CardTl.kill();
-      const tl = gsap.timeline();
-      const podiumItems = activeCard.querySelectorAll('.ato5-podium-card');
-      if (podiumItems.length > 0) {
-        tl.fromTo(
-          podiumItems,
-          { y: 10, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.34,
-            stagger: 0.045,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          },
-          0,
-        );
-      }
-      const critBox = activeCard.querySelector('.ato5-crit-summary');
-      if (critBox) {
-        tl.fromTo(
-          critBox,
-          { y: 8, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.34, ease: 'power2.out', clearProps: 'transform,opacity' },
-          0.08,
-        );
-      }
-      container.__ato5CardTl = tl;
+      container.__ato5CardTl = gsap.fromTo(
+        dyn,
+        { y: 6, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.28, ease: 'power2.out', clearProps: 'transform,opacity' },
+      );
     }
   }
 }
 
 /**
- * Renderiza o Mapa Geográfico Real do Brasil (data/br_uf.json) com modo Rankings
- * (Passos 1–5) e modo Etapa Crítica por UF / Partido (Passo 6 ou botão local).
+ * Renderiza o Mapa Geográfico Real do Brasil (data/br_uf.json) nos 5 passos do Ato 5:
+ * Passos 1–4: mapa binário em 2 cores (Vermelho #DC2626 = vazou; Cinza #E6EEEA = não vazou).
+ * Passo 5: intensidade de vazamentos (0 a 4 etapas) + lista ordenada de 4/4 até 0/4.
  */
 export function renderAto5MapStage(
   mapContainer,
@@ -548,15 +382,10 @@ export function renderAto5MapStage(
     hoveredUF = null,
     selectedUF = '',
     rankingExpanded = false,
-    viewMode = 'rankings',
-    critPanel = 'uf',
-    critData = null,
-    selectedParty = '',
     onHoverUF = null,
     onSelectUF = null,
     onClearUF = null,
     onToggleRanking = null,
-    onSelectParty = null,
   } = {},
 ) {
   if (!mapContainer || !brUfGeo || !geoData) return;
@@ -567,9 +396,6 @@ export function renderAto5MapStage(
   const stepMeta = ATO5_STEPS[clampedStep];
   const rows = geoData.rows || [];
   const byUf = new Map(rows.map((r) => [r.uf, r]));
-  const top3Set = new Set((geoData.top3Eleitas || []).map((d) => d.uf));
-  const isCriticalView = viewMode === 'critica' && Boolean(critData);
-  const critByUf = new Map((critData?.ufRows || []).map((r) => [r.key, r]));
 
   const geoSig = `${svgW}|${geoData.year}|${geoData.cargo}|${geoData.party || ''}`;
   let st = mapContainer.__ato5State;
@@ -594,11 +420,9 @@ export function renderAto5MapStage(
       .style('font-family', 'Inter, system-ui, sans-serif');
 
     const polyLayer = svg.append('g').attr('class', 'ato5-poly-layer');
-    const ringLayer = svg.append('g').attr('class', 'ato5-ring-layer').style('pointer-events', 'none');
     const labelLayer = svg.append('g').attr('class', 'ato5-label-layer').style('pointer-events', 'none');
 
     const polyEls = new Map();
-    const ringEls = new Map();
     const labelEls = new Map();
 
     st = {
@@ -606,21 +430,16 @@ export function renderAto5MapStage(
       svg,
       tipCtrl,
       polyEls,
-      ringEls,
       labelEls,
       currentStep: clampedStep,
       prevStep: clampedStep,
       currentData: geoData,
       byUf,
-      critByUf,
-      isCriticalView,
-      top3Set,
       selectedUF,
       tl: null,
       onHoverUF,
       onSelectUF,
       onClearUF,
-      onSelectParty,
     };
     mapContainer.__ato5State = st;
 
@@ -646,17 +465,6 @@ export function renderAto5MapStage(
         .attr('stroke-linejoin', 'round')
         .style('cursor', 'pointer');
       polyEls.set(uf, p.node());
-
-      const ring = ringLayer.append('path')
-        .datum(feat)
-        .attr('d', pathGen)
-        .attr('data-uf-ring', uf)
-        .attr('fill', 'none')
-        .attr('stroke', SEMANTIC_PALETTE.highlight)
-        .attr('stroke-width', 1.8)
-        .attr('stroke-linejoin', 'round')
-        .attr('stroke-opacity', 0);
-      ringEls.set(uf, ring.node());
 
       if ((!COMPACT_SET.has(uf) || uf === 'DF') && Number.isFinite(centroid[0]) && Number.isFinite(centroid[1])) {
         if (uf === 'DF') {
@@ -710,19 +518,7 @@ export function renderAto5MapStage(
             .attr('stroke', 'rgba(255,255,255,0.95)')
             .attr('stroke-width', 3)
             .text('DF');
-          const subTxt = lblG.append('text')
-            .attr('class', 'ato5-lbl-sub')
-            .attr('text-anchor', 'start')
-            .attr('x', 0)
-            .attr('dy', '13')
-            .attr('font-size', 8)
-            .attr('font-weight', 800)
-            .attr('fill', SEMANTIC_PALETTE.femaleText)
-            .attr('paint-order', 'stroke')
-            .attr('stroke', 'rgba(255,255,255,0.95)')
-            .attr('stroke-width', 2.5)
-            .text('');
-          labelEls.set(uf, { g: lblG.node(), uf: ufTxt.node(), sub: subTxt.node(), isCallout: true });
+          labelEls.set(uf, { g: lblG.node(), uf: ufTxt.node(), isCallout: true });
         } else {
           const lblG = labelLayer.append('g')
             .attr('transform', `translate(${centroid[0]}, ${centroid[1]})`);
@@ -737,15 +533,7 @@ export function renderAto5MapStage(
             .attr('stroke', 'rgba(255,255,255,0.75)')
             .attr('stroke-width', 2)
             .text(uf);
-          const subTxt = lblG.append('text')
-            .attr('class', 'ato5-lbl-sub')
-            .attr('text-anchor', 'middle')
-            .attr('dy', '9')
-            .attr('font-size', 7.6)
-            .attr('font-weight', 700)
-            .attr('fill', '#F8DF4F')
-            .text('');
-          labelEls.set(uf, { g: lblG.node(), uf: ufTxt.node(), sub: subTxt.node(), isCallout: false });
+          labelEls.set(uf, { g: lblG.node(), uf: ufTxt.node(), isCallout: false });
         }
       }
 
@@ -753,12 +541,8 @@ export function renderAto5MapStage(
       node.setAttribute('tabindex', '0');
       node.setAttribute('role', 'button');
       bindTooltipEvents(node, tipCtrl, () => {
-        if (st.isCriticalView) {
-          const cRow = st.critByUf.get(uf);
-          if (cRow) return buildCriticalTooltipCard(cRow, 'uf', st.currentData?.year);
-        }
         const curD = st.byUf.get(uf);
-        return curD ? buildStateTooltipCard(curD, st.currentStep, st.currentData?.eligibleCount) : '';
+        return curD ? buildStateTooltipCard(curD, st.currentStep, st.currentData) : '';
       }, {
         focusable: true,
         onEnter: () => { if (st.onHoverUF) st.onHoverUF(uf); },
@@ -782,21 +566,14 @@ export function renderAto5MapStage(
   st.prevStep = prevStep;
   st.currentData = geoData;
   st.byUf = byUf;
-  st.critByUf = critByUf;
-  st.isCriticalView = isCriticalView;
-  st.top3Set = top3Set;
   st.selectedUF = selectedUF;
   st.onHoverUF = onHoverUF;
   st.onSelectUF = onSelectUF;
   st.onClearUF = onClearUF;
-  st.onSelectParty = onSelectParty;
-  st.svg.attr('aria-label', isCriticalView
-    ? 'Mapa geográfico das 27 UFs por etapa crítica de perda'
-    : `Mapa geográfico das 27 UFs: ${stepMeta.badge}`);
+  st.svg.attr('aria-label', `Mapa geográfico das 27 UFs: ${stepMeta.badge}`);
 
   const animate = shouldAnimate();
   const focusUF = hoveredUF || selectedUF;
-  const totalElig = Math.max(1, geoData.eligibleCount || 27);
 
   if (clampedStep !== prevStep) st.tipCtrl.hide();
   if (st.tl) st.tl.kill();
@@ -806,38 +583,43 @@ export function renderAto5MapStage(
   rows.forEach((d) => {
     const uf = d.uf;
     const polyNode = st.polyEls.get(uf);
-    const ringNode = st.ringEls.get(uf);
     if (!polyNode) return;
 
-    const critRow = critByUf.get(uf);
-    const critSt = criticalIntensityFill(critRow);
-    const isTop3 = !isCriticalView && d.isTop3Eleitas;
-    const stepRank = d[stepMeta.rankKey];
+    let targetFill;
+    let textColor;
+    let textStroke;
+    let baseStroke = '#B9CAC2';
 
-    const targetFill = isCriticalView
-      ? critSt.fill
-      : (isTop3
-          ? (d.top3Rank === 1 ? SEMANTIC_PALETTE.femaleTop1 : SEMANTIC_PALETTE.female)
-          : (stepMeta.isDiscrete && d.validSample ? discreteFillForRank(stepRank, totalElig) : '#E6EEEA'));
+    if (stepMeta.isLeakSummary) {
+      const ls = leakIntensityFill(d);
+      targetFill = ls.fill;
+      textColor = ls.textColor;
+      textStroke = ls.stroke;
+      baseStroke = d.leakCount > 0 ? 'rgba(255,255,255,0.8)' : '#B9CAC2';
+    } else {
+      const isLeak = Boolean(stepMeta.leakKey && d[stepMeta.leakKey]);
+      targetFill = isLeak ? SEMANTIC_PALETTE.deficit : '#E6EEEA';
+      textColor = isLeak ? '#FFFFFF' : SEMANTIC_PALETTE.ink;
+      textStroke = isLeak ? 'rgba(153, 27, 27, 0.55)' : 'rgba(255,255,255,0.75)';
+      baseStroke = isLeak ? '#FFFFFF' : '#B9CAC2';
+    }
 
     const isFocused = focusUF && focusUF === uf;
     const isDimmed = Boolean(focusUF && focusUF !== uf);
-    const targetOpacity = isDimmed ? 0.42 : 1;
-    const targetStroke = isFocused ? SEMANTIC_PALETTE.ink : (isTop3 ? '#FFFFFF' : '#B9CAC2');
-    const targetStrokeW = isFocused ? 2.4 : (isTop3 ? 1.6 : 0.9);
+    const targetOpacity = isDimmed ? 0.38 : 1;
+    const targetStroke = isFocused ? SEMANTIC_PALETTE.ink : baseStroke;
+    const targetStrokeW = isFocused ? 2.4 : 0.95;
 
-    polyNode.setAttribute(
-      'aria-label',
-      isCriticalView && critRow
-        ? `${UF_NAMES[uf] || uf}: ${critRow.bottleneck === 'Sem Vazamento Crítico' ? 'Sem Vazamento' : `Vazamento (${critRow.criticalCount}/${critRow.evaluatedCount} · ${critRow.bottleneck})`}`
-        : `${UF_NAMES[uf] || uf}: ${stepMeta.formatVal(d[stepMeta.metricKey])}`,
-    );
+    const ariaDetail = stepMeta.isLeakSummary
+      ? (d.leakCount === 0 ? 'Sem vazamento (0/4)' : `Vazou em ${d.leakCount} de 4 etapas (${d.leakStages.join(', ')})`)
+      : `${stepMeta.formatVal(d[stepMeta.metricKey])}${d[stepMeta.leakKey] ? ' · vazou' : ' · não vazou'}`;
+    polyNode.setAttribute('aria-label', `${UF_NAMES[uf] || uf}: ${ariaDetail}`);
     polyNode.style.fillOpacity = '';
 
     if (animate) {
       tl.to(polyNode, {
         attr: { fill: targetFill, 'fill-opacity': targetOpacity, stroke: targetStroke, 'stroke-width': targetStrokeW },
-        duration: 0.38,
+        duration: 0.36,
         ease: 'power2.inOut',
       }, 0);
     } else {
@@ -847,231 +629,153 @@ export function renderAto5MapStage(
       polyNode.setAttribute('stroke-width', String(targetStrokeW));
     }
 
-    if (ringNode) {
-      const ringOp = isTop3 ? (isDimmed ? 0.42 : 0.9) : 0;
-      ringNode.style.strokeOpacity = '';
-      if (animate) {
-        tl.to(ringNode, { attr: { 'stroke-opacity': ringOp }, duration: 0.3, ease: 'power1.out' }, 0);
-      } else {
-        ringNode.setAttribute('stroke-opacity', String(ringOp));
-      }
-    }
-
     const lbl = st.labelEls.get(uf);
     if (lbl) {
-      if (isCriticalView) {
-        lbl.uf.setAttribute('dy', '3');
-        lbl.uf.setAttribute('fill', lbl.isCallout ? SEMANTIC_PALETTE.ink : critSt.textColor);
-        lbl.uf.setAttribute('stroke', lbl.isCallout ? 'rgba(255,255,255,0.92)' : critSt.stroke);
-        lbl.sub.textContent = '';
-      } else {
-        const subText = isTop3 ? `#${stepRank || d.top3Rank}` : '';
-        lbl.uf.setAttribute('dy', subText ? '-2.5' : '3');
-        lbl.uf.setAttribute('fill', lbl.isCallout ? SEMANTIC_PALETTE.ink : (isTop3 ? '#FFFFFF' : SEMANTIC_PALETTE.ink));
-        lbl.uf.setAttribute('stroke', lbl.isCallout ? 'rgba(255,255,255,0.92)' : (isTop3 ? 'rgba(162, 28, 175, 0.5)' : 'rgba(255,255,255,0.75)'));
-        lbl.sub.textContent = subText;
-        lbl.sub.setAttribute('fill', lbl.isCallout ? SEMANTIC_PALETTE.femaleText : '#F8DF4F');
-      }
-      lbl.g.style.opacity = isDimmed ? '0.4' : '1';
+      lbl.uf.setAttribute('dy', '3');
+      lbl.uf.setAttribute('fill', lbl.isCallout ? SEMANTIC_PALETTE.ink : textColor);
+      lbl.uf.setAttribute('stroke', lbl.isCallout ? 'rgba(255,255,255,0.92)' : textStroke);
+      lbl.g.style.opacity = isDimmed ? '0.38' : '1';
     }
   });
 
   if (calloutsContainer) {
     const rankHead = document.getElementById('ato5-ranking-head');
     const toggleBtn = document.getElementById('ato5-ranking-toggle');
+    const orderedRows = sortedForStep(rows, stepMeta);
+    const showAll = Boolean(rankingExpanded);
+    const visibleRows = showAll ? orderedRows : orderedRows.slice(0, 10);
 
-    if (isCriticalView) {
-      const isPartyPanel = critPanel === 'party';
-      const sourceRows = isPartyPanel
-        ? [...(critData.partyRows || [])].sort((a, b) => (b.nApto || 0) - (a.nApto || 0))
-        : [...(critData.ufRows || [])].sort((a, b) => {
-            if (a.inconclusive !== b.inconclusive) return a.inconclusive ? 1 : -1;
-            const dA = byUf.get(a.key);
-            const dB = byUf.get(b.key);
-            return ((dA?.eleitasRank || 99) - (dB?.eleitasRank || 99)) || a.key.localeCompare(b.key);
-          });
-
-      const showAll = isPartyPanel || Boolean(rankingExpanded);
-      const visibleCritRows = showAll ? sourceRows : sourceRows.slice(0, 10);
-
-      if (rankHead) {
-        rankHead.textContent = isPartyPanel
-          ? `Etapa Crítica · Top ${sourceRows.length} Partidos`
-          : (showAll || sourceRows.length <= 10
-              ? `Etapa Crítica · ${sourceRows.length} UFs`
-              : `Etapa Crítica · Top 10 de ${sourceRows.length} UFs`);
-      }
-
-      calloutsContainer.classList.toggle('is-expanded', showAll);
-
-      if (visibleCritRows.length === 0) {
-        calloutsContainer.innerHTML = '<p class="chart-empty">Sem unidades com amostra suficiente neste recorte.</p>';
+    if (rankHead) {
+      if (stepMeta.isLeakSummary) {
+        rankHead.textContent = showAll || orderedRows.length <= 10
+          ? `Vazamentos por Estado (${orderedRows.length} UFs)`
+          : `Vazamentos · Top 10 de ${orderedRows.length} UFs`;
       } else {
-        calloutsContainer.innerHTML = visibleCritRows.map((row) => {
-          const stInfo = STAGE_STYLE[row.bottleneck] || STAGE_STYLE.Inconclusivo;
-          const isFocused = isPartyPanel ? (selectedParty === row.key) : (focusUF === row.key);
-          const isSelected = isPartyPanel ? (selectedParty === row.key) : (selectedUF === row.key);
-          const cls = ['ato5-callout-pill', isFocused ? 'is-focused' : ''].filter(Boolean).join(' ');
-          const critCountLabel = Number.isFinite(row.criticalCount)
-            ? `<span class="ato5-crit-count" title="${row.criticalCount} etapa(s) crítica(s) (&lt; 0,95) de ${row.evaluatedCount} avaliadas">${row.criticalCount}/${row.evaluatedCount}</span>`
-            : '';
-          return `
-            <button
-              type="button"
-              class="${cls}"
-              ${isPartyPanel ? `data-crit-party="${row.key}"` : `data-uf="${row.key}"`}
-              data-crit-key="${row.key}"
-              aria-pressed="${isSelected ? 'true' : 'false'}"
-              aria-label="${isPartyPanel ? `Partido ${row.key}` : (UF_NAMES[row.key] || row.key)}: etapa crítica ${row.bottleneck}${Number.isFinite(row.criticalCount) ? `, ${row.criticalCount} de ${row.evaluatedCount} etapas críticas` : ''}"
-            >
-              <span class="ato5-callout-left">
-                <strong>${row.key}</strong>
-                ${isPartyPanel ? `<span class="ato5-callout-rank">n=${row.nApto}</span>` : ''}
-              </span>
-              <span class="ato5-callout-right">
-                ${critCountLabel}
-                <span class="ato5-stage-badge ${stInfo.cls}">${stInfo.short}</span>
-              </span>
-            </button>
-          `;
-        }).join('');
+        rankHead.textContent = showAll || orderedRows.length <= 10
+          ? `Ranking · ${stepMeta.badge} (${orderedRows.length})`
+          : `Ranking · Top 10 de ${orderedRows.length}`;
       }
-
-      if (toggleBtn) {
-        const canExpand = !isPartyPanel && sourceRows.length > 10;
-        toggleBtn.hidden = !canExpand;
-        toggleBtn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
-        toggleBtn.textContent = showAll
-          ? 'Recolher para Top 10 ↑'
-          : `Ver todos (${sourceRows.length}) ↓`;
-        toggleBtn.onclick = () => {
-          if (onToggleRanking) onToggleRanking();
-        };
-      }
-
-      const critByKey = new Map(sourceRows.map((r) => [r.key, r]));
-      calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((btn) => {
-        const key = btn.dataset.critKey;
-        const row = critByKey.get(key);
-        if (!row) return;
-        bindTooltipEvents(btn, st.tipCtrl, () => buildCriticalTooltipCard(row, isPartyPanel ? 'party' : 'uf', st.currentData?.year), {
-          focusable: true,
-          onEnter: () => { if (!isPartyPanel && st.onHoverUF) st.onHoverUF(key); },
-          onLeave: () => { if (!isPartyPanel && st.onHoverUF) st.onHoverUF(null); },
-        });
-        btn.addEventListener('click', (evt) => {
-          evt.stopPropagation();
-          if (isPartyPanel) {
-            if (st.onSelectParty) st.onSelectParty(key);
-          } else if (st.onSelectUF) {
-            st.onSelectUF(key);
-          }
-        });
-      });
-    } else {
-      const rankedRows = sortedByMetric(rows, stepMeta);
-      const showAll = Boolean(rankingExpanded);
-      const visibleRows = showAll ? rankedRows : rankedRows.slice(0, 10);
-      if (rankHead) {
-        rankHead.textContent = showAll || rankedRows.length <= 10
-          ? `Ranking · ${stepMeta.badge} (${rankedRows.length})`
-          : `Ranking · Top 10 de ${rankedRows.length}`;
-      }
-
-      calloutsContainer.classList.toggle('is-expanded', showAll);
-
-      if (visibleRows.length === 0) {
-        calloutsContainer.innerHTML = '<p class="chart-empty">Sem estados com amostra válida neste recorte.</p>';
-      } else {
-        calloutsContainer.innerHTML = visibleRows.map((d, idx) => {
-          const uf = d.uf;
-          const isTop3 = d.isTop3Eleitas;
-          const stepRank = d[stepMeta.rankKey] || (idx + 1);
-          const isFocused = focusUF === uf;
-
-          const cls = [
-            'ato5-callout-pill',
-            isTop3 ? 'is-top5' : '',
-            isFocused ? 'is-focused' : '',
-          ].filter(Boolean).join(' ');
-
-          const top3Tag = isTop3 && stepMeta.index > 0
-            ? `<span class="ato5-callout-rank">★#${d.top3Rank}</span>`
-            : '';
-
-          return `
-            <button
-              type="button"
-              class="${cls}"
-              data-uf="${uf}"
-              aria-pressed="${selectedUF === uf ? 'true' : 'false'}"
-              aria-label="#${stepRank} ${UF_NAMES[uf] || uf} (${uf}): ${stepMeta.formatVal(d[stepMeta.metricKey])}"
-            >
-              <span class="ato5-callout-left">
-                <span class="ato5-callout-pos">#${stepRank}</span>
-                <strong>${uf}</strong>
-                ${top3Tag}
-              </span>
-              <span class="ato5-callout-val tabular">${stepMeta.shortVal(d[stepMeta.metricKey])}</span>
-            </button>
-          `;
-        }).join('');
-      }
-
-      if (toggleBtn) {
-        const canExpand = rankedRows.length > 10;
-        toggleBtn.hidden = !canExpand;
-        toggleBtn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
-        toggleBtn.textContent = showAll
-          ? 'Recolher para Top 10 ↑'
-          : `Ver todos (${rankedRows.length}) ↓`;
-        toggleBtn.onclick = () => {
-          if (onToggleRanking) onToggleRanking();
-        };
-      }
-
-      calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((btn) => {
-        const uf = btn.dataset.uf;
-        const d = byUf.get(uf);
-        if (!d) return;
-        bindTooltipEvents(btn, st.tipCtrl, () => buildStateTooltipCard(d, st.currentStep, st.currentData?.eligibleCount), {
-          focusable: true,
-          onEnter: () => { if (st.onHoverUF) st.onHoverUF(uf); },
-          onLeave: () => { if (st.onHoverUF) st.onHoverUF(null); },
-        });
-        btn.addEventListener('click', (evt) => {
-          evt.stopPropagation();
-          if (st.onSelectUF) st.onSelectUF(uf);
-        });
-      });
     }
+
+    calloutsContainer.classList.toggle('is-expanded', showAll);
+
+    if (visibleRows.length === 0) {
+      calloutsContainer.innerHTML = '<p class="chart-empty">Sem estados com amostra válida neste recorte.</p>';
+    } else if (stepMeta.isLeakSummary) {
+      calloutsContainer.innerHTML = visibleRows.map((d) => {
+        const uf = d.uf;
+        const isFocused = focusUF === uf;
+        const isLeak = (d.leakCount || 0) > 0;
+        const cls = [
+          'ato5-callout-pill',
+          isLeak ? 'is-leak' : 'is-clean',
+          isFocused ? 'is-focused' : '',
+        ].filter(Boolean).join(' ');
+
+        const stageChips = d.leakStages.length > 0
+          ? d.leakStages.map((s) => `<span class="ato5-leak-chip">${STAGE_SHORT[s] || s}</span>`).join('')
+          : '<span class="ato5-stage-badge is-ok">Sem vazam.</span>';
+
+        return `
+          <button
+            type="button"
+            class="${cls}"
+            data-uf="${uf}"
+            data-leak-count="${d.leakCount}"
+            aria-pressed="${selectedUF === uf ? 'true' : 'false'}"
+            aria-label="${UF_NAMES[uf] || uf} (${uf}): ${d.leakCount} de 4 etapas com vazamento${d.leakStages.length ? ` (${d.leakStages.join(', ')})` : ''}"
+          >
+            <span class="ato5-callout-left">
+              <strong>${uf}</strong>
+              <span class="ato5-leak-chips">${stageChips}</span>
+            </span>
+            <span class="ato5-crit-count${isLeak ? ' is-leak' : ' is-clean'}">${d.leakCount}/4</span>
+          </button>
+        `;
+      }).join('');
+    } else {
+      calloutsContainer.innerHTML = visibleRows.map((d, idx) => {
+        const uf = d.uf;
+        const stepRank = d[stepMeta.rankKey] || (idx + 1);
+        const isLeak = Boolean(stepMeta.leakKey && d[stepMeta.leakKey]);
+        const isFocused = focusUF === uf;
+
+        const cls = [
+          'ato5-callout-pill',
+          isLeak ? 'is-leak' : '',
+          isFocused ? 'is-focused' : '',
+        ].filter(Boolean).join(' ');
+
+        return `
+          <button
+            type="button"
+            class="${cls}"
+            data-uf="${uf}"
+            data-is-leak="${isLeak ? '1' : '0'}"
+            aria-pressed="${selectedUF === uf ? 'true' : 'false'}"
+            aria-label="#${stepRank} ${UF_NAMES[uf] || uf} (${uf}): ${stepMeta.formatVal(d[stepMeta.metricKey])}${isLeak ? ' (vazou)' : ''}"
+          >
+            <span class="ato5-callout-left">
+              <span class="ato5-callout-pos">#${stepRank}</span>
+              <strong>${uf}</strong>
+              ${isLeak ? '<span class="ato5-leak-tag">vazou</span>' : ''}
+            </span>
+            <span class="ato5-callout-val tabular">${stepMeta.shortVal(d[stepMeta.metricKey])}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    if (toggleBtn) {
+      const canExpand = orderedRows.length > 10;
+      toggleBtn.hidden = !canExpand;
+      toggleBtn.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+      toggleBtn.textContent = showAll
+        ? 'Recolher para Top 10 ↑'
+        : `Ver todos (${orderedRows.length}) ↓`;
+      toggleBtn.onclick = () => {
+        if (onToggleRanking) onToggleRanking();
+      };
+    }
+
+    calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((btn) => {
+      const uf = btn.dataset.uf;
+      const d = byUf.get(uf);
+      if (!d) return;
+      bindTooltipEvents(btn, st.tipCtrl, () => buildStateTooltipCard(d, st.currentStep, st.currentData), {
+        focusable: true,
+        onEnter: () => { if (st.onHoverUF) st.onHoverUF(uf); },
+        onLeave: () => { if (st.onHoverUF) st.onHoverUF(null); },
+      });
+      btn.addEventListener('click', (evt) => {
+        evt.stopPropagation();
+        if (st.onSelectUF) st.onSelectUF(uf);
+      });
+    });
   }
 }
 
-export function highlightAto5UF(mapContainer, calloutsContainer, stepsContainer, targetUF) {
+export function highlightAto5UF(mapContainer, calloutsContainer, _stepsContainer, targetUF) {
   const st = mapContainer?.__ato5State;
-  const isCrit = Boolean(st?.isCriticalView);
+  const stepMeta = ATO5_STEPS[st?.currentStep ?? 0];
   if (mapContainer) {
     let focusedPoly = null;
     mapContainer.querySelectorAll('.ato5-state-path').forEach((el) => {
       const uf = el.dataset.uf;
-      const isTop3 = !isCrit && (st?.top3Set?.has(uf) || false);
+      const d = st?.byUf?.get(uf);
+      const isLeak = stepMeta?.isLeakSummary
+        ? Boolean(d && (d.leakCount || 0) > 0)
+        : Boolean(d && stepMeta?.leakKey && d[stepMeta.leakKey]);
       const isTarget = Boolean(targetUF && uf === targetUF);
       el.style.fillOpacity = '';
       el.setAttribute('fill-opacity', !targetUF || isTarget ? '1' : '0.32');
-      el.setAttribute('stroke', isTarget ? SEMANTIC_PALETTE.ink : (isTop3 ? '#FFFFFF' : '#B9CAC2'));
-      el.setAttribute('stroke-width', isTarget ? '2.5' : (isTop3 ? '1.6' : '0.9'));
+      el.setAttribute('stroke', isTarget ? SEMANTIC_PALETTE.ink : (isLeak ? '#FFFFFF' : '#B9CAC2'));
+      el.setAttribute('stroke-width', isTarget ? '2.5' : '0.95');
       if (isTarget) focusedPoly = el;
     });
     if (focusedPoly?.parentNode) {
       focusedPoly.parentNode.appendChild(focusedPoly);
     }
-    mapContainer.querySelectorAll('.ato5-ring-layer path').forEach((el) => {
-      const uf = el.dataset.ufRing;
-      el.style.strokeOpacity = '';
-      const isTop3 = !isCrit && (st?.top3Set?.has(uf) || false);
-      el.setAttribute('stroke-opacity', isTop3 ? (!targetUF || uf === targetUF ? '0.9' : '0.3') : '0');
-    });
     if (st?.labelEls) {
       st.labelEls.forEach((lbl, uf) => {
         lbl.g.style.opacity = targetUF && uf !== targetUF ? '0.32' : '1';
@@ -1080,16 +784,9 @@ export function highlightAto5UF(mapContainer, calloutsContainer, stepsContainer,
   }
   if (calloutsContainer) {
     calloutsContainer.querySelectorAll('.ato5-callout-pill').forEach((el) => {
-      const key = el.dataset.uf || el.dataset.critKey;
-      if (!el.dataset.critParty) {
-        el.classList.toggle('is-focused', targetUF === key);
-        el.style.opacity = targetUF && targetUF !== key ? '0.55' : '1';
-      }
-    });
-  }
-  if (stepsContainer) {
-    stepsContainer.querySelectorAll('.ato5-podium-card').forEach((el) => {
-      el.classList.toggle('is-focused', targetUF === el.dataset.podiumUf);
+      const key = el.dataset.uf;
+      el.classList.toggle('is-focused', targetUF === key);
+      el.style.opacity = targetUF && targetUF !== key ? '0.55' : '1';
     });
   }
 }

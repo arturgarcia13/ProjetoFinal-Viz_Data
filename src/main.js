@@ -11,7 +11,6 @@ import {
   computeH4Sankey1000,
   computeH5,
   computeH6Series,
-  computeH9AndParallel,
   computeThresholdBandComparison,
   countSignals,
 } from './indicators.js';
@@ -59,9 +58,6 @@ const state = {
   ato5CompareA: '',
   ato5CompareB: '',
   ato5RankingExpanded: false,
-  ato5View: 'rankings',
-  ato5ViewLocked: false,
-  ato5CritPanel: 'uf',
 };
 
 let h1AutoTimer = null;
@@ -837,7 +833,7 @@ function update() {
   };
   R.limiar();
 
-  // Ato 5 — Onde a Cota Vira Voto (Top 3 Eleitas fixo + Rankings + Comparador + Etapa Crítica)
+  // Ato 5 — Onde a Cota Vira Voto (4 etapas binárias de vazamento + lista 0–4 e Comparador)
   const ato5Data = computeAto5Geography(APP_DATA.candidates, {
     year: state.ato5Year,
     cargo: state.ato5Cargo,
@@ -845,23 +841,14 @@ function update() {
     slateKeys: binSlates,
     ufList: Object.keys(UF_NAMES).sort(),
   });
-  const ato5CritData = computeH9AndParallel(getScopedRows({
-    year: state.ato5Year,
-    cargo: state.ato5Cargo,
-    ignoreUF: true,
-    ignoreParty: true,
-  }));
-  renderVerdictPill('verdict-h9', ato5CritData.verdict);
+  renderVerdictPill('verdict-h9', ato5Data.verdict);
 
   const cargoTagAto5 = state.ato5Cargo === 'all' ? 'Todos os cargos' : CARGO_LABEL[state.ato5Cargo];
   const partyTagAto5 = state.party ? ` · ${state.party}` : '';
   setText('ato5-context-tag', `${state.ato5Year} · ${cargoTagAto5}${partyTagAto5} · Dados reais TSE`);
   setText('ato5-eligible-note', `${ato5Data.eligibleCount} de 27 UFs com amostra válida · contorno geográfico real (IBGE)`);
 
-  const eligibleAto5 = ato5Data.rows.filter((r) => r.validSample);
-  const topLeaderAto5 = (key) => [...eligibleAto5].sort((a, b) => (b[key] - a[key]) || a.uf.localeCompare(b.uf))[0];
-  const top3Text = ato5Data.top3Eleitas.map((d) => `#${d.top3Rank} ${d.uf} (${fmtPctDirect(d.eleitasPct, 1)})`).join(', ') || 'sem amostra';
-  const medRatioTop = topLeaderAto5('medRatio');
+  const lsAto5 = ato5Data.leakSummary || { med: 0, fefc: 0, votes: 0, eleicao: 0, anyLeak: 0 };
 
   // Síntese (#recap-1..5) totalmente sincronizada com os filtros ativos
   const r6Yr = h6Series.byYear[state.year] || h6Series.byYear[2022];
@@ -880,7 +867,7 @@ function update() {
     : `Sem partidos com amostra mínima em 2022–2026 para o dumbbell; o Fundo Público soma ${fmtPct(h2b22.pubShareF)} (2022) e ${fmtPct(h2b26.pubShareF)} (2026) entre mulheres.${privContrastText}`);
   setText('recap-3', `Em ${state.year}, mulheres são ${fmtPct(statsH5.pctCandF)} das candidatas, ${fmtPct(statsH5.pctVotosF)} dos votos e ${fmtPct(statsH5.pctEleitasF)} das eleitas; no recorte ${state.limiarYear}, >33% atinge ${fmtPctDirect(limiarData.above.pctEleitasF, 1)} vs. ${fmtPctDirect(limiarData.floor.pctEleitasF, 1)} em 30%–33%.`);
   setText('recap-4', `Em ${state.year} (≤${state.threshold} votos): votação residual ${fmtPct(r6F.sigA / (r6F.n || 1))} F vs. ${fmtPct(r6M.sigA / (r6M.n || 1))} M; conta zerada ${fmtPct(r6F.sigB / (r6F.n || 1))} vs. ${fmtPct(r6M.sigB / (r6M.n || 1))}; lote padronizado ${fmtPct(r6F.sigC / (r6F.n || 1))} vs. ${fmtPct(r6M.sigC / (r6M.n || 1))}.`);
-  setText('recap-5', `Em ${state.ato5Year} (${cargoTagAto5}), lideram em eleitas ${top3Text}; na razão da mediana lidera ${medRatioTop ? `${medRatioTop.uf} (${medRatioTop.medRatio.toFixed(2).replace('.', ',')}×)` : '—'}.`);
+  setText('recap-5', `Em ${state.ato5Year} (${cargoTagAto5}), ${lsAto5.anyLeak} de ${ato5Data.eligibleCount} UFs vazam em ao menos 1 das 4 etapas (receita: ${lsAto5.med}, FEFC: ${lsAto5.fefc}, votos: ${lsAto5.votes}, taxa de eleição: ${lsAto5.eleicao}).`);
 
   const mapResetBtn = document.getElementById('btn-map-reset-uf');
   if (mapResetBtn) {
@@ -894,28 +881,19 @@ function update() {
 
   const syncAto5StepUI = (stepIdx) => {
     const stepMeta = ATO5_STEPS[Math.max(0, Math.min(ATO5_STEPS.length - 1, stepIdx))];
-    const isCritView = state.ato5View === 'critica';
-    setText('title-h9', `${(isCritView ? ATO5_STEPS[5] : stepMeta).title} (${state.ato5Year} · ${cargoTagAto5})`);
-
-    document.querySelectorAll('[data-ato5-view]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.ato5View === state.ato5View);
-    });
-    const critPanelGrp = document.getElementById('ato5-crit-panel-group');
-    if (critPanelGrp) critPanelGrp.classList.toggle('is-hidden', !isCritView);
-    document.querySelectorAll('[data-ato5-crit-panel]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.ato5CritPanel === state.ato5CritPanel);
-    });
+    const isSummaryStep = Boolean(stepMeta.isLeakSummary);
+    setText('title-h9', `${stepMeta.title} (${state.ato5Year} · ${cargoTagAto5})`);
 
     const legWrap = document.getElementById('ato5-legend-wrap');
     if (legWrap) {
-      legWrap.hidden = isCritView;
-      if (!isCritView) {
-        legWrap.innerHTML = `<span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> <span id="ato5-legend-top3">Top 3 Mulheres Eleitas (fixo)</span></span>
-           <span class="legend-item"><i class="legend-swatch" style="background:#B8D8C9;border:1px solid #86B39F"></i> Ranking (27 UFs)</span>`;
+      legWrap.hidden = isSummaryStep;
+      if (!isSummaryStep) {
+        legWrap.innerHTML = `<span class="legend-item"><i class="legend-swatch" style="background:#DC2626"></i> ${stepMeta.legendLeak(ato5Data.national)}</span>
+           <span class="legend-item"><i class="legend-swatch" style="background:#E6EEEA;border:1px solid #B9CAC2"></i> ${stepMeta.legendOk(ato5Data.national)}</span>`;
       }
     }
     const critLegend = document.getElementById('ato5-crit-legend');
-    if (critLegend) critLegend.hidden = !isCritView;
+    if (critLegend) critLegend.hidden = !isSummaryStep;
   };
 
   const handleHoverAto5 = (uf) => {
@@ -938,9 +916,6 @@ function update() {
       selectedUF: state.ato5SelectedUf,
       compareUfA: state.ato5CompareA,
       compareUfB: state.ato5CompareB,
-      critData: ato5CritData,
-      onHoverUF: handleHoverAto5,
-      onSelectUF: handleSelectAto5,
       onChangeCompare: (a, b) => {
         state.ato5CompareA = a;
         state.ato5CompareB = b;
@@ -954,10 +929,6 @@ function update() {
       hoveredUF: state.ato5HoveredUf,
       selectedUF: state.ato5SelectedUf,
       rankingExpanded: state.ato5RankingExpanded,
-      viewMode: state.ato5View,
-      critPanel: state.ato5CritPanel,
-      critData: ato5CritData,
-      selectedParty: state.party,
       onHoverUF: handleHoverAto5,
       onSelectUF: handleSelectAto5,
       onClearUF: () => {
@@ -969,7 +940,6 @@ function update() {
         const curStep = cAto5Map?.__ato5State?.currentStep ?? stepOf('h9');
         if (R.h9) R.h9(curStep, curStep);
       },
-      onSelectParty: toggleParty,
     });
   };
   R.h9();
@@ -1052,25 +1022,6 @@ function bindEvents() {
       document.querySelectorAll('[data-limiar-year]').forEach((b) => b.classList.toggle('active', b === btn));
       update();
       if (R.limiar) R.limiar(stepOf('limiar'), -1);
-    });
-  });
-
-  document.querySelectorAll('[data-ato5-view]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.ato5View = btn.dataset.ato5View;
-      state.ato5ViewLocked = true;
-      const cur = stepOf('h9');
-      if (R.h9) R.h9(cur, cur);
-    });
-  });
-
-  document.querySelectorAll('[data-ato5-crit-panel]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.ato5CritPanel = btn.dataset.ato5CritPanel;
-      state.ato5View = 'critica';
-      state.ato5ViewLocked = true;
-      const cur = stepOf('h9');
-      if (R.h9) R.h9(cur, cur);
     });
   });
 
@@ -1168,9 +1119,6 @@ function bindEvents() {
     state.ato5CompareA = '';
     state.ato5CompareB = '';
     state.ato5RankingExpanded = false;
-    state.ato5View = 'rankings';
-    state.ato5ViewLocked = false;
-    state.ato5CritPanel = 'uf';
     document.getElementById('filter-year').value = '2022';
     document.getElementById('filter-cargo').value = 'all';
     document.getElementById('filter-uf').value = '';
@@ -1295,7 +1243,6 @@ async function init() {
       if (key === 'h1') state.h1UserLocked = false;
       if (key === 'h3') state.h3CargoLocked = false;
       if (key === 'h6') state.h6UserLocked = false;
-      if (key === 'h9') state.ato5ViewLocked = false;
     }
 
     syncStepControlsVisibility(key, idx);
@@ -1323,10 +1270,6 @@ async function init() {
       update();
       return;
     }
-    if (key === 'h9' && !state.ato5ViewLocked) {
-      state.ato5View = idx === 5 ? 'critica' : 'rankings';
-    }
-
     if (R[key]) R[key](idx, prevIdx);
   }, {
     onEnterBlock: (key) => {

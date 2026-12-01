@@ -2151,9 +2151,9 @@ dialog.methodology-dialog::backdrop {
 
 .ato5-crit-bar {
   width: 10px;
-  height: 96px;
+  height: 104px;
   border-radius: 5px;
-  background: linear-gradient(180deg, #B91C1C 0%, #EA580C 50%, #FDBA74 100%);
+  background: linear-gradient(180deg, #991B1B 0%, #DC2626 34%, #EA580C 68%, #FDBA74 100%);
   border: 1px solid rgba(153, 27, 27, 0.25);
   flex-shrink: 0;
 }
@@ -2300,6 +2300,74 @@ dialog.methodology-dialog::backdrop {
   background: var(--color-female);
   border-color: var(--color-female-text);
   color: #FFFFFF;
+}
+
+.ato5-callout-pill.is-leak {
+  background: rgba(220, 38, 38, 0.07);
+  border-color: rgba(220, 38, 38, 0.42);
+}
+
+.ato5-callout-pill.is-leak .ato5-callout-val {
+  color: #B91C1C;
+  font-weight: 700;
+}
+
+.ato5-callout-pill.is-clean {
+  background: rgba(0, 125, 91, 0.06);
+  border-color: rgba(0, 125, 91, 0.32);
+}
+
+.ato5-leak-tag {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 0.06rem 0.28rem;
+  border-radius: 4px;
+  background: rgba(220, 38, 38, 0.14);
+  color: #B91C1C;
+}
+
+.ato5-leak-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  align-items: center;
+}
+
+.ato5-leak-chip {
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 0.05rem 0.26rem;
+  border-radius: 4px;
+  background: rgba(220, 38, 38, 0.13);
+  color: #991B1B;
+  line-height: 1.25;
+}
+
+.ato5-crit-count.is-leak {
+  color: #B91C1C;
+  font-weight: 800;
+}
+
+.ato5-crit-count.is-clean {
+  color: #007D5B;
+  font-weight: 800;
+}
+
+.ato5-step-stat {
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.ato5-comp-table strong.is-leak-val {
+  color: #B91C1C;
 }
 
 .ato5-callout-pill.is-top5.has-stars {

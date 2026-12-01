@@ -1891,6 +1891,16 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
   const byUf = groupBy(subset, (c) => c.uf);
   const allUfs = ufList.length > 0 ? ufList : [...byUf.keys()].sort();
 
+  const natApto = subset.filter((c) => c.apto && (c.g === 'F' || c.g === 'M'));
+  const natF = natApto.filter((c) => c.g === 'F');
+  const natM = natApto.filter((c) => c.g === 'M');
+  const natMedVotosF = median(natF.map((c) => c.v));
+  const natMedVotosM = median(natM.map((c) => c.v));
+  const natVotesRatio = natMedVotosM > 0 ? Number((natMedVotosF / natMedVotosM).toFixed(3)) : 0;
+  const natElRateFRaw = safeDiv(natF.filter((c) => c.el).length, natF.length);
+  const natElRateMRaw = safeDiv(natM.filter((c) => c.el).length, natM.length);
+  const natElRateRatio = natElRateMRaw > 0 ? Number((natElRateFRaw / natElRateMRaw).toFixed(3)) : 0;
+
   const rows = allUfs.map((uf) => {
     const urows = byUf.get(uf) || [];
     const validG = urows.filter((c) => c.g === 'F' || c.g === 'M');
@@ -1911,7 +1921,8 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
     const fefcTot = apto.reduce((s, c) => s + c.fefc, 0);
     const pubF = fefcTot > 0 ? fefcF : f.reduce((s, c) => s + c.fefc + c.fp, 0);
     const pubTot = fefcTot > 0 ? fefcTot : apto.reduce((s, c) => s + c.fefc + c.fp, 0);
-    const fefcSaldo = pubTot > 0 ? (safeDiv(pubF, pubTot) * 100) - pctCandF : 0;
+    const fefcSaldoRaw = pubTot > 0 ? (safeDiv(pubF, pubTot) * 100) - pctCandF : 0;
+    const fefcSaldo = Number(fefcSaldoRaw.toFixed(1));
 
     const sortedF = [...f].sort((a, b) => (fefcTot > 0 ? b.fefc - a.fefc : (b.fefc + b.fp) - (a.fefc + a.fp)));
     const top10N = f.length > 0 ? Math.max(1, Math.round(f.length * 0.1)) : 0;
@@ -1935,32 +1946,70 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
     const pctGt33 = validSlates.length > 0 ? safeDiv(gt33Slates, validSlates.length) * 100 : 0;
 
     const elF = f.filter((c) => c.el).length;
+    const elM = m.filter((c) => c.el).length;
     const elTot = apto.filter((c) => c.el).length;
     const eleitasPct = elTot > 0 ? safeDiv(elF, elTot) * 100 : 0;
+
+    const medVotosF = median(f.map((c) => c.v));
+    const medVotosM = median(m.map((c) => c.v));
+    const votesRatio = medVotosM > 0 ? Number((medVotosF / medVotosM).toFixed(3)) : 0;
+
+    const elRateFRaw = safeDiv(elF, f.length);
+    const elRateMRaw = safeDiv(elM, m.length);
+    const elRateF = Number((elRateFRaw * 100).toFixed(2));
+    const elRateM = Number((elRateMRaw * 100).toFixed(2));
+    const elRateRatio = elRateMRaw > 0 ? Number((elRateFRaw / elRateMRaw).toFixed(3)) : 0;
+
+    const leakMed = validSample && medRatio < 1;
+    const leakFefc = validSample && fefcSaldo < 0;
+    const leakVotes = validSample && natVotesRatio > 0 && votesRatio < natVotesRatio;
+    const leakEleicao = validSample && natElRateRatio > 0 && elRateRatio < natElRateRatio;
+    const leakStages = [];
+    if (leakMed) leakStages.push('Receita');
+    if (leakFefc) leakStages.push('FEFC');
+    if (leakVotes) leakStages.push('Votos');
+    if (leakEleicao) leakStages.push('Eleição');
+    const leakCount = validSample ? leakStages.length : null;
 
     return {
       uf,
       validSample,
       nApto: apto.length,
       nF: f.length,
+      nM: m.length,
       slatesCount: validSlates.length,
       elF,
+      elM,
       elTot,
       medF,
       medM,
       medRatio,
       medDiffK: Number(medDiffK.toFixed(1)),
-      fefcSaldo: Number(fefcSaldo.toFixed(1)),
+      fefcSaldo,
       concTop10: Number(concTop10.toFixed(1)),
       tetoTrapped: Number(tetoTrapped.toFixed(1)),
       pctGt33: Number(pctGt33.toFixed(1)),
       eleitasPct: Number(eleitasPct.toFixed(1)),
+      medVotosF,
+      medVotosM,
+      votesRatio,
+      elRateF,
+      elRateM,
+      elRateRatio,
+      leakMed,
+      leakFefc,
+      leakVotes,
+      leakEleicao,
+      leakStages,
+      leakCount,
       pillars: [false, false, false, false],
       pillarRanks: [null, null, null, null],
       eleitasRank: null,
       medRank: null,
       fefcRank: null,
       gt33Rank: null,
+      votesRank: null,
+      elRateRank: null,
       isTop3Eleitas: false,
       top3Rank: null,
     };
@@ -1982,6 +2031,8 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
   assignFullRanks(eligible, 'medRatio', 'medRank');
   assignFullRanks(eligible, 'fefcSaldo', 'fefcRank');
   assignFullRanks(eligible.filter((r) => r.slatesCount >= 2), 'pctGt33', 'gt33Rank');
+  assignFullRanks(eligible, 'votesRatio', 'votesRank');
+  assignFullRanks(eligible, 'elRateRatio', 'elRateRank');
 
   const pillarSpecs = [
     { idx: 0, key: 'medRatio', higherIsBetter: true },
@@ -2012,12 +2063,36 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
   const twoPlusCount = top5Eleitas.filter((d) => d.pillars.filter(Boolean).length >= 2).length;
   const anyPillarCount = top5Eleitas.filter((d) => d.pillars.filter(Boolean).length >= 1).length;
 
+  const leakByCount = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
+  eligible.forEach((r) => {
+    const k = Math.max(0, Math.min(4, r.leakCount || 0));
+    leakByCount[k] += 1;
+  });
+  const leakSummary = {
+    med: eligible.filter((r) => r.leakMed).length,
+    fefc: eligible.filter((r) => r.leakFefc).length,
+    votes: eligible.filter((r) => r.leakVotes).length,
+    eleicao: eligible.filter((r) => r.leakEleicao).length,
+    byCount: leakByCount,
+    anyLeak: eligible.filter((r) => (r.leakCount || 0) > 0).length,
+    noLeak: eligible.filter((r) => r.leakCount === 0).length,
+  };
+
+  const national = {
+    medVotosF: natMedVotosF,
+    medVotosM: natMedVotosM,
+    votesRatio: natVotesRatio,
+    elRateF: Number((natElRateFRaw * 100).toFixed(2)),
+    elRateM: Number((natElRateMRaw * 100).toFixed(2)),
+    elRateRatio: natElRateRatio,
+  };
+
   const verdict = eligible.length < 5
     ? { status: 'inconclusivo', label: 'Inconclusivo', reason: `Poucas UFs com amostra suficiente neste recorte (${eligible.length}).` }
     : {
         status: 'vaza',
         label: 'Desigualdade Estrutural por UF',
-        reason: `Os 3 líderes em mulheres eleitas (${top3Eleitas.map((u) => `${u.uf} ${u.eleitasPct.toFixed(1)}%`).join(', ')}) mostram trajetórias distintas entre mediana, FEFC e chapas >33%.`,
+        reason: `${leakSummary.anyLeak} de ${eligible.length} UFs vazam em ao menos 1 das 4 etapas (receita, FEFC, votos ou taxa de eleição).`,
       };
 
   return {
@@ -2026,6 +2101,8 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
     party,
     rows,
     eligibleCount: eligible.length,
+    national,
+    leakSummary,
     top3Eleitas,
     top5Eleitas,
     twoPlusCount,

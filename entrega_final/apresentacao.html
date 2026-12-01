@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Cota de Gênero Leva Mulheres ao Poder ou Apenas ao Papel? — Apresentação Final</title>
+  <style>
+    :root {
+      --emerald: #006247;
+      --emerald-dark: #004733;
+      --emerald-accent: #007D5B;
+      --cream: #FBF8F1;
+      --surface: #FFFFFF;
+      --surface-warm: #F3EFE6;
+      --ink: #142620;
+      --slate: #4B636E;
+      --gold: #F8DF4F;
+      --gold-dark: #B47B00;
+      --pink: #D946BE;
+      --blue: #0284C7;
+      --orange: #FA532E;
+      --indigo: #6366F1;
+      --border: #E2DDD2;
+    }
+
+    @page {
+      size: 13.333in 7.5in;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #1a2420;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--ink);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .slide {
+      width: 13.333in;
+      height: 7.5in;
+      background: var(--cream);
+      position: relative;
+      overflow: hidden;
+      padding: 44px 56px 40px;
+      display: flex;
+      flex-direction: column;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    .slide--dark {
+      background: var(--emerald);
+      color: var(--cream);
+    }
+
+    .slide--dark::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--emerald-accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slide--dark .eyebrow {
+      color: var(--gold);
+    }
+
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    .slide-num {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slide--dark .slide-num {
+      color: rgba(251, 248, 241, 0.72);
+    }
+
+    h1 {
+      font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+      font-size: 46px;
+      line-height: 1.08;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+      font-size: 32px;
+      line-height: 1.15;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 16px;
+      letter-spacing: -0.015em;
+    }
+
+    .slide--dark h2 {
+      color: var(--cream);
+    }
+
+    h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    p, li {
+      font-size: 15px;
+      line-height: 1.48;
+      color: #243832;
+    }
+
+    .slide--dark p, .slide--dark li {
+      color: rgba(251, 248, 241, 0.9);
+    }
+
+    .accent-gold {
+      color: var(--gold);
+      text-decoration: underline;
+      text-decoration-color: var(--pink);
+      text-underline-offset: 6px;
+      text-decoration-thickness: 4px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .pill-vaza {
+      background: #FEE2E2;
+      color: #991B1B;
+    }
+
+    .pill-funciona {
+      background: #D1FAE5;
+      color: #065F46;
+    }
+
+    .pill-inconclusivo {
+      background: #FEF3C7;
+      color: #92400E;
+    }
+
+    .pill-dark {
+      background: rgba(255,255,255,0.12);
+      color: var(--cream);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-2-wide {
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 28px;
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card--warm {
+      background: var(--surface-warm);
+    }
+
+    .card--accent {
+      border-top: 4px solid var(--emerald);
+    }
+
+    .card--pink {
+      border-top: 4px solid var(--pink);
+    }
+
+    .card--gold {
+      border-top: 4px solid var(--gold-dark);
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .slide--dark .kpi {
+      background: rgba(0, 71, 51, 0.72);
+      border-color: rgba(255,255,255,0.16);
+    }
+
+    .kpi-val {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 30px;
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--emerald);
+    }
+
+    .slide--dark .kpi-val {
+      color: var(--gold);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--slate);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .slide--dark .kpi-label {
+      color: rgba(251, 248, 241, 0.8);
+    }
+
+    ul.clean {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    ul.clean li {
+      padding-left: 16px;
+      position: relative;
+    }
+
+    ul.clean li::before {
+      content: '▸';
+      position: absolute;
+      left: 0;
+      color: var(--emerald-accent);
+      font-weight: 700;
+    }
+
+    .slide--dark ul.clean li::before {
+      color: var(--gold);
+    }
+
+    table.data-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: var(--surface);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    table.data-tbl th {
+      background: var(--emerald);
+      color: var(--cream);
+      text-align: left;
+      padding: 9px 12px;
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+
+    table.data-tbl td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.data-tbl tr:last-child td {
+      border-bottom: none;
+    }
+
+    .shot-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    .shot-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 8px;
+      border: 1px solid #ece7dc;
+      min-height: 0;
+      flex: 1;
+    }
+
+    .shot-caption {
+      font-size: 11.5px;
+      color: var(--slate);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .footer-bar {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--slate);
+    }
+
+    .slide--dark .footer-bar {
+      border-top-color: rgba(255,255,255,0.16);
+      color: rgba(251, 248, 241, 0.72);
+    }
+
+    .stack-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .tag {
+      background: var(--surface-warm);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SLIDE 1: CAPA -->
+  <section class="slide slide--dark">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> UFC · Visualização de Dados 2026.2 · Projeto Final</span>
+      <span class="slide-num">01 / 11</span>
+    </div>
+
+    <div class="grid-2-wide" style="align-items:center; position:relative; z-index:1;">
+      <div class="stack-col" style="gap:18px;">
+        <span class="pill pill-dark" style="align-self:flex-start;">Eleições Proporcionais · Brasil 2018–2026</span>
+        <h1>A cota de <span class="accent-gold">30%</span> leva mulheres ao papel, mas não ao poder?</h1>
+        <p style="font-size:17px; max-width:520px;">
+          Investigação interativa em <em>scrollytelling</em> sobre a trajetória das candidaturas femininas, financiamento eleitoral, conversão nas urnas e integridade das chapas nos microdados oficiais do TSE.
+        </p>
+
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="kpi-val">34,2%</div>
+            <div class="kpi-label">Candidaturas aptas (2022)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val">34,4%</div>
+            <div class="kpi-label">Fundo Público (FEFC+FP)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val" style="color:#FC7CE5;">17,9%</div>
+            <div class="kpi-label">Cadeiras eleitas (−16,3 p.p.)</div>
+          </div>
+        </div>
+
+        <div style="margin-top:6px; font-size:14px; color:rgba(251,248,241,0.88);">
+          <strong>Equipe:</strong> Artur Garcia (554042) &amp; Letícia Frota (552539)<br />
+          <strong>Apresentação:</strong> 07/12/2026 · Grupo #8 · GitHub: <code>arturgarcia13/ProjetoFinal-Viz_Data</code>
+        </div>
+      </div>
+
+      <div class="shot-frame" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.2); height:520px;">
+        <img src="screenshots/00_hero_plenario.png" alt="Capa e Plenário Dinâmico de 100 Cadeiras" />
+        <div class="shot-caption" style="color:rgba(251,248,241,0.8);">Aplicação Web · Abertura com Plenário Dinâmico de 100 Cadeiras (D3.js)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: INTRODUÇÃO AO TEMA -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 1. Introdução ao Tema</span>
+      <span class="slide-num">02 / 11</span>
+    </div>
+    <h2>Onde a cota de gênero funciona — e onde ela vaza?</h2>
+
+    <div class="grid-2" style="margin-top:4px;">
+      <div class="stack-col">
+        <div class="card card--accent">
+          <h3>Problema &amp; Marco Legal</h3>
+          <ul class="clean">
+            <li><strong>Lei nº 9.504/1997 (art. 10, §3º):</strong> reserva mínima de <strong>30%</strong> das candidaturas de cada chapa para cada gênero nas eleições proporcionais.</li>
+            <li><strong>ADI 5617 (STF):</strong> determina repasse mínimo de 30% do FEFC e do Fundo Partidário, proporcional ao peso feminino na chapa.</li>
+            <li><strong>Súmula nº 73 (TSE, 2024):</strong> define critérios objetivos de fraude à cota (votação zerada/inexpressiva, prestação zerada/padronizada e ausência de atos de campanha).</li>
+          </ul>
+        </div>
+
+        <div class="card card--warm">
+          <h3>Objetivo e Público-Alvo</h3>
+          <p>
+            Oferecer a <strong>pesquisadores, jornalistas e à Justiça Eleitoral</strong> uma narrativa interativa que rastreia o funil eleitoral em 5 etapas, atribuindo diagnósticos explícitos:
+          </p>
+          <div class="badge-row">
+            <span class="pill pill-funciona">A Cota Funciona</span>
+            <span class="pill pill-vaza">Vaza nesta Etapa</span>
+            <span class="pill pill-inconclusivo">Inconclusivo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card--pink">
+        <h3>Arquitetura em 5 Atos (Martini Glass)</h3>
+        <ul class="clean" style="gap:13px; margin-top:4px;">
+          <li><strong>Ato 1 · No Papel (P1 / H1):</strong> O piso legal de 30% virou teto burocrático entre 30% e 33%?</li>
+          <li><strong>Ato 2 · No Dinheiro (P2 / H2–H4):</strong> O financiamento público compensa a seca de recursos privados? Para onde vai o gasto?</li>
+          <li><strong>Ato 3 · Na Urna (P3 / H5 e H7):</strong> A perda de representatividade ocorre no voto nominal ou nas sobras? O que muda ao romper os 33%?</li>
+          <li><strong>Ato 4 · Sinais de Alerta (P4 / H6 e H8):</strong> O que os dados contábeis mostram — e o que <em>não</em> conseguem provar — sobre candidaturas fictícias?</li>
+          <li><strong>Ato 5 · No Território (P5 / H9):</strong> Como o vazamento varia entre as 27 UFs e os 20 maiores partidos?</li>
+          <li><strong>Boca da Taça (Exploração Livre):</strong> Filtros globais de Ano, Cargo, UF e Partido recalculam toda a história ao vivo.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>UFC · Visualização de Dados 2026.2</span>
+      <span>Artur Garcia &amp; Letícia Frota</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: DESCRIÇÃO DOS DADOS -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 2. Descrição dos Dados e Pipeline ETL</span>
+      <span class="slide-num">03 / 11</span>
+    </div>
+    <h2>Microdados Oficiais do TSE (2018, 2022 e 2026) — Volume e Tratamento</h2>
+
+    <table class="data-tbl" style="margin-bottom:16px;">
+      <thead>
+        <tr>
+          <th>Ciclo Eleitoral</th>
+          <th>Papel no Estudo</th>
+          <th>Candidaturas (Cargos 6+7)</th>
+          <th>Aptas</th>
+          <th>Linhas de Votação</th>
+          <th>Lançamentos Contábeis</th>
+          <th>Inflação no Join</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>2018</strong></td>
+          <td>Referência Auxiliar (Coligações)</td>
+          <td>26.580</td>
+          <td>23.697 (89,2%)</td>
+          <td>8.438.852</td>
+          <td>1.782.497</td>
+          <td><strong>0 votos · R$ 0,00</strong></td>
+        </tr>
+        <tr>
+          <td><strong>2022</strong></td>
+          <td><strong>Baseline Principal</strong> (Federações)</td>
+          <td>27.367</td>
+          <td>24.733 (90,4%)</td>
+          <td>9.175.975</td>
+          <td>2.252.868</td>
+          <td><strong>0 votos · R$ 0,00</strong></td>
+        </tr>
+        <tr>
+          <td><strong>2026</strong></td>
+          <td>Comparativo Direto (Federações)</td>
+          <td>19.098</td>
+          <td>17.712 (92,7%)</td>
+          <td>6.532.889</td>
+          <td>1.835.601</td>
+          <td><strong>0 votos · R$ 0,00</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="grid-3">
+      <div class="card card--accent">
+        <h3>Obtenção &amp; Escopo</h3>
+        <ul class="clean">
+          <li><strong>Fonte:</strong> Portal de Dados Abertos do TSE (<code>*_BRASIL.csv</code>, ~42 GB brutos no total; ~10 GB para o pipeline 2022+2026).</li>
+          <li><strong>Recorte:</strong> Deputado Federal (6) e Estadual (7) nas 27 UFs (eleição ordinária <code>CD_TIPO_ELEICAO = 2</code>).</li>
+        </ul>
+      </div>
+      <div class="card card--gold">
+        <h3>Limpeza &amp; Regras de Negócio</h3>
+        <ul class="clean">
+          <li>Agregação prévia de votação e contas por <code>SQ_CANDIDATO</code> para evitar duplicação em joins 1:N.</li>
+          <li>Precedência de <code>TP_PRESTACAO_CONTAS</code> (<code>FINAL &gt; PARCIAL</code>) e exclusão de contas internas (<code>20330000</code>/<code>20340000</code>).</li>
+          <li>Padronização de <strong>Federações</strong> (2022/2026) e exclusão de micro-chapas (<code>n &lt; 4</code>) dos percentuais por chapa.</li>
+        </ul>
+      </div>
+      <div class="card card--pink">
+        <h3>Auditoria &amp; Privacidade (LGPD)</h3>
+        <ul class="clean">
+          <li>Base exportada (<code>data/analytical_base.json</code>, ~10,8 MB) <strong>sem PII</strong> (sem CPF, CNPJ ou nome pessoal).</li>
+          <li>Relatório automático <code>relatorio_cobertura_2022.md</code> confirma <strong>match de 99,0%–100%</strong> nas aptas e soma idêntica às fontes brutas.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Fonte: Portal de Dados Abertos do TSE · Processamento em Python + DuckDB</span>
+      <span>18 testes automatizados em pytest aprovados</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: TECNOLOGIAS E REQUISITOS -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 3. Tecnologias e Arquitetura</span>
+      <span class="slide-num">04 / 11</span>
+    </div>
+    <h2>Stack Web em D3.js v7, Visões Coordenadas e 9 Tipos de Gráficos</h2>
+
+    <div class="grid-3">
+      <div class="card card--accent">
+        <h3>Stack Técnica</h3>
+        <ul class="clean">
+          <li><strong>Visualização Web:</strong> <strong>D3.js v7</strong> (100% dos gráficos), <code>d3-sankey</code>, <code>topojson-client</code> (malha IBGE 27 UFs) e <code>GSAP</code>.</li>
+          <li><strong>Build &amp; Deploy:</strong> <code>esbuild</code> (bundle estático em <code>site/</code>), hospedagem Vercel e fontes locais (<code>Fraunces</code> + <code>Inter</code>).</li>
+          <li><strong>Dados &amp; QA:</strong> <strong>Python + DuckDB</strong> (ETL), <code>pytest</code> (18 testes de integridade) e <strong>Puppeteer</strong> (testes E2E desktop + mobile).</li>
+        </ul>
+      </div>
+
+      <div class="card card--gold">
+        <h3>Gráficos Básicos (6 tipos · mín. 3)</h3>
+        <ul class="clean">
+          <li><strong>Histograma</strong> (Ato 1 · H1 — faixas de % mulheres).</li>
+          <li><strong>Dumbbell</strong> (Ato 2 · H2 e Público vs. Privado).</li>
+          <li><strong>Barras Empilhadas 100%</strong> (Ato 2 · composição).</li>
+          <li><strong>Scatter Plot / Bolhas</strong> (Ato 2 · H3 — FEFC).</li>
+          <li><strong>Barras Agrupadas</strong> (Ato 3 · H5 e Ato 4 · H6/H8).</li>
+          <li><strong>Slopegraph Multipainel</strong> (Ato 3 · 30%–33% vs. &gt;33%).</li>
+        </ul>
+      </div>
+
+      <div class="card card--pink">
+        <h3>Gráficos Especiais (3 tipos · mín. 2)</h3>
+        <ul class="clean">
+          <li><strong>Plenário / Hemiciclo de 100 Cadeiras</strong> (Hero interativo).</li>
+          <li><strong>Diagrama de Sankey em 3 colunas</strong> (Ato 2 · H4).</li>
+          <li><strong>Mapa Coroplético 27 UFs</strong> com seta do DF, Rankings e Etapa Crítica (Ato 5 · H9).</li>
+        </ul>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:13.5px;">
+          <strong>Visões Coordenadas:</strong> Filtros globais (Ano, Cargo, UF, Partido) + clique em faixa H1, partido (H2/H5), UF (Ato 5) e slider de votos (Ato 4) recalculam todos os gráficos com faixa de chips ativos.
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>100% aderente às diretrizes da disciplina (Web + D3.js · sem Tableau Public)</span>
+      <span>Acessibilidade: tooltips HTML + navegação por teclado</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: DIVISÃO DO TRABALHO -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 4. Divisão do Trabalho</span>
+      <span class="slide-num">05 / 11</span>
+    </div>
+    <h2>Trabalho Colaborativo em Par (50% / 50%) em Todas as Etapas</h2>
+
+    <div class="card card--warm" style="margin-bottom:18px; padding:16px 22px;">
+      <p style="font-size:16px;">
+        <strong>Artur Garcia (554042)</strong> e <strong>Letícia Frota (552539)</strong> desenvolveram o projeto <strong>integralmente em conjunto, meio a meio</strong>, alternando pilotagem e revisão em todas as frentes — desde a formulação das hipóteses até a depuração final das visualizações e da narrativa.
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card card--accent">
+        <h3>Frentes de Dados, Metodologia e QA (50% / 50%)</h3>
+        <ul class="clean">
+          <li>Levantamento do marco legal (Lei 9.504/97, ADI 5617, Súmula 73) e definição conjunta de P1–P5 e H1–H9.</li>
+          <li>Exploração dos microdados do TSE (2018, 2022 e 2026), regras de limpeza e validação de zero inflação no ETL DuckDB/Python.</li>
+          <li>Auditoria cruzada dos indicadores (<code>indicators.js</code> vs. <code>test_indicators.py</code>) e salvaguardas de linguagem não acusatória e LGPD.</li>
+        </ul>
+      </div>
+
+      <div class="card card--pink">
+        <h3>Frentes de Design, D3.js e Narrativa (50% / 50%)</h3>
+        <ul class="clean">
+          <li>Prototipagem e decisões editoriais da paleta semântica única (1 cor por rótulo) e do layout <em>Martini Glass</em>.</li>
+          <li>Implementação e refinamento dos 9 blocos visuais em D3.js, interações coordenadas e responsividade (desktop e mobile).</li>
+          <li>Redação conjunta dos textos de <em>scrollytelling</em>, documentação, testes E2E em Puppeteer e preparo desta apresentação.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Apresentação dividida igualmente entre Artur Garcia e Letícia Frota</span>
+      <span>UFC · Visualização de Dados 2026.2</span>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: ATO 1 - P1 / H1 -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 5. Perguntas &amp; Descobertas · Ato 1 (No Papel)</span>
+      <span class="slide-num">06 / 11</span>
+    </div>
+    <h2>P1 · A cota de 30% é piso de inclusão ou teto burocrático?</h2>
+
+    <div class="grid-2-wide">
+      <div class="stack-col">
+        <div class="card card--accent">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">Hipótese 1 · Confirmada</h3>
+            <span class="pill pill-vaza">Vaza nesta etapa</span>
+          </div>
+          <ul class="clean" style="margin-top:6px;">
+            <li><strong>Acúmulo no piso (2022):</strong> <strong>54,2%</strong> das chapas registradas (<code>n ≥ 4</code>) param entre <strong>30% e 33%</strong> de mulheres; apenas 4,1% ficam abaixo de 30%.</li>
+            <li><strong>Evolução em 2026:</strong> a faixa 30%–33% recua para <strong>42,3%</strong> (ainda o maior bloco), enquanto chapas <code>&gt;33%</code> sobem de <strong>41,7% para 54,9%</strong>.</li>
+            <li><strong>Risco de indeferimento:</strong> sem folga acima do piso, uma única baixa derruba a chapa. Em 2022, chapas abaixo de 30% saltam de <strong>4,1% para 7,1%</strong> após a análise de aptidão do TSE.</li>
+          </ul>
+        </div>
+        <div class="card card--warm">
+          <h3>Interação Coordenada</h3>
+          <p>O usuário alterna entre <strong>Registradas</strong> e <strong>Aptas</strong> e pode <strong>clicar em qualquer barra</strong> (ex.: <code>30%–33%</code>) para filtrar os gráficos dos atos seguintes por aquela faixa de chapas.</p>
+        </div>
+      </div>
+
+      <div class="shot-frame">
+        <img src="screenshots/03_ato1_h1_card3_o_padrao_persiste_nas_candidaturas_reg.png" alt="Histograma H1 2022 vs 2026" />
+        <div class="shot-caption">Ato 1 · Histograma interativo de distribuição das chapas (2022 vs. 2026) com piso legal de 30%</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: ATO 2 - P2 / H2, H3, H4 -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 5. Perguntas &amp; Descobertas · Ato 2 (No Dinheiro)</span>
+      <span class="slide-num">07 / 11</span>
+    </div>
+    <h2>P2 · O financiamento gera campanhas competitivas ou só cumpre a lei?</h2>
+
+    <div class="grid-2" style="grid-template-columns: 0.95fr 1.05fr; gap:20px;">
+      <div class="stack-col" style="gap:11px;">
+        <div class="card card--accent" style="padding:14px 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">H2 · Mediana &amp; Público vs. Privado</h3>
+            <span class="pill pill-vaza">Vaza no privado</span>
+          </div>
+          <p style="font-size:14px;">
+            Nos 10 maiores partidos, <strong>8 terminam 2026 com mediana feminina &lt; 1,0×</strong>. Separando a origem: no <strong>Fundo Público</strong> mulheres superam homens (<strong>1,42× → 1,51×</strong>), mas nos <strong>Recursos Privados</strong> despencam para <strong>0,01× → 0,26×</strong>.
+          </p>
+        </div>
+
+        <div class="card card--gold" style="padding:14px 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">H3 · Proporcionalidade (ADI 5617)</h3>
+            <span class="pill pill-funciona">Funciona no agregado</span>
+          </div>
+          <p style="font-size:14px;">
+            No total o fundo acompanha o peso feminino (34,4%), mas <strong>14 de 32 legendas</strong> ficam abaixo da diagonal; os <strong>5 piores</strong> retiveram <strong>R$ 22,5 milhões</strong>. Em Dep. Federal, 35,3% das candidatas receberam apenas 32,0% do fundo.
+          </p>
+        </div>
+
+        <div class="card card--pink" style="padding:14px 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">H4 · Fluxo Financeiro (Sankey 3 colunas)</h3>
+            <span class="pill pill-vaza">Fluxo desigual</span>
+          </div>
+          <p style="font-size:14px;">
+            Rastreia <strong>Origem → Gênero → Destino</strong> (Fornecedores Compartilhados, Campanha Direta, Repasses e Direção Partidária), expondo a dependência quase exclusiva da verba pública entre mulheres.
+          </p>
+        </div>
+      </div>
+
+      <div class="stack-col" style="gap:12px;">
+        <div class="shot-frame" style="height:255px;">
+          <img src="screenshots/10_ato2_h2diff_card2_a_distancia_entre_razao_publica_e_priv.png" alt="Razão Pública vs Privada" />
+          <div class="shot-caption">Razão das medianas (F÷M): Fundo Público vs. Recursos Privados (2022–2026)</div>
+        </div>
+        <div class="shot-frame" style="height:255px;">
+          <img src="screenshots/15_ato2_h4_card2_para_onde_vai_o_gasto_de_cada_genero.png" alt="Sankey 3 colunas H4" />
+          <div class="shot-caption">Gráfico Especial · Sankey interativo Origem → Gênero → Destinos do gasto</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: ATO 3 - P3 / H5 E H7 -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 5. Perguntas &amp; Descobertas · Ato 3 (Na Urna)</span>
+      <span class="slide-num">08 / 11</span>
+    </div>
+    <h2>P3 · A candidatura vira voto e cadeira? E o que muda acima de 33%?</h2>
+
+    <div class="grid-2" style="grid-template-columns: 0.92fr 1.08fr; gap:20px;">
+      <div class="stack-col" style="gap:14px;">
+        <div class="card card--accent">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">H5 · Gargalo na Urna (Confirmada)</h3>
+            <span class="pill pill-vaza">Gargalo na urna</span>
+          </div>
+          <ul class="clean">
+            <li>Na largada, os 10 maiores partidos cumprem a cota (<strong>32,4% a 37,5%</strong>; Brasil: <strong>34,2%</strong>).</li>
+            <li>A queda brusca ocorre já nos <strong>votos nominais (−14,5 p.p.</strong> nos grandes partidos; Brasil: <strong>20,8%</strong>).</li>
+            <li>Dos votos às cadeiras (<strong>17,9%</strong>), o recuo é de apenas <strong>3,0 p.p.</strong> — o funil fecha na urna, não nas sobras.</li>
+          </ul>
+        </div>
+
+        <div class="card card--pink">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">H7 · Piso 30%–33% vs. &gt;33%</h3>
+            <span class="pill pill-vaza">Teto limita retorno</span>
+          </div>
+          <ul class="clean">
+            <li>Romper os 33% eleva a <strong>mediana feminina em +77%</strong> (R$ 40 mil → R$ 70 mil) e reduz a concentração no Top 10% (63,5% → 58,6%).</li>
+            <li>Reflexo direto: a fatia de <strong>mulheres eleitas salta de 14,0% para 23,0%</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="stack-col" style="gap:12px;">
+        <div class="shot-frame" style="height:255px;">
+          <img src="screenshots/18_ato3_h5_card3_poucas_chegam_a_posse.png" alt="Funil de conversão H5" />
+          <div class="shot-caption">Barras agrupadas em 3 etapas: Candidatas → Votos nominais → Eleitas</div>
+        </div>
+        <div class="shot-frame" style="height:255px;">
+          <img src="screenshots/21_ato3_limiar_card3_do_financiamento_a_conquista_das_cadei.png" alt="Slopegraph 30%-33% vs >33%" />
+          <div class="shot-caption">Slopegraph multipainel comparando chapas presas ao piso (30%–33%) vs. &gt;33%</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: ATO 4 - P4 / H6 E H8 -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 5. Perguntas &amp; Descobertas · Ato 4 (Sinais de Alerta)</span>
+      <span class="slide-num">09 / 11</span>
+    </div>
+    <h2>P4 · Candidaturas reais ou fictícias? A adaptação tática 2018 → 2026</h2>
+
+    <div class="grid-2-wide">
+      <div class="stack-col">
+        <div class="card card--gold">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">H6 &amp; H8 · Súmula 73/TSE</h3>
+            <span class="pill pill-inconclusivo">Inconclusivo</span>
+          </div>
+          <ul class="clean" style="margin-top:6px;">
+            <li><strong>Migração tática confirmada (H8):</strong> contas zeradas caem de <strong>6,2% (2018) → 5,5% (2022) → 4,5% (2026)</strong>, enquanto repasses padronizados em lote (≥3 idênticos) sobem de <strong>28,0% → 35,6% → 39,0%</strong>.</li>
+            <li><strong>Convergência entre gêneros (H6):</strong> votação residual (≤10 votos) era <strong>5,3× maior em mulheres em 2018</strong> (3,2% vs. 0,6%), mas se aproxima em 2022 e empata em lotes padronizados em 2026 (<strong>39,0%</strong>).</li>
+            <li><strong>Rigor metodológico:</strong> o 3º critério da Súmula 73 (<em>ausência de atos de campanha na rua</em>) não existe nos CSVs do TSE — logo, o diagnóstico contábil isolado é honestamente marcado como <strong>Inconclusivo</strong>.</li>
+          </ul>
+        </div>
+        <div class="card card--warm">
+          <h3>Controle Interativo</h3>
+          <p>Slider de limiar de votação residual (<strong>0 a 50 votos</strong>) + seletor de ciclos (<strong>2018 | 2022 | 2026</strong>) permitem testar a sensibilidade dos sinais ao vivo.</p>
+        </div>
+      </div>
+
+      <div class="shot-frame">
+        <img src="screenshots/25_ato4_h6_card4_de_5_3_em_2018_a_convergencia_entre_ge.png" alt="Sinais de Alerta H6 e H8" />
+        <div class="shot-caption">Ato 4 · Comparativo Mulheres vs. Homens nos 3 sinais objetivos (2018, 2022 e 2026)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: ATO 5 - P5 / H9 + DEMO AO VIVO -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 5. Perguntas &amp; Descobertas · Ato 5 (Território)</span>
+      <span class="slide-num">10 / 11</span>
+    </div>
+    <h2>P5 · Onde o sistema falha? Geografia heterogênea + Demonstração Ao Vivo</h2>
+
+    <div class="grid-2" style="gap:20px; align-items:stretch;">
+      <div class="stack-col" style="gap:12px;">
+        <div class="shot-frame" style="height:310px;">
+          <img src="screenshots/27_ato5_h9_card2_ranking_por_razao_da_mediana_mulher_ho.png" alt="Mapa Coroplético Modo Rankings" />
+          <div class="shot-caption">Modo Rankings · Top 3 Eleitas fixo (AP, DF, MA) + rankings das 27 UFs</div>
+        </div>
+        <div class="card card--accent" style="padding:14px 18px;">
+          <h3>H9 · Confirmada (Heterogeneidade Regional)</h3>
+          <p style="font-size:14px;">
+            Os líderes em eleitas (<strong>AP, DF e MA</strong> em 2022) ocupam posições bem distintas nos rankings de mediana, FEFC e chapas &gt;33%. O modo <strong>Etapa Crítica</strong> aponta quantas das 5 etapas vazam (<code>N/5</code>) em cada UF e nos Top 20 Partidos.
+          </p>
+        </div>
+      </div>
+
+      <div class="stack-col" style="gap:12px;">
+        <div class="shot-frame" style="height:310px;">
+          <img src="screenshots/31_ato5_h9_card6_onde_cada_estado_e_partido_vaza_e_em_q.png" alt="Mapa Coroplético Modo Etapa Crítica" />
+          <div class="shot-caption">Modo Etapa Crítica · Intensidade de Vazamento vs. Sem Vazamento (UFs e Partidos)</div>
+        </div>
+        <div class="card" style="background:var(--emerald); color:var(--cream); padding:14px 18px; border:none;">
+          <h3 style="color:var(--gold); margin-bottom:4px;">▶ Momento da Demonstração Ao Vivo</h3>
+          <p style="color:rgba(251,248,241,0.92); font-size:14px;">
+            Navegação pelo site real: Plenário 100 Cadeiras → clique em faixa no Ato 1 → Sankey → filtros globais (<strong>UF = Ceará · Dep. Federal</strong>) mostrando recálculo coordenado em tempo real.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: DIFICULDADES, LIÇÕES APRENDIDAS E CONCLUSÃO -->
+  <section class="slide">
+    <div class="slide-header">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> 6. Dificuldades, Lições Aprendidas e Conclusão</span>
+      <span class="slide-num">11 / 11</span>
+    </div>
+    <h2>Desafios Técnicos, Evoluções de Design e Síntese Final</h2>
+
+    <div class="grid-2" style="margin-bottom:14px;">
+      <div class="card card--gold">
+        <h3>Dificuldades Enfrentadas</h3>
+        <ul class="clean">
+          <li><strong>Escala e integridade dos CSVs do TSE (~42 GB):</strong> joins 1:N entre candidaturas, zonas eleitorais e receitas exigiram agregação prévia em DuckDB e checagem automatizada de zero inflação.</li>
+          <li><strong>Mudança de regra entre ciclos:</strong> 2018 usava <em>coligações</em> proporcionais, enquanto 2022/2026 usam <em>federações</em> — exigindo separação metodológica clara.</li>
+          <li><strong>Rigor ético e jurídico (LGPD / Súmula 73):</strong> evitar acusação individual exigiu anonimização completa na base web e rotulagem honesta de estados <em>Inconclusivos</em>.</li>
+        </ul>
+      </div>
+
+      <div class="card card--accent">
+        <h3>Lições Aprendidas &amp; Evoluções da Proposta</h3>
+        <ul class="clean">
+          <li><strong>Um único motor (D3.js v7):</strong> unificar todos os gráficos em D3 (em vez de misturar Vega-Lite) garantiu constância de objeto no <em>scrollytelling</em> e paleta semântica única.</li>
+          <li><strong>Menos ruído, mais resposta:</strong> substituímos o grafo bipartido da UI pelo <strong>Sankey em 3 colunas</strong>, o boxplot pelo <strong>Slopegraph 30%–33% vs. &gt;33%</strong> e coordenadas paralelas pelo <strong>Mapa dual (Rankings + Etapa Crítica)</strong>.</li>
+          <li><strong>Testes automatizados salvam a entrega:</strong> <code>pytest</code> + <code>Puppeteer E2E</code> garantiram zero regressão visual e responsividade até a versão final.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="background:var(--emerald); color:var(--cream); border:none; padding:16px 24px; flex-direction:row; justify-content:space-between; align-items:center;">
+      <div style="max-width:78%;">
+        <strong style="color:var(--gold); font-size:16px;">Síntese:</strong>
+        <span style="font-size:15px;"> A cota de 30% garante a entrada no papel e segura o piso do fundo público, mas a desigualdade no recurso privado, o teto de 30%–33% e o gargalo na urna ainda cortam pela metade a presença feminina no poder.</span>
+      </div>
+      <div style="text-align:right; font-size:13px; color:rgba(251,248,241,0.88);">
+        <strong>Obrigado!</strong><br />
+        <code>github.com/arturgarcia13/ProjetoFinal-Viz_Data</code>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

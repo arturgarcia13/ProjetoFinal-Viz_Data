@@ -1278,20 +1278,27 @@ async function init() {
   renderCoverageTable(APP_DATA.coverage);
 
   initScrolly((key, idx, prevIdx) => {
+    const stepChanged = idx !== prevIdx;
+    const prevH3Cargo = state.h3Cargo;
+
+    if (stepChanged) {
+      if (key === 'h1') state.h1UserLocked = false;
+      if (key === 'h3') state.h3CargoLocked = false;
+      if (key === 'h6') state.h6UserLocked = false;
+      if (key === 'h9') state.ato5ViewLocked = false;
+    }
+
     syncStepControlsVisibility(key, idx);
 
     // Ato 1 (H1): passo 3 (2022 vs 2026 em Registradas) e passo 4 (transição Registradas -> Aptas)
     if (key === 'h1') {
       clearTimeout(h1AutoTimer);
-      if ((prevIdx === 2 || prevIdx === 3) && idx !== prevIdx) {
-        if (idx < 3 && state.h1Mode !== 'reg') {
-          state.h1PrevMode = state.h1Mode;
-          state.h1Mode = 'reg';
-          state.h1UserLocked = false;
-          syncH1ModeButtons();
-          update();
-          return;
-        }
+      if (stepChanged && idx < 3 && state.h1Mode !== 'reg') {
+        state.h1PrevMode = state.h1Mode;
+        state.h1Mode = 'reg';
+        syncH1ModeButtons();
+        update();
+        return;
       }
       if (idx === 3 && !state.h1UserLocked && state.h1Mode === 'reg') {
         h1AutoTimer = setTimeout(() => {
@@ -1301,6 +1308,10 @@ async function init() {
           update();
         }, 320);
       }
+    }
+    if (key === 'h3' && state.h3Cargo !== prevH3Cargo) {
+      update();
+      return;
     }
     if (key === 'h9' && !state.ato5ViewLocked) {
       state.ato5View = idx === 5 ? 'critica' : 'rankings';

@@ -293,6 +293,11 @@ await page.click('#controls-h1 button[data-h1-mode="apto"]');
 const h1SvgPreserved = await page.evaluate(() => window.__h1SvgRef === document.querySelector('#canvas-h1 svg.h1-vertical-svg'));
 if (!h1SvgBefore || !h1SvgPreserved) throw new Error('H1 deveria preservar o mesmo <svg> ao transitar Registradas -> Aptas');
 await page.click('#controls-h1 button[data-h1-mode="reg"]');
+// Mover para o Passo 3 e voltar ao Passo 4 deve retornar automaticamente para "Aptas"
+await h1Dots[2].click();
+await h1Dots[3].click();
+await page.waitForFunction(() => document.querySelector('#controls-h1 button.active')?.dataset.h1Mode === 'apto', { timeout: 2000 });
+await page.click('#controls-h1 button[data-h1-mode="reg"]');
 await page.click('#canvas-h1 .h1-col[data-bin="30-33"]');
 await page.waitForFunction(() => !document.getElementById('active-filter-strip').hidden);
 await page.$$('#sec-h6 .step-dot').then((dots) => dots[0].click()); // Passo 1 (2018) de H6 não deve zerar com h1BinFilter ativo
@@ -897,6 +902,14 @@ if (!ato5PartyCheck.head.includes('Partidos') || ato5PartyCheck.partyRows < 15) 
   throw new Error(`Painel de Partidos na Etapa Crítica inválido: ${JSON.stringify(ato5PartyCheck)}`);
 }
 await page.click('[data-ato5-crit-panel="uf"]');
+await page.click('[data-ato5-view="rankings"]');
+// Navegar para fora e voltar ao Passo 6 deve reativar automaticamente "Etapa Crítica"
+await h9Dots[4].click();
+await h9Dots[5].click();
+const ato5AutoCrit = await page.$eval('[data-ato5-view="critica"]', (el) => el.classList.contains('active'));
+if (!ato5AutoCrit) {
+  throw new Error('Ato 5 Passo 6 não reativou automaticamente Etapa Crítica após clique manual em Rankings');
+}
 await page.click('[data-ato5-view="rankings"]');
 await h9Dots[4].click();
 await page.click('[data-ato5-year="2026"]');

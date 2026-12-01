@@ -448,6 +448,8 @@ await h2Dots[3].click(); // Restaura Passo 4 para checagem mobile
 
 // 3b. H2C: Razão Público vs Privado desagregada por partido (2022 e 2026) com aresta neutra e seletor de ano
 const h2DiffCheck = await page.evaluate(() => ({
+  stepsCount: document.querySelectorAll('#sec-h2-diff .step-card').length,
+  cardTitle: document.querySelector('#sec-h2-diff .step-card h3')?.textContent?.trim() || '',
   rows: document.querySelectorAll('#canvas-h2-diff .h2-diff-row').length,
   connColors: [...new Set([...document.querySelectorAll('#canvas-h2-diff .h2-diff-connector')].map((el) => el.getAttribute('stroke')?.toUpperCase()))],
   svgText: document.querySelector('#canvas-h2-diff svg')?.textContent || '',
@@ -455,7 +457,9 @@ const h2DiffCheck = await page.evaluate(() => ({
   title: document.getElementById('title-h2-diff')?.textContent?.trim() || '',
 }));
 if (
-  h2DiffCheck.rows !== 10
+  h2DiffCheck.stepsCount !== 1
+  || !h2DiffCheck.cardTitle.includes('O abismo entre a verba pública e o dinheiro privado nas chapas')
+  || h2DiffCheck.rows !== 10
   || h2DiffCheck.connColors.join(',') !== '#94A3B8'
   || h2DiffCheck.svgText.toLowerCase().includes('distância:')
   || !h2DiffCheck.svgText.includes('Partido')

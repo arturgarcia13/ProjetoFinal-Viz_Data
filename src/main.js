@@ -599,36 +599,26 @@ function update() {
   R.h2diff = (step = stepOf('h2diff'), prevStep = stepOf('h2diff')) => {
     const legDiffEl = document.getElementById('legend-h2-diff');
     if (legDiffEl) {
-      legDiffEl.innerHTML = step >= 1
-        ? `<span class="legend-item"><i class="legend-swatch is-circle" style="background:#6366F1"></i> Recursos Privados / Próprios (F÷M)</span>
-           <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> Fundo Público FEFC+FP (F÷M)</span>
-           <span class="legend-item"><i class="legend-swatch is-circle" style="background:#142620"></i> Diferença (Púb − Priv)</span>`
-        : `<span class="legend-item"><i class="legend-swatch is-circle" style="background:#6366F1"></i> Recursos Privados / Próprios (F÷M)</span>
-           <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> Fundo Público FEFC+FP (F÷M)</span>`;
+      legDiffEl.innerHTML = `<span class="legend-item"><i class="legend-swatch is-circle" style="background:#6366F1"></i> Recursos Privados / Próprios (F÷M)</span>
+         <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> Fundo Público FEFC+FP (F÷M)</span>
+         <span class="legend-item"><i class="legend-swatch is-circle" style="background:#142620"></i> Diferença (Púb − Priv)</span>`;
     }
     if (!h2DiffData.hasPartyData) {
       setText('title-h2-diff', `Sem amostra suficiente neste recorte (${state.h2DiffYear} · ${h2ScopeSuffix}) para calcular razões pública e privada por partido`);
-    } else if (step === 0) {
-      if (privBelowCount === h2DiffParties.length) {
-        setText(
-          'title-h2-diff',
-          `Em ${state.h2DiffYear}, mulheres ficam atrás dos homens nos Recursos Privados em todos os ${h2DiffParties.length} maiores partidos, mas igualam ou superam no Fundo Público em ${pubGe1Count}`,
-        );
-      } else {
-        setText(
-          'title-h2-diff',
-          `Em ${state.h2DiffYear}, mulheres igualam ou superam homens no Fundo Público em ${pubGe1Count} de ${h2DiffParties.length} maiores partidos, mas ficam atrás no Privado em ${privBelowCount}`,
-        );
-      }
+    } else if (privBelowCount === h2DiffParties.length) {
+      setText(
+        'title-h2-diff',
+        `Em ${state.h2DiffYear}, mulheres ficam atrás dos homens nos Recursos Privados em todos os ${h2DiffParties.length} maiores partidos, mas igualam ou superam no Fundo Público em ${pubGe1Count}`,
+      );
     } else {
       setText(
         'title-h2-diff',
-        `Em ${state.h2DiffYear}, a razão do Fundo Público supera a do Privado em ${posDiffCount} de ${h2DiffParties.length} maiores partidos (diferença até ${fmtDiffInline(topDiffParty?.diff)} em ${topDiffParty?.party})`,
+        `Em ${state.h2DiffYear}, mulheres igualam ou superam homens no Fundo Público em ${pubGe1Count} de ${h2DiffParties.length} maiores partidos, mas ficam atrás no Privado em ${privBelowCount}`,
       );
     }
     renderH2SourceRatioDiff(cH2Diff, h2DiffData, {
-      step,
-      prevStep,
+      step: 1,
+      prevStep: prevStep < 0 ? -1 : 1,
       width: getCanvasWidth(cH2Diff),
       selectedParty: state.party,
       onSelectParty: toggleParty,

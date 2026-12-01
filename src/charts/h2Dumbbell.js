@@ -184,7 +184,7 @@ export function renderH2Dumbbell(
       .style('font-size', '9.8px')
       .style('font-weight', '700');
 
-    if (leftW >= 185) {
+    if (leftW >= 145) {
       leftQuadTxt.text('← Homens têm mediana maior');
     } else {
       leftQuadTxt.append('tspan').attr('x', 6).attr('dy', 0).text('← Homens têm');
@@ -200,7 +200,7 @@ export function renderH2Dumbbell(
       .style('font-size', '9.8px')
       .style('font-weight', '700');
 
-    if (rightW >= 185) {
+    if (rightW >= 155) {
       rightQuadTxt.text('Mulheres têm mediana maior →');
     } else {
       rightQuadTxt.append('tspan').attr('x', W - 6).attr('dy', 0).text('Mulheres têm');

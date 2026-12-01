@@ -29,18 +29,22 @@ export function renderH2SourceRatioDiff(
   const xMin = 0;
   const xMax = Math.max(1.65, maxVal * 1.12);
 
-  const valColW = isCompact ? 62 : 78;
+  const valColW = isCompact ? 62 : 86;
+  const pillW = Math.min(valColW, isCompact ? 54 : 64);
+  const pillH = isCompact ? 20 : 22;
   const margin = {
-    top: isCompact ? 68 : 54,
-    right: valColW + 14,
-    bottom: 46,
-    left: isCompact ? 50 : 64,
+    top: isCompact ? 76 : 56,
+    right: valColW + 12,
+    bottom: 50,
+    left: isCompact ? 48 : 60,
   };
   const rowH = isCompact ? 56 : 64;
   const chartH = rows.length * rowH + 16;
   const svgW = width;
   const svgH = margin.top + chartH + margin.bottom;
   const W = Math.max(150, svgW - margin.left - margin.right);
+  const pillX = W + valColW - pillW;
+  const pillCenterX = pillX + pillW / 2;
 
   const x = d3.scaleLinear().domain([xMin, xMax]).range([0, W]);
   const y = d3.scalePoint().domain(rows.map((r) => String(r.year))).range([24, chartH - 18]).padding(0.35);
@@ -80,45 +84,46 @@ export function renderH2SourceRatioDiff(
   }
 
   if (isCompact) {
-    const startX = -margin.left + 4;
     quadG.append('text')
-      .attr('x', startX)
-      .attr('y', -52)
+      .attr('x', 0)
+      .attr('y', -56)
+      .attr('text-anchor', 'start')
       .attr('fill', SEMANTIC_PALETTE.privStroke)
       .style('font-size', '9.2px')
       .style('font-weight', '700')
       .text('< 1,0×: Homens têm mediana maior');
     quadG.append('text')
-      .attr('x', startX)
-      .attr('y', -39)
+      .attr('x', 0)
+      .attr('y', -43)
+      .attr('text-anchor', 'start')
       .attr('fill', SEMANTIC_PALETTE.emerald)
       .style('font-size', '9.2px')
       .style('font-weight', '700')
       .text('> 1,0×: Mulheres têm mediana maior');
   } else {
-    const startX = -margin.left + 4;
     quadG.append('text')
-      .attr('x', startX)
-      .attr('y', -38)
+      .attr('x', 6)
+      .attr('y', -14)
+      .attr('text-anchor', 'start')
       .attr('fill', SEMANTIC_PALETTE.privStroke)
       .style('font-size', '10px')
       .style('font-weight', '700')
-      .text('← Homens têm mediana maior (< 1,0×)');
+      .text('← Homens têm mediana maior');
     quadG.append('text')
-      .attr('x', W)
-      .attr('y', -38)
+      .attr('x', W - 6)
+      .attr('y', -14)
       .attr('text-anchor', 'end')
       .attr('fill', SEMANTIC_PALETTE.emerald)
       .style('font-size', '10px')
       .style('font-weight', '700')
-      .text('Mulheres têm mediana maior (> 1,0×) →');
+      .text('Mulheres têm mediana maior →');
   }
 
   // Linha vertical 1,0×
   quadG.append('line')
     .attr('x1', parityX)
     .attr('x2', parityX)
-    .attr('y1', -12)
+    .attr('y1', isCompact ? -16 : -26)
     .attr('y2', chartH)
     .attr('stroke', SEMANTIC_PALETTE.emerald)
     .attr('stroke-opacity', 0.6)
@@ -128,12 +133,22 @@ export function renderH2SourceRatioDiff(
   const refLabelX = parityX < 75 ? Math.max(2, parityX) : (parityX > W - 75 ? Math.min(W, parityX) : parityX);
   quadG.append('text')
     .attr('x', refLabelX)
-    .attr('y', -18)
+    .attr('y', isCompact ? -24 : -34)
     .attr('text-anchor', refAnchor)
     .attr('fill', SEMANTIC_PALETTE.emerald)
     .style('font-size', isCompact ? '9.2px' : '10px')
     .style('font-weight', '700')
     .text('Mesma proporção (1,0×)');
+
+  // Cabeçalho da coluna esquerda (Ano) alinhado à mesma linha-base dos rótulos de coluna
+  g.append('text')
+    .attr('x', isCompact ? -10 : -12)
+    .attr('y', isCompact ? -10 : -14)
+    .attr('text-anchor', 'end')
+    .attr('fill', SEMANTIC_PALETTE.muted)
+    .style('font-size', isCompact ? '9px' : '10px')
+    .style('font-weight', '700')
+    .text('Ano');
 
   // Eixo X
   g.append('g')
@@ -145,22 +160,22 @@ export function renderH2SourceRatioDiff(
 
   g.append('text')
     .attr('x', W / 2)
-    .attr('y', chartH + 34)
+    .attr('y', chartH + 36)
     .attr('text-anchor', 'middle')
     .attr('fill', SEMANTIC_PALETTE.muted)
     .style('font-size', isCompact ? '9.8px' : '10.5px')
     .style('font-weight', '600')
     .text('Razão da mediana por origem (Mulheres ÷ Homens)');
 
-  // Cabeçalho da coluna direita (Diferença)
+  // Cabeçalho da coluna direita (Diferença) centralizado exatamente sobre as pílulas
   g.append('text')
-    .attr('x', W + valColW)
-    .attr('y', -14)
-    .attr('text-anchor', 'end')
+    .attr('x', pillCenterX)
+    .attr('y', isCompact ? -10 : -14)
+    .attr('text-anchor', 'middle')
     .attr('fill', SEMANTIC_PALETTE.muted)
     .style('font-size', isCompact ? '9px' : '10px')
     .style('font-weight', '700')
-    .text(isCompact ? 'Dif. (Púb−Priv)' : 'Diferença (Púb − Priv)');
+    .text(isCompact ? 'Dif. (Púb−Priv)' : 'Diferença');
 
   const animate = shouldAnimate();
   const dur = animDur(540);
@@ -195,7 +210,7 @@ export function renderH2SourceRatioDiff(
 
     row.append('text')
       .attr('class', 'h2-diff-year-label')
-      .attr('x', -12)
+      .attr('x', isCompact ? -10 : -12)
       .attr('y', cy + 4)
       .attr('text-anchor', 'end')
       .attr('fill', yrColor)
@@ -236,9 +251,9 @@ export function renderH2SourceRatioDiff(
 
       row.append('text')
         .attr('class', 'h2-diff-val-priv')
-        .attr('x', xPriv)
+        .attr('x', Math.max(-margin.left + 34, xPriv))
         .attr('y', cy + (isCompact ? 18 : 20))
-        .attr('text-anchor', xPriv < 44 ? 'start' : 'middle')
+        .attr('text-anchor', 'middle')
         .attr('fill', SEMANTIC_PALETTE.privStroke)
         .style('font-size', isCompact ? '9.5px' : '10.8px')
         .style('font-weight', '700')
@@ -268,9 +283,6 @@ export function renderH2SourceRatioDiff(
 
     if (d.diff !== null && Number.isFinite(d.diff)) {
       const diffTxt = `${d.diff >= 0 ? '+' : '−'}${Math.abs(d.diff).toFixed(2).replace('.', ',')}`;
-      const pillW = Math.min(valColW, isCompact ? 54 : 62);
-      const pillH = isCompact ? 20 : 22;
-      const pillX = W + valColW - pillW;
 
       const diffBadge = row.append('g')
         .attr('class', 'h2-diff-badge')
@@ -287,7 +299,7 @@ export function renderH2SourceRatioDiff(
         .attr('stroke-width', 1);
 
       diffBadge.append('text')
-        .attr('x', pillX + pillW / 2)
+        .attr('x', pillCenterX)
         .attr('y', cy + 3.8)
         .attr('text-anchor', 'middle')
         .attr('fill', showDiffCol ? '#FFFFFF' : SEMANTIC_PALETTE.ink)

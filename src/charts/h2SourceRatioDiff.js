@@ -249,11 +249,15 @@ export function renderH2SourceRatioDiff(
         .attr('stroke', '#FFFFFF')
         .attr('stroke-width', 1.5);
 
+      const privPos = xPriv < 34
+        ? { x: 2, anchor: 'start' }
+        : (xPriv > W - 34 ? { x: W - 2, anchor: 'end' } : { x: xPriv, anchor: 'middle' });
+
       row.append('text')
         .attr('class', 'h2-diff-val-priv')
-        .attr('x', Math.max(-margin.left + 34, xPriv))
+        .attr('x', privPos.x)
         .attr('y', cy + (isCompact ? 18 : 20))
-        .attr('text-anchor', 'middle')
+        .attr('text-anchor', privPos.anchor)
         .attr('fill', SEMANTIC_PALETTE.privStroke)
         .style('font-size', isCompact ? '9.5px' : '10.8px')
         .style('font-weight', '700')
@@ -270,11 +274,15 @@ export function renderH2SourceRatioDiff(
         .attr('stroke', '#FFFFFF')
         .attr('stroke-width', 1.5);
 
+      const pubPos = xPub < 34
+        ? { x: 2, anchor: 'start' }
+        : (xPub > W - 34 ? { x: W - 2, anchor: 'end' } : { x: xPub, anchor: 'middle' });
+
       row.append('text')
         .attr('class', 'h2-diff-val-pub')
-        .attr('x', xPub)
+        .attr('x', pubPos.x)
         .attr('y', cy - (isCompact ? 11 : 13))
-        .attr('text-anchor', xPub > W - 52 ? 'end' : 'middle')
+        .attr('text-anchor', pubPos.anchor)
         .attr('fill', SEMANTIC_PALETTE.emerald)
         .style('font-size', isCompact ? '9.5px' : '10.8px')
         .style('font-weight', '700')

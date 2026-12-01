@@ -701,16 +701,15 @@ export function renderAto5MapStage(
       calloutsContainer.innerHTML = visibleRows.map((d) => {
         const uf = d.uf;
         const isFocused = focusUF === uf;
-        const isLeak = (d.leakCount || 0) > 0;
         const cls = [
           'ato5-callout-pill',
-          isLeak ? 'is-leak' : 'is-clean',
+          'is-summary-row',
           isFocused ? 'is-focused' : '',
         ].filter(Boolean).join(' ');
 
         const stageChips = d.leakStages.length > 0
           ? d.leakStages.map((s) => `<span class="ato5-leak-chip">${STAGE_SHORT[s] || s}</span>`).join('')
-          : '<span class="ato5-stage-badge is-ok">Sem vazam.</span>';
+          : '<span class="ato5-leak-chip is-none">Sem vazam.</span>';
 
         return `
           <button
@@ -725,7 +724,7 @@ export function renderAto5MapStage(
               <strong>${uf}</strong>
               <span class="ato5-leak-chips">${stageChips}</span>
             </span>
-            <span class="ato5-crit-count${isLeak ? ' is-leak' : ' is-clean'}">${d.leakCount}/4</span>
+            <span class="ato5-crit-count">${d.leakCount}/4</span>
           </button>
         `;
       }).join('');

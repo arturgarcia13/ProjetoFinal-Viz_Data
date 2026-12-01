@@ -2340,19 +2340,20 @@ dialog.methodology-dialog::backdrop {
   font-weight: 700;
   padding: 0.05rem 0.26rem;
   border-radius: 4px;
-  background: rgba(0, 125, 91, 0.14);
-  color: #00664A;
+  background: rgba(20, 38, 32, 0.07);
+  color: var(--text-secondary);
   line-height: 1.25;
 }
 
-.ato5-crit-count.is-leak {
-  color: #00664A;
-  font-weight: 800;
+.ato5-leak-chip.is-none {
+  background: rgba(20, 38, 32, 0.05);
+  color: var(--text-muted);
+  font-weight: 600;
 }
 
-.ato5-crit-count.is-clean {
-  color: var(--text-muted);
-  font-weight: 800;
+.ato5-callout-pill.is-summary-row .ato5-crit-count {
+  color: var(--text-secondary);
+  font-weight: 700;
 }
 
 .ato5-step-stat {

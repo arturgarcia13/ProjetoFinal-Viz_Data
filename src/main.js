@@ -464,7 +464,7 @@ function update() {
     } else if (stepIdx === 2) {
       const isDefaultScope = !state.uf && !state.party && state.cargo === 'all';
       setText('title-h1', isDefaultScope && Math.round(qVal26 / 10) === 4
-        ? `Em 2026, mais chapas rompem os 33% (${fmtPctDirect(gt33Cur26, 1)}), mas quatro a cada 10 chapas ainda param no piso`
+        ? `Em 2026, mais chapas rompem os 33% (${fmtPctDirect(gt33Cur26, 1)}), mas 4 a cada 10 chapas ainda param no piso`
         : `Em 2026, mais chapas rompem os 33% (${fmtPctDirect(gt33Cur26, 1)}), mas ${fmtPctDirect(qVal26, 1)} ainda param no piso${scopeSuffix}`);
     } else {
       setText('title-h1', `Depois da análise do TSE, chapas abaixo dos 30% sobem em 2022 (${fmtPctDirect(lt30Reg22, 1)} → ${fmtPctDirect(lt30Apto22, 1)}) e ficam em ${fmtPctDirect(lt30Apto26, 1)} em 2026${scopeSuffix}`);

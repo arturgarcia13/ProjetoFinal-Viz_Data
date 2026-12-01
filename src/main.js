@@ -415,7 +415,7 @@ function update() {
   setText('methodology-recorte-val', recorteLabel);
   setText('recorte-h1-label', h1RecorteLabel);
   document.querySelectorAll('.active-recorte-text').forEach((el) => { el.textContent = recorteLabel; });
-  setText('scope-summary', `${recorteLabel} — ${statsRows.length.toLocaleString('pt-BR')} candidaturas no recorte selecionado.`);
+  setText('scope-summary', `${recorteLabel} · ${statsRows.length.toLocaleString('pt-BR')} candidaturas no recorte selecionado.`);
   syncRecorteChip();
 
   // H1

@@ -465,7 +465,7 @@
       <span class="eyebrow"><span class="eyebrow-dot"></span> 1. Introdução ao Tema</span>
       <span class="slide-num">02 / 11</span>
     </div>
-    <h2>Onde a cota de gênero funciona — e onde ela vaza?</h2>
+    <h2>Onde a cota de gênero funciona e onde ela vaza?</h2>
 
     <div class="grid-2" style="margin-top:4px;">
       <div class="stack-col">
@@ -497,7 +497,7 @@
           <li><strong>Ato 1 · No Papel (P1 / H1):</strong> O piso legal de 30% virou teto burocrático entre 30% e 33%?</li>
           <li><strong>Ato 2 · No Dinheiro (P2 / H2–H4):</strong> O financiamento público compensa a seca de recursos privados? Para onde vai o gasto?</li>
           <li><strong>Ato 3 · Na Urna (P3 / H5 e H7):</strong> A perda de representatividade ocorre no voto nominal ou nas sobras? O que muda ao romper os 33%?</li>
-          <li><strong>Ato 4 · Sinais de Alerta (P4 / H6 e H8):</strong> O que os dados contábeis mostram — e o que <em>não</em> conseguem provar — sobre candidaturas fictícias?</li>
+          <li><strong>Ato 4 · Sinais de Alerta (P4 / H6 e H8):</strong> O que os dados contábeis mostram (e o que <em>não</em> provam) sobre candidaturas fictícias?</li>
           <li><strong>Ato 5 · No Território (P5 / H9):</strong> Como o vazamento varia entre as 27 UFs e os 20 maiores partidos?</li>
           <li><strong>Boca da Taça (Exploração Livre):</strong> Filtros globais de Ano, Cargo, UF e Partido recalculam toda a história ao vivo.</li>
         </ul>
@@ -516,7 +516,7 @@
       <span class="eyebrow"><span class="eyebrow-dot"></span> 2. Descrição dos Dados e Pipeline ETL</span>
       <span class="slide-num">03 / 11</span>
     </div>
-    <h2>Microdados Oficiais do TSE (2018, 2022 e 2026) — Volume e Tratamento</h2>
+    <h2>Microdados Oficiais do TSE (2018, 2022 e 2026): Volume e Tratamento</h2>
 
     <table class="data-tbl" style="margin-bottom:16px;">
       <thead>
@@ -651,7 +651,7 @@
 
     <div class="card card--warm" style="margin-bottom:18px; padding:16px 22px;">
       <p style="font-size:16px;">
-        <strong>Artur Garcia (554042)</strong> e <strong>Letícia Frota (552539)</strong> desenvolveram o projeto <strong>integralmente em conjunto, meio a meio</strong>, alternando pilotagem e revisão em todas as frentes — desde a formulação das hipóteses até a depuração final das visualizações e da narrativa.
+        <strong>Artur Garcia (554042)</strong> e <strong>Letícia Frota (552539)</strong> conduziram o projeto <strong>em par, 50% / 50%</strong>, revezando implementação e revisão na formulação das hipóteses, no ETL, nos gráficos e na narrativa.
       </p>
     </div>
 
@@ -751,7 +751,7 @@
             <span class="pill pill-vaza">Fluxo desigual</span>
           </div>
           <p style="font-size:14px;">
-            Rastreia <strong>Origem → Gênero → Destino</strong> (Fornecedores Compartilhados, Campanha Direta, Repasses e Direção Partidária), expondo a dependência quase exclusiva da verba pública entre mulheres.
+            Rastreia <strong>Origem → Gênero → Destino</strong> (Fornecedores Compartilhados, Campanha Direta, Repasses e Direção Partidária) e mostra como o caixa feminino depende quase só da verba pública.
           </p>
         </div>
       </div>
@@ -787,7 +787,7 @@
           <ul class="clean">
             <li>Na largada, os 10 maiores partidos cumprem a cota (<strong>32,4% a 37,5%</strong>; Brasil: <strong>34,2%</strong>).</li>
             <li>A queda brusca ocorre já nos <strong>votos nominais (−14,5 p.p.</strong> nos grandes partidos; Brasil: <strong>20,8%</strong>).</li>
-            <li>Dos votos às cadeiras (<strong>17,9%</strong>), o recuo é de apenas <strong>3,0 p.p.</strong> — o funil fecha na urna, não nas sobras.</li>
+            <li>Dos votos às cadeiras (<strong>17,9%</strong>), o recuo é de apenas <strong>3,0 p.p.</strong>: o funil fecha na urna, não nas sobras.</li>
           </ul>
         </div>
 
@@ -834,7 +834,7 @@
           <ul class="clean" style="margin-top:6px;">
             <li><strong>Migração tática confirmada (H8):</strong> contas zeradas caem de <strong>6,2% (2018) → 5,5% (2022) → 4,5% (2026)</strong>, enquanto repasses padronizados em lote (≥3 idênticos) sobem de <strong>28,0% → 35,6% → 39,0%</strong>.</li>
             <li><strong>Convergência entre gêneros (H6):</strong> votação residual (≤10 votos) era <strong>5,3× maior em mulheres em 2018</strong> (3,2% vs. 0,6%), mas se aproxima em 2022 e empata em lotes padronizados em 2026 (<strong>39,0%</strong>).</li>
-            <li><strong>Rigor metodológico:</strong> o 3º critério da Súmula 73 (<em>ausência de atos de campanha na rua</em>) não existe nos CSVs do TSE — logo, o diagnóstico contábil isolado é honestamente marcado como <strong>Inconclusivo</strong>.</li>
+            <li><strong>Limite da base:</strong> o 3º critério da Súmula 73 (<em>ausência de atos de campanha na rua</em>) não consta nos CSVs do TSE; sem ele, classificamos o diagnóstico contábil como <strong>Inconclusivo</strong>.</li>
           </ul>
         </div>
         <div class="card card--warm">
@@ -900,8 +900,8 @@
         <h3>Dificuldades Enfrentadas</h3>
         <ul class="clean">
           <li><strong>Escala e integridade dos CSVs do TSE (~42 GB):</strong> joins 1:N entre candidaturas, zonas eleitorais e receitas exigiram agregação prévia em DuckDB e checagem automatizada de zero inflação.</li>
-          <li><strong>Mudança de regra entre ciclos:</strong> 2018 usava <em>coligações</em> proporcionais, enquanto 2022/2026 usam <em>federações</em> — exigindo separação metodológica clara.</li>
-          <li><strong>Rigor ético e jurídico (LGPD / Súmula 73):</strong> evitar acusação individual exigiu anonimização completa na base web e rotulagem honesta de estados <em>Inconclusivos</em>.</li>
+          <li><strong>Mudança de regra entre ciclos:</strong> 2018 ainda tinha <em>coligações</em> proporcionais, enquanto 2022 e 2026 operam sob <em>federações</em>, o que exigiu separar os dois regimes.</li>
+          <li><strong>Rigor ético e jurídico (LGPD / Súmula 73):</strong> evitar acusação individual exigiu anonimizar toda a base web e manter o selo <em>Inconclusivo</em> quando faltam dados de campanha na rua.</li>
         </ul>
       </div>
 
@@ -910,7 +910,7 @@
         <ul class="clean">
           <li><strong>Um único motor (D3.js v7):</strong> unificar todos os gráficos em D3 (em vez de misturar Vega-Lite) garantiu constância de objeto no <em>scrollytelling</em> e paleta semântica única.</li>
           <li><strong>Menos ruído, mais resposta:</strong> substituímos o grafo bipartido da UI pelo <strong>Sankey em 3 colunas</strong>, o boxplot pelo <strong>Slopegraph 30%–33% vs. &gt;33%</strong> e coordenadas paralelas pelo <strong>Mapa dual (Rankings + Etapa Crítica)</strong>.</li>
-          <li><strong>Testes automatizados salvam a entrega:</strong> <code>pytest</code> + <code>Puppeteer E2E</code> garantiram zero regressão visual e responsividade até a versão final.</li>
+          <li><strong>Testes automatizados desde cedo:</strong> <code>pytest</code> e <code>Puppeteer E2E</code> impediram regressões nos cálculos e no layout em desktop e mobile.</li>
         </ul>
       </div>
     </div>

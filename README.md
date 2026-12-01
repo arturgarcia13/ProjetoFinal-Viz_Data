@@ -3,10 +3,10 @@
 Aplicação Web interativa em **Scrollytelling** e pipeline reprodutível de dados eleitorais do TSE (2022 como baseline principal, 2026 como comparativo direto e 2018 como referência auxiliar), investigando o cumprimento da cota de gênero de 30% nas eleições para **Deputado Federal e Deputado Estadual** em cinco atos:
 
 1. **No Papel (P1 / H1):** cumprimento formal vs. teto burocrático (30%–33%).
-2. **No Dinheiro (P2 / H2–H4):** mediana por partido e fonte, proporcionalidade do Fundo Público (FEFC + FP), Sankey e rede de fornecedores-hub.
-3. **Na Urna (P3 / H5):** funil de conversão em 3 etapas (`% Candidatas → % Votos Nominais → % Eleitas`).
-4. **A Fraude Oculta (P4 / H6–H8):** sinais acumulados, concentração no piso e evolução tática 2022 → 2026.
-5. **Geografia da Exclusão (P5 / H9):** mapa crítico por UF e coordenadas paralelas pelos 5 eixos.
+2. **No Dinheiro (P2 / H2–H4):** mediana por partido e fonte, razão Pública vs. Privada, proporcionalidade do Fundo Público (FEFC + FP) e Sankey interativo em 3 colunas (Origem → Gênero → Destinos).
+3. **Na Urna (P3 / H5 e H7):** funil de conversão em 3 etapas (`% Candidatas → % Votos Nominais → % Eleitas`) e slopegraph comparando chapas em `30%–33%` vs. `>33%`.
+4. **Sinais de Alerta (P4 / H6 e H8):** votação residual, conta zerada e repasses em lote padronizado entre 2018, 2022 e 2026.
+5. **No Território (P5 / H9):** mapa coroplético das 27 UFs em dois modos (Rankings + Etapa Crítica por UF e por Partido) e comparador direto entre estados.
 
 ## Estrutura do Repositório
 

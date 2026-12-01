@@ -693,15 +693,10 @@ function update() {
   if (h5.byParty.length > 0) {
     const minCand = Math.min(...h5.byParty.map((p) => p.pctCandF));
     const maxCand = Math.max(...h5.byParty.map((p) => p.pctCandF));
-    const meanDropUrnaPP = (h5.byParty.reduce((acc, p) => acc + (p.pctCandF - p.pctVotosF), 0) / h5.byParty.length) * 100;
-    const finalDropPP = Math.abs((h5.pctVotosF - h5.pctEleitasF) * 100);
     setText('h5-s0-range', `${fmtPct(minCand)} e ${fmtPct(maxCand)}`);
-    setText('h5-s1-drop', `${meanDropUrnaPP.toFixed(1).replace('.', ',')} p.p.`);
     setText('h5-s2-eleitas', fmtPct(h5.pctEleitasF));
     setText('h5-s2-cand', fmtPct(h5.pctCandF));
-    setText('h5-s2-finaldrop', `${finalDropPP.toFixed(1).replace('.', ',')} p.p.`);
   }
-  const dropVoteCount = h5.byParty.filter((p) => p.pctVotosF < p.pctCandF * 0.78).length;
   const elect30Count = h5.byParty.filter((p) => p.pctEleitasF >= 0.30).length;
   const syncH5Title = (stepIdx) => {
     const allStartAbove30 = h5.byParty.every((p) => p.pctCandF >= 0.30);
@@ -711,8 +706,6 @@ function update() {
       setText('title-h5', allStartAbove30
         ? `Nos ${h5.byParty.length} maiores partidos, as candidatas largam acima dos 30%`
         : `Nos ${h5.byParty.length} maiores partidos (${state.h5Year}), as candidatas largam com média de ${fmtPct(h5.pctCandF)}`);
-    } else if (stepIdx === 1) {
-      setText('title-h5', `Em ${state.h5Year}, a participação feminina despenca em ${dropVoteCount} dos ${h5.byParty.length} maiores partidos já nos votos nominais`);
     } else {
       setText('title-h5', elect30Count === 0
         ? `Em ${state.h5Year}, nenhum dos ${h5.byParty.length} maiores partidos elegeu 30% de mulheres`

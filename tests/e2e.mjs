@@ -619,6 +619,8 @@ if (await page.$('#view-h5-group')) {
 const h5Check = await page.evaluate(() => ({
   annotations: document.querySelectorAll('#canvas-h5 svg .direct-annotation').length,
   legendItems: document.querySelectorAll('#sec-h5 .inline-legend .legend-item').length,
+  stepCards: document.querySelectorAll('#sec-h5 .step-card').length,
+  votosBars: document.querySelectorAll('#canvas-h5 .h5-bar-votos').length,
   refIsLast: document.querySelector('#canvas-h5 svg > g')?.lastElementChild?.classList.contains('h5-ref-overlay'),
   brasilColCount: document.querySelectorAll('#canvas-h5 .h5-ref-col').length,
   firstPartyLabel: document.querySelector('#canvas-h5 .h5-party-label')?.textContent?.trim() || '',
@@ -628,7 +630,9 @@ const h5Check = await page.evaluate(() => ({
 }));
 if (
   h5Check.annotations !== 0
-  || h5Check.legendItems !== 3
+  || h5Check.legendItems !== 2
+  || h5Check.stepCards !== 2
+  || h5Check.votosBars !== 0
   || !h5Check.refIsLast
   || h5Check.brasilColCount !== 1
   || h5Check.firstPartyLabel !== 'BRASIL'
@@ -636,7 +640,7 @@ if (
   || h5Check.eleitasFill !== '#D946BE'
   || !h5Check.titleText.includes('elegeu 30%')
 ) {
-  throw new Error(`H5 inválido (coluna BRASIL fixa, referência sobre colunas, Eleitas rosa #D946BE, legenda e título): ${JSON.stringify(h5Check)}`);
+  throw new Error(`H5 inválido (2 etapas Candidatas/Eleitas, 2 passos, coluna BRASIL fixa, referência sobre colunas, Eleitas rosa #D946BE, legenda e título): ${JSON.stringify(h5Check)}`);
 }
 await assertUnifiedHover('#canvas-h5 .h5-party-row', '#canvas-h5', 0);
 await page.click('[data-h5-year="2026"]');

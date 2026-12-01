@@ -1644,6 +1644,10 @@ dialog.methodology-dialog::backdrop {
   margin-bottom: 0.55rem;
 }
 
+.chart-controls-bar.align-end {
+  justify-content: flex-end;
+}
+
 .controls-cluster {
   display: flex;
   gap: 0.45rem;

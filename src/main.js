@@ -46,6 +46,7 @@ const state = {
   h2DiffYear: 2022,
   h3Cargo: 'all',
   h3CargoLocked: false,
+  h4Year: 2022,
   h6Year: 2026,
   h6UserLocked: false,
   limiarUnit: 'chapa',
@@ -255,6 +256,9 @@ function syncStepControlsVisibility(chartKey, idx) {
       });
     }
   }
+  if (chartKey === 'h4') {
+    document.getElementById('controls-h4')?.classList.toggle('is-hidden', idx < 1);
+  }
   if (chartKey === 'h6') {
     const ctrl = document.getElementById('controls-h6');
     const menLeg = document.getElementById('legend-h6-men');
@@ -320,6 +324,7 @@ function syncRecorteChip() {
       if (k === 'year') {
         state.year = 2022;
         state.h2DiffYear = 2022;
+        state.h4Year = 2022;
         state.ato5Year = 2022;
         state.limiarYear = 2022;
         state.h6Year = 2026;
@@ -327,6 +332,7 @@ function syncRecorteChip() {
         const ySel = document.getElementById('filter-year');
         if (ySel) ySel.value = '2022';
         document.querySelectorAll('[data-h2-diff-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h2DiffYear) === 2022));
+        document.querySelectorAll('[data-h4-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h4Year) === 2022));
         document.querySelectorAll('[data-ato5-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.ato5Year) === 2022));
         document.querySelectorAll('[data-limiar-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.limiarYear) === 2022));
         document.querySelectorAll('[data-h6-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h6Year) === 2026));
@@ -664,12 +670,14 @@ function update() {
   R.h3();
 
   // H4 (Sankey interativo em 3 colunas: Origem -> Gênero -> Destinos separados)
-  const h4Rows = getScopedRows({ year: state.year });
+  const h4Rows = getScopedRows({ year: state.h4Year });
   const h4Sankey = computeH4Sankey1000(h4Rows);
-  setText('title-h4', `Entre candidaturas aptas (${state.year}), ${fmtPctDirect(h4Sankey.sharedPct, 1)} dos gastos vão para fornecedores compartilhados e ${fmtPctDirect(h4Sankey.directPct, 1)} para campanha direta`);
+  setText('recorte-h4-label', `${state.h4Year} · Candidaturas Aptas · Origem → Gênero → Destino · Prestação de Contas TSE`);
+  setText('title-h4', `Entre candidaturas aptas (${state.h4Year}), ${fmtPctDirect(h4Sankey.sharedPct, 1)} dos gastos vão para fornecedores compartilhados e ${fmtPctDirect(h4Sankey.directPct, 1)} para campanha direta`);
 
   const cH4 = document.getElementById('canvas-h4');
   R.h4 = (step = stepOf('h4'), prevStep = stepOf('h4')) => {
+    syncStepControlsVisibility('h4', step);
     renderH4Sankey(cH4, h4Sankey, { step, prevStep, width: getCanvasWidth(cH4) });
   };
   R.h4();
@@ -977,6 +985,14 @@ function bindEvents() {
     });
   });
 
+  document.querySelectorAll('[data-h4-year]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.h4Year = Number(btn.dataset.h4Year);
+      document.querySelectorAll('[data-h4-year]').forEach((b) => b.classList.toggle('active', b === btn));
+      update();
+    });
+  });
+
   document.querySelectorAll('[data-h6-year]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.h6Year = Number(btn.dataset.h6Year);
@@ -1050,7 +1066,9 @@ function bindEvents() {
     state.year = Number(e.target.value);
     if (state.year === 2022 || state.year === 2026) {
       state.h2DiffYear = state.year;
+      state.h4Year = state.year;
       document.querySelectorAll('[data-h2-diff-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h2DiffYear) === state.h2DiffYear));
+      document.querySelectorAll('[data-h4-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h4Year) === state.h4Year));
     }
     state.ato5Year = state.year;
     state.limiarYear = state.year;
@@ -1101,6 +1119,7 @@ function bindEvents() {
     state.h2DiffYear = 2022;
     state.h3Cargo = 'all';
     state.h3CargoLocked = false;
+    state.h4Year = 2022;
     state.h6Year = 2026;
     state.h6UserLocked = false;
     state.limiarUnit = 'chapa';
@@ -1122,8 +1141,9 @@ function bindEvents() {
     if (thr) thr.value = '10';
     setText('threshold-out', '10');
     syncH1ModeButtons();
-    ['h1', 'h3', 'h6'].forEach((k) => syncStepControlsVisibility(k, stepOf(k)));
+    ['h1', 'h3', 'h4', 'h6'].forEach((k) => syncStepControlsVisibility(k, stepOf(k)));
     document.querySelectorAll('[data-h2-diff-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h2DiffYear) === 2022));
+    document.querySelectorAll('[data-h4-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h4Year) === 2022));
     document.querySelectorAll('[data-limiar-unit]').forEach((b) => b.classList.toggle('active', b.dataset.limiarUnit === 'chapa'));
     document.querySelectorAll('[data-limiar-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.limiarYear) === 2022));
     document.querySelectorAll('[data-ato5-cargo]').forEach((b) => b.classList.toggle('active', b.dataset.ato5Cargo === 'all'));

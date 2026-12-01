@@ -525,17 +525,24 @@
             <p>
               Rastreamos separadamente cada destino da despesa entre mulheres e homens: <span class="hl-pink">Fornecedores Compartilhados</span>, <strong>Campanha Direta</strong>, <strong>Repasses a Candidaturas</strong> e <strong>Direção Partidária</strong>. Passe o cursor sobre qualquer fluxo ou bloco para ver os valores.
             </p>
-            <div class="diag-slot" id="verdict-h4"><span class="diag-pill diag-vaza">Diagnóstico: Fluxo desigual por gênero</span></div>
           </article>
         </div>
 
         <div class="scrolly-stage">
           <div class="chart-meta-row">
-            <span class="chart-recorte-label active-recorte-text">Candidaturas Aptas · Origem → Gênero → Destino · Prestação de Contas TSE</span>
+            <span class="chart-recorte-label" id="recorte-h4-label">2022 · Candidaturas Aptas · Origem → Gênero → Destino · Prestação de Contas TSE</span>
           </div>
           <h3 class="chart-conclusive-title" id="title-h4">
             Fluxo de recursos entre Fundo Público, Recursos Privados, gênero e destinos do gasto
           </h3>
+          <div class="chart-controls-bar is-hidden" id="controls-h4">
+            <div class="controls-cluster">
+              <div class="segmented-group" id="h4-year-group" role="group" aria-label="Ano do fluxo de gastos (Sankey)">
+                <button type="button" class="segmented-btn active" data-h4-year="2022">2022</button>
+                <button type="button" class="segmented-btn" data-h4-year="2026">2026</button>
+              </div>
+            </div>
+          </div>
           <div class="svg-holder" id="canvas-h4"></div>
         </div>
       </section>

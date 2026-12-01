@@ -575,16 +575,28 @@ if (
   throw new Error(`H4 Sankey só gênero inválido: ${JSON.stringify(h4Check)}`);
 }
 const h4Dots = await page.$$('#sec-h4 .step-dot');
-await h4Dots[0].click(); // Passo 0: Coluna 3 oculta no mesmo SVG
+await h4Dots[0].click(); // Passo 0: Coluna 3 oculta no mesmo SVG e toggle de ano oculto
 const h4Step0 = await page.evaluate(() => ({
   sameSvg: window.__h4SvgRef === document.querySelector('#canvas-h4 svg.h4-sankey-svg'),
   col3Hidden: document.querySelector('#canvas-h4 .h4-col3-links')?.getAttribute('aria-hidden') === 'true',
   col3Tabindex: document.querySelector('#canvas-h4 .h4-link-12')?.getAttribute('tabindex'),
+  yearToggleHidden: document.getElementById('controls-h4')?.classList.contains('is-hidden'),
+  hasVerdict: Boolean(document.getElementById('verdict-h4')),
 }));
-if (!h4Step0.sameSvg || !h4Step0.col3Hidden || h4Step0.col3Tabindex !== '-1') {
-  throw new Error(`H4 Passo 1 (step 0) deveria preservar <svg> e ocultar Coluna 3: ${JSON.stringify(h4Step0)}`);
+if (!h4Step0.sameSvg || !h4Step0.col3Hidden || h4Step0.col3Tabindex !== '-1' || !h4Step0.yearToggleHidden || h4Step0.hasVerdict) {
+  throw new Error(`H4 Passo 1 (step 0) inválido: ${JSON.stringify(h4Step0)}`);
 }
-await h4Dots[1].click(); // Volta ao Passo 2 (step 1)
+await h4Dots[1].click(); // Volta ao Passo 2 (step 1): toggle 2022/2026 visível
+await page.click('[data-h4-year="2026"]');
+const h4Year26 = await page.evaluate(() => ({
+  toggleVisible: !document.getElementById('controls-h4')?.classList.contains('is-hidden'),
+  title: document.getElementById('title-h4')?.textContent?.trim() || '',
+  recorte: document.getElementById('recorte-h4-label')?.textContent?.trim() || '',
+}));
+if (!h4Year26.toggleVisible || !h4Year26.title.includes('2026') || !h4Year26.recorte.includes('2026')) {
+  throw new Error(`H4 toggle 2026 no último card inválido: ${JSON.stringify(h4Year26)}`);
+}
+await page.click('[data-h4-year="2022"]');
 await assertUnifiedHover('#canvas-h4 .h4-link-12[data-source="f"][data-target="direct"]', '#canvas-h4', 0);
 await assertUnifiedHover('#canvas-h4 .h4-link-12[data-source="m"][data-target="direct"]', '#canvas-h4', 0);
 await assertUnifiedHover('#canvas-h4 .h4-node[data-node-id="party"]', '#canvas-h4', 0);

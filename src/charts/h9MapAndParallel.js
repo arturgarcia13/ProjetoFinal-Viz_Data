@@ -666,49 +666,66 @@ export function renderAto5MapStage(
 
       if ((!COMPACT_SET.has(uf) || uf === 'DF') && Number.isFinite(centroid[0]) && Number.isFinite(centroid[1])) {
         if (uf === 'DF') {
-          const dx = Math.round(svgW * 0.055);
-          const dy = -Math.round(svgW * 0.052);
-          const lx = centroid[0] + dx;
-          const ly = centroid[1] + dy;
+          const lx = Math.round(svgW * 0.835);
+          const ly = Math.round(centroid[1] + svgW * 0.028);
+          const targetX = centroid[0] - lx;
+          const targetY = centroid[1] - ly;
+          const lineStartX = -4;
+          const lineStartY = 0;
+          const ang = Math.atan2(targetY - lineStartY, targetX - lineStartX);
+          const tipX = targetX - Math.cos(ang) * 4;
+          const tipY = targetY - Math.sin(ang) * 4;
+          const headLen = 5.5;
+          const p1x = tipX - headLen * Math.cos(ang - 0.48);
+          const p1y = tipY - headLen * Math.sin(ang - 0.48);
+          const p2x = tipX - headLen * Math.cos(ang + 0.48);
+          const p2y = tipY - headLen * Math.sin(ang + 0.48);
+
           const lblG = labelLayer.append('g')
             .attr('class', 'ato5-df-callout')
             .attr('transform', `translate(${lx}, ${ly})`);
           lblG.append('line')
             .attr('class', 'ato5-df-arrow-line')
-            .attr('x1', -8)
-            .attr('y1', 4)
-            .attr('x2', -dx + 2)
-            .attr('y2', -dy - 2)
+            .attr('x1', lineStartX)
+            .attr('y1', lineStartY)
+            .attr('x2', tipX)
+            .attr('y2', tipY)
             .attr('stroke', SEMANTIC_PALETTE.ink)
-            .attr('stroke-width', 1.3)
+            .attr('stroke-width', 1.35)
             .attr('stroke-linecap', 'round');
+          lblG.append('polygon')
+            .attr('class', 'ato5-df-arrow-head')
+            .attr('points', `${tipX.toFixed(1)},${tipY.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}`)
+            .attr('fill', SEMANTIC_PALETTE.ink);
           lblG.append('circle')
-            .attr('cx', -dx)
-            .attr('cy', -dy)
+            .attr('cx', targetX)
+            .attr('cy', targetY)
             .attr('r', 2.4)
             .attr('fill', SEMANTIC_PALETTE.ink)
             .attr('stroke', '#FFFFFF')
             .attr('stroke-width', 0.8);
           const ufTxt = lblG.append('text')
             .attr('class', 'ato5-lbl-uf')
-            .attr('text-anchor', 'middle')
+            .attr('text-anchor', 'start')
+            .attr('x', 0)
             .attr('dy', '3')
-            .attr('font-size', svgW < 380 ? 8.5 : 9.5)
+            .attr('font-size', svgW < 380 ? 8.8 : 10)
             .attr('font-weight', 800)
             .attr('fill', SEMANTIC_PALETTE.ink)
             .attr('paint-order', 'stroke')
-            .attr('stroke', 'rgba(255,255,255,0.92)')
+            .attr('stroke', 'rgba(255,255,255,0.95)')
             .attr('stroke-width', 3)
             .text('DF');
           const subTxt = lblG.append('text')
             .attr('class', 'ato5-lbl-sub')
-            .attr('text-anchor', 'middle')
-            .attr('dy', '11')
-            .attr('font-size', 7.6)
+            .attr('text-anchor', 'start')
+            .attr('x', 0)
+            .attr('dy', '13')
+            .attr('font-size', 8)
             .attr('font-weight', 800)
             .attr('fill', SEMANTIC_PALETTE.femaleText)
             .attr('paint-order', 'stroke')
-            .attr('stroke', 'rgba(255,255,255,0.92)')
+            .attr('stroke', 'rgba(255,255,255,0.95)')
             .attr('stroke-width', 2.5)
             .text('');
           labelEls.set(uf, { g: lblG.node(), uf: ufTxt.node(), sub: subTxt.node(), isCallout: true });

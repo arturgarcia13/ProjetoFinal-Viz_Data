@@ -865,9 +865,14 @@ function update() {
   setText('recap-1', state.year === 2018
     ? `Série estrutural de chapas (${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}): 2022 registra ${fmtPctDirect(qVal22, 1)} em 30%–33% (${fmtPctDirect(lt30Cur22, 1)} abaixo de 30%) e 2026 registra ${fmtPctDirect(qVal26, 1)}.`
     : `Em ${leadYr} (${recorteLabel}), ${fmtPctDirect(leadQ, 1)} das chapas ficam entre 30% e 33% (${fmtPctDirect(leadLt30, 1)} abaixo de 30%): o piso funciona como teto.`);
+  const privShareF26 = Math.max(0, 1 - (h2b26.pubShareF || 0));
+  const privShareM26 = Math.max(0, 1 - (h2b26.pubShareM || 0));
+  const privContrastText = h2DiffData.hasPartyData
+    ? ` No contraste por origem (${state.h2DiffYear}), elas igualam ou superam homens no Fundo Público em ${pubGe1Count} de ${h2DiffParties.length} siglas, mas ficam atrás nos Recursos Privados/Próprios em ${privBelowCount} (${fmtPct(privShareF26)} do caixa feminino vs. ${fmtPct(privShareM26)} dos homens em 2026).`
+    : ` Já os Recursos Privados/Próprios somam apenas ${fmtPct(privShareF26)} do caixa feminino em 2026 contra ${fmtPct(privShareM26)} entre homens.`;
   setText('recap-2', ratioValid.length > 0
-    ? `Em ${belowParity26Count} de ${ratioValid.length} maiores partidos (2026), mulheres seguem com mediana menor; o Fundo Público soma ${fmtPct(h2b22.pubShareF)} (2022) e ${fmtPct(h2b26.pubShareF)} (2026) entre mulheres.`
-    : `Sem partidos com amostra mínima em 2022–2026 para o dumbbell; o Fundo Público soma ${fmtPct(h2b22.pubShareF)} (2022) e ${fmtPct(h2b26.pubShareF)} (2026) entre mulheres.`);
+    ? `Em ${belowParity26Count} de ${ratioValid.length} maiores partidos (2026), mulheres seguem com mediana menor; o Fundo Público soma ${fmtPct(h2b22.pubShareF)} (2022) e ${fmtPct(h2b26.pubShareF)} (2026) entre mulheres.${privContrastText}`
+    : `Sem partidos com amostra mínima em 2022–2026 para o dumbbell; o Fundo Público soma ${fmtPct(h2b22.pubShareF)} (2022) e ${fmtPct(h2b26.pubShareF)} (2026) entre mulheres.${privContrastText}`);
   setText('recap-3', `Em ${state.year}, mulheres são ${fmtPct(statsH5.pctCandF)} das candidatas, ${fmtPct(statsH5.pctVotosF)} dos votos e ${fmtPct(statsH5.pctEleitasF)} das eleitas; no recorte ${state.limiarYear}, >33% atinge ${fmtPctDirect(limiarData.above.pctEleitasF, 1)} vs. ${fmtPctDirect(limiarData.floor.pctEleitasF, 1)} em 30%–33%.`);
   setText('recap-4', `Em ${state.year} (≤${state.threshold} votos): votação residual ${fmtPct(r6F.sigA / (r6F.n || 1))} F vs. ${fmtPct(r6M.sigA / (r6M.n || 1))} M; conta zerada ${fmtPct(r6F.sigB / (r6F.n || 1))} vs. ${fmtPct(r6M.sigB / (r6M.n || 1))}; lote padronizado ${fmtPct(r6F.sigC / (r6F.n || 1))} vs. ${fmtPct(r6M.sigC / (r6M.n || 1))}.`);
   setText('recap-5', `Em ${state.ato5Year} (${cargoTagAto5}), lideram em eleitas ${top3Text}; na razão da mediana lidera ${medRatioTop ? `${medRatioTop.uf} (${medRatioTop.medRatio.toFixed(2).replace('.', ',')}×)` : '—'}.`);

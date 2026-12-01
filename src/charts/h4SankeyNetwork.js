@@ -511,19 +511,31 @@ export function renderH4Sankey(container, sankeyData, { step = 1, prevStep = 1, 
         .style('opacity', 1);
 
       labelGroup.interrupt()
-        .style('opacity', 0)
-        .attr('transform', 'translate(-8, 0)')
-        .transition()
-        .duration(animDur(320))
-        .delay(animDelay(410 + idx * 55))
-        .ease(MOTION.easeOut)
-        .style('opacity', 1)
-        .attr('transform', 'translate(0, 0)');
+        .style('display', showCol3 ? 'none' : null)
+        .attr('aria-hidden', showCol3 ? 'true' : null)
+        .style('opacity', showCol3 ? 0 : 0)
+        .attr('transform', 'translate(-8, 0)');
+      if (!showCol3) {
+        labelGroup.transition()
+          .duration(animDur(320))
+          .delay(animDelay(410 + idx * 55))
+          .ease(MOTION.easeOut)
+          .style('opacity', 1)
+          .attr('transform', 'translate(0, 0)');
+      }
     });
   } else {
-    [...st.col0Recs, ...st.col1Recs].forEach(({ n, rect, labelGroup }) => {
+    st.col0Recs.forEach(({ n, rect, labelGroup }) => {
       rect.interrupt().attr('y', n.y).attr('height', n.h).style('opacity', 1);
       labelGroup.interrupt().style('opacity', 1).attr('transform', 'translate(0, 0)');
+    });
+    st.col1Recs.forEach(({ n, rect, labelGroup }) => {
+      rect.interrupt().attr('y', n.y).attr('height', n.h).style('opacity', 1);
+      labelGroup.interrupt()
+        .style('display', showCol3 ? 'none' : null)
+        .attr('aria-hidden', showCol3 ? 'true' : null)
+        .style('opacity', showCol3 ? 0 : 1)
+        .attr('transform', 'translate(0, 0)');
     });
     st.col0Nodes.forEach((n) => {
       st.clip01Rects.get(n.id)?.interrupt().attr('width', st.span01);

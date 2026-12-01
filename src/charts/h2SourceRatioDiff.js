@@ -45,13 +45,9 @@ export function renderH2SourceRatioDiff(
   const valColW = isCompact ? 56 : 74;
   const pillW = Math.min(valColW, isCompact ? 52 : 62);
   const pillH = isCompact ? 18 : 20;
-  const approxW = Math.max(120, width - leftMargin - (valColW + 12));
-  const tmpScale = d3.scaleLinear().domain([xMin, xMax]).range([0, approxW]);
-  const approxParityX = Math.max(0, Math.min(approxW, tmpScale(1.0)));
-  const useTopQuadHeader = isCompact || approxParityX < 165 || (approxW - approxParityX) < 165;
 
   const margin = {
-    top: useTopQuadHeader ? (isCompact ? 78 : 68) : 56,
+    top: isCompact ? 62 : 56,
     right: valColW + 12,
     bottom: 48,
     left: leftMargin,
@@ -107,77 +103,54 @@ export function renderH2SourceRatioDiff(
       .attr('fill', 'rgba(0, 125, 91, 0.07)');
   }
 
-  if (isCompact) {
-    const headerX = -margin.left + 4;
-    quadG.append('text')
-      .attr('x', headerX)
-      .attr('y', -62)
-      .attr('text-anchor', 'start')
-      .attr('fill', SEMANTIC_PALETTE.privStroke)
-      .style('font-size', '9.2px')
-      .style('font-weight', '700')
-      .text('< 1,0×: Homens têm mediana maior');
-    quadG.append('text')
-      .attr('x', headerX)
-      .attr('y', -49)
-      .attr('text-anchor', 'start')
-      .attr('fill', SEMANTIC_PALETTE.emerald)
-      .style('font-size', '9.2px')
-      .style('font-weight', '700')
-      .text('> 1,0×: Mulheres têm mediana maior');
-  } else if (useTopQuadHeader) {
-    const startX = -margin.left + 4;
-    const endX = W + valColW;
-    quadG.append('text')
-      .attr('x', startX)
-      .attr('y', -50)
-      .attr('text-anchor', 'start')
-      .attr('fill', SEMANTIC_PALETTE.privStroke)
-      .style('font-size', '10px')
-      .style('font-weight', '700')
-      .text('← < 1,0×: Homens têm mediana maior');
-    quadG.append('text')
-      .attr('x', endX)
-      .attr('y', -50)
-      .attr('text-anchor', 'end')
-      .attr('fill', SEMANTIC_PALETTE.emerald)
-      .style('font-size', '10px')
-      .style('font-weight', '700')
-      .text('> 1,0×: Mulheres têm mediana maior →');
-  } else {
-    quadG.append('text')
-      .attr('x', 6)
-      .attr('y', -14)
-      .attr('text-anchor', 'start')
-      .attr('fill', SEMANTIC_PALETTE.privStroke)
-      .style('font-size', '10px')
-      .style('font-weight', '700')
-      .text('← Homens têm mediana maior');
-    quadG.append('text')
-      .attr('x', W - 6)
-      .attr('y', -14)
-      .attr('text-anchor', 'end')
-      .attr('fill', SEMANTIC_PALETTE.emerald)
-      .style('font-size', '10px')
-      .style('font-weight', '700')
-      .text('Mulheres têm mediana maior →');
-  }
+  const headerRowY = -12;
+  const refRowY = -36;
 
-  // Linha vertical 1,0×
+  // Rótulos direcionais estritamente dentro da área de plotagem [0, W], na mesma linha de Partido e Diferença
+  const leftLabelText = leftW >= 188
+    ? '← < 1,0×: Homens têm mediana maior'
+    : (leftW >= 132 ? '← < 1,0×: Homens maiores' : '← < 1,0× (H)');
+  const rightLabelText = rightW >= 192
+    ? '> 1,0×: Mulheres têm mediana maior →'
+    : (rightW >= 136 ? '> 1,0×: Mulheres maiores →' : '> 1,0× (M) →');
+
+  quadG.append('text')
+    .attr('class', 'h2-diff-quad-left')
+    .attr('x', Math.min(6, leftW / 2))
+    .attr('y', headerRowY)
+    .attr('text-anchor', 'start')
+    .attr('fill', SEMANTIC_PALETTE.privStroke)
+    .style('font-size', isCompact ? '8.5px' : '9.4px')
+    .style('font-weight', '700')
+    .text(leftLabelText);
+
+  quadG.append('text')
+    .attr('class', 'h2-diff-quad-right')
+    .attr('x', Math.max(parityX + 6, W - 6))
+    .attr('y', headerRowY)
+    .attr('text-anchor', 'end')
+    .attr('fill', SEMANTIC_PALETTE.emerald)
+    .style('font-size', isCompact ? '8.5px' : '9.4px')
+    .style('font-weight', '700')
+    .text(rightLabelText);
+
+  // Linha vertical 1,0× com rótulo centralizado em linha superior dedicada
   quadG.append('line')
+    .attr('class', 'h2-diff-parity-line')
     .attr('x1', parityX)
     .attr('x2', parityX)
-    .attr('y1', useTopQuadHeader ? -18 : -26)
+    .attr('y1', -26)
     .attr('y2', chartH)
     .attr('stroke', SEMANTIC_PALETTE.emerald)
     .attr('stroke-opacity', 0.6)
     .attr('stroke-width', 1.6);
 
-  const refAnchor = parityX < 75 ? 'start' : (parityX > W - 75 ? 'end' : 'middle');
-  const refLabelX = parityX < 75 ? Math.max(2, parityX) : (parityX > W - 75 ? Math.min(W, parityX) : parityX);
+  const refAnchor = parityX < 68 ? 'start' : (parityX > W - 68 ? 'end' : 'middle');
+  const refLabelX = parityX < 68 ? Math.max(2, parityX) : (parityX > W - 68 ? Math.min(W, parityX) : parityX);
   quadG.append('text')
+    .attr('class', 'h2-diff-parity-label')
     .attr('x', refLabelX)
-    .attr('y', useTopQuadHeader ? (isCompact ? -27 : -30) : -34)
+    .attr('y', refRowY)
     .attr('text-anchor', refAnchor)
     .attr('fill', SEMANTIC_PALETTE.emerald)
     .style('font-size', isCompact ? '9.2px' : '10px')
@@ -188,7 +161,7 @@ export function renderH2SourceRatioDiff(
   g.append('text')
     .attr('class', 'h2-diff-y-header')
     .attr('x', isCompact ? -10 : -12)
-    .attr('y', useTopQuadHeader ? -10 : -14)
+    .attr('y', headerRowY)
     .attr('text-anchor', 'end')
     .attr('fill', SEMANTIC_PALETTE.muted)
     .style('font-size', isCompact ? '9.2px' : '10px')
@@ -219,7 +192,7 @@ export function renderH2SourceRatioDiff(
   g.append('text')
     .attr('class', 'h2-diff-col-header')
     .attr('x', pillCenterX)
-    .attr('y', useTopQuadHeader ? -10 : -14)
+    .attr('y', headerRowY)
     .attr('text-anchor', 'middle')
     .attr('fill', SEMANTIC_PALETTE.muted)
     .style('font-size', isCompact ? '9.2px' : '10px')

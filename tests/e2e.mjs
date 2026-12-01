@@ -369,12 +369,12 @@ if (h2Comp3.rows !== 0 || h2Comp3.y22 !== 2 || h2Comp3.y26 !== 0) {
   throw new Error(`H2 Passo 3 deveria exibir apenas composição 2022, obteve ${JSON.stringify(h2Comp3)}`);
 }
 
-await h2Dots[0].click(); // Passo 1: Baseline 2022 com legenda 2022/2026
+await h2Dots[0].click(); // Passo 1: sem "Baseline 2022 (F÷M)" e com legenda 2022/2026
 const h2Step1Ui = await page.evaluate(() => ({
   recorte: document.getElementById('recorte-h2-label')?.textContent?.trim() || '',
   legendItems: [...document.querySelectorAll('#legend-h2 .legend-item')].map((el) => el.textContent.trim()),
 }));
-if (!h2Step1Ui.recorte.includes('Baseline 2022') || h2Step1Ui.legendItems.join(',') !== '2022,2026') {
+if (h2Step1Ui.recorte.includes('Baseline 2022') || !h2Step1Ui.recorte.includes('Maiores Partidos') || h2Step1Ui.legendItems.join(',') !== '2022,2026') {
   throw new Error(`H2 Passo 1 inválido: ${JSON.stringify(h2Step1Ui)}`);
 }
 
@@ -750,8 +750,22 @@ if (slopeCheck.panels !== 4 || slopeCheck.lines !== 4 || slopeCheck.dots !== 8) 
   throw new Error(`Gráfico 6 (Slopegraph) inválido: ${JSON.stringify(slopeCheck)}`);
 }
 await assertUnifiedHover('#canvas-limiar .limiar-panel', '#canvas-limiar', 0);
-await page.click('[data-limiar-unit="party"]');
-await page.click('[data-limiar-unit="chapa"]');
+const limiarCtrlCheck = await page.evaluate(() => ({
+  hasUnitCtrl: Boolean(document.getElementById('controls-limiar-unit')),
+  has2018Btn: Boolean(document.querySelector('[data-limiar-year="2018"]')),
+  diagSlotsCount: document.querySelectorAll('.diag-slot, .diag-pill').length,
+}));
+if (limiarCtrlCheck.hasUnitCtrl || limiarCtrlCheck.has2018Btn || limiarCtrlCheck.diagSlotsCount !== 0) {
+  throw new Error(`Controles de Limiar ou remoção global de selos Diagnóstico inválidos: ${JSON.stringify(limiarCtrlCheck)}`);
+}
+await limiarDots[1].click();
+const limiarTitleStep2 = await page.$eval('#title-limiar', (el) => el.textContent.trim());
+if (!limiarTitleStep2.includes('Chapas presas ao piso')) {
+  throw new Error(`Concordância de gênero no Passo 2 do Limiar inválida: ${limiarTitleStep2}`);
+}
+await page.click('[data-limiar-year="2026"]');
+await page.click('[data-limiar-year="2022"]');
+await limiarDots[2].click();
 
 // 6. Ato 5 ("Onde a Cota Vira Voto"): 27 UFs reais, 6 passos (Rankings + Etapa Crítica), Síntese & Comparador recolhidos por padrão, e transição para Etapa Crítica por UF e por Partido
 const h9Check = await page.evaluate(() => ({

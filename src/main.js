@@ -439,17 +439,20 @@ function update() {
   const leadLt30 = leadYr === 2026 ? lt30Cur26 : lt30Cur22;
 
   const syncH1Title = (stepIdx) => {
-    const scopeTxt = `${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}${state.party ? ` · ${state.party}` : ''}`;
+    const isCustomScope = Boolean(state.uf || state.party || state.cargo !== 'all');
+    const scopeSuffix = isCustomScope
+      ? ` (${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}${state.party ? ` · ${state.party}` : ''})`
+      : '';
     if (stepIdx === 0) {
-      setText('title-h1', `As chapas devem registrar no mínimo 30% de mulheres (${scopeTxt})`);
+      setText('title-h1', `As chapas devem registrar no mínimo 30% de mulheres${scopeSuffix}`);
     } else if (stepIdx === 1) {
-      setText('title-h1', qVal22 > 50
-        ? `Mais da metade das chapas (${fmtPctDirect(qVal22, 1)}) para colada no piso de 30%–33% em 2022 (${isApto ? 'Aptas' : 'Registradas'})`
-        : `${fmtPctDirect(qVal22, 1)} das chapas ficam entre 30% e 33% em 2022 (${isApto ? 'Aptas' : 'Registradas'})`);
+      setText('title-h1', qVal22 > 50 && !isCustomScope && !isApto
+        ? 'Mais da metade das chapas para colada no piso, entre 30% e 33%'
+        : `${fmtPctDirect(qVal22, 1)} das chapas ficam entre 30% e 33% em 2022 (${isApto ? 'Aptas' : 'Registradas'})${scopeSuffix}`);
     } else if (stepIdx === 2) {
-      setText('title-h1', `Em 2026 (${isApto ? 'Aptas' : 'Registradas'}), ${fmtPctDirect(gt33Cur26, 1)} rompem os 33%, mas ${fmtPctDirect(qVal26, 1)} ainda param no piso`);
+      setText('title-h1', `Em 2026, mais chapas rompem os 33% (${fmtPctDirect(gt33Cur26, 1)}), mas ${fmtPctDirect(qVal26, 1)} ainda param no piso${scopeSuffix}`);
     } else {
-      setText('title-h1', `Depois da análise do TSE, chapas abaixo de 30% passam de ${fmtPctDirect(lt30Reg22, 1)} para ${fmtPctDirect(lt30Apto22, 1)} (2022) e de ${fmtPctDirect(lt30Reg26, 1)} para ${fmtPctDirect(lt30Apto26, 1)} (2026)`);
+      setText('title-h1', `Depois da análise do TSE, chapas abaixo dos 30% sobem em 2022 (${fmtPctDirect(lt30Reg22, 1)} → ${fmtPctDirect(lt30Apto22, 1)}) e ficam em ${fmtPctDirect(lt30Apto26, 1)} em 2026${scopeSuffix}`);
     }
   };
   syncH1Title(stepOf('h1'));
@@ -499,11 +502,13 @@ function update() {
 
   const h2ScopeSuffix = `${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}${extraBin}`;
   const h2CompScope = state.party ? `${state.party} · ${h2ScopeSuffix}` : `Todos os Partidos · ${h2ScopeSuffix}`;
+  const isCustomH2 = Boolean(state.party || state.uf || state.cargo !== 'all' || state.h1BinFilter);
+  const h2TitleScope = isCustomH2 ? ` (${h2CompScope})` : '';
   const syncH2UI = (stepIdx) => {
     const legEl = document.getElementById('legend-h2');
     const recEl = document.getElementById('recorte-h2-label');
     if (stepIdx >= 3) {
-      setText('title-h2', `Em 2026 (${h2CompScope}), ${fmtPct(h2b26.pubShareF)} da verba das mulheres ainda vem do fundo público versus ${fmtPct(h2b26.pubShareM)} dos homens`);
+      setText('title-h2', `Em 2026${h2TitleScope}, ${fmtPct(h2b26.pubShareF)} da verba das mulheres ainda vem do fundo público versus ${fmtPct(h2b26.pubShareM)} dos homens`);
       if (recEl) recEl.textContent = `${h2CompScope} · Composição da Receita (2022 vs. 2026)`;
       if (legEl) {
         legEl.innerHTML = `
@@ -512,12 +517,12 @@ function update() {
         `;
       }
     } else if (stepIdx === 2) {
-      setText('title-h2', `Em 2022 (${h2CompScope}), ${fmtPct(h2b22.pubShareF)} da verba das mulheres veio do fundo público versus ${fmtPct(h2b22.pubShareM)} dos homens`);
+      setText('title-h2', `Em 2022${h2TitleScope}, ${fmtPct(h2b22.pubShareF)} da verba das mulheres veio do fundo público versus ${fmtPct(h2b22.pubShareM)} dos homens`);
       if (recEl) recEl.textContent = `${h2CompScope} · Composição da Receita (2022)`;
       if (legEl) {
         legEl.innerHTML = `
-          <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> 2022 · Fundo Público (FEFC/FP)</span>
-          <span class="legend-item"><i class="legend-swatch" style="background:#6366F1;border:1px solid #4338CA"></i> 2022 · Recursos Privados / Próprios</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> Fundo Público (FEFC/FP)</span>
+          <span class="legend-item"><i class="legend-swatch" style="background:#6366F1;border:1px solid #4338CA"></i> Recursos Privados / Próprios</span>
         `;
       }
     } else if (stepIdx === 0) {
@@ -573,12 +578,21 @@ function update() {
   setText('recorte-h2-diff-label', `2022 vs. 2026 · ${h2CompScope} (Candidaturas aptas)`);
   const cH2Diff = document.getElementById('canvas-h2-diff');
   R.h2diff = (step = stepOf('h2diff'), prevStep = stepOf('h2diff')) => {
+    const legDiffEl = document.getElementById('legend-h2-diff');
+    if (legDiffEl) {
+      legDiffEl.innerHTML = step >= 1
+        ? `<span class="legend-item"><i class="legend-swatch is-circle" style="background:#6366F1"></i> Recursos Privados / Próprios (F÷M)</span>
+           <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> Fundo Público FEFC+FP (F÷M)</span>
+           <span class="legend-item"><i class="legend-swatch is-circle" style="background:#142620"></i> Diferença (Púb − Priv)</span>`
+        : `<span class="legend-item"><i class="legend-swatch is-circle" style="background:#6366F1"></i> Recursos Privados / Próprios (F÷M)</span>
+           <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> Fundo Público FEFC+FP (F÷M)</span>`;
+    }
     if (!h2DiffData.hasData) {
       setText('title-h2-diff', `Sem amostra suficiente neste recorte (${h2CompScope}) para calcular razões pública e privada`);
     } else if (step === 0) {
-      setText('title-h2-diff', `Fundo Público (${fmtRatioInline(d22?.pubRatio)} → ${fmtRatioInline(d26?.pubRatio)}) vs. Recursos Privados (${fmtRatioInline(d22?.privRatio)} → ${fmtRatioInline(d26?.privRatio)})`);
+      setText('title-h2-diff', `Mulheres superam homens na mediana do Fundo Público (${fmtRatioInline(d22?.pubRatio)} → ${fmtRatioInline(d26?.pubRatio)}), mas despencam no Privado (${fmtRatioInline(d22?.privRatio)} → ${fmtRatioInline(d26?.privRatio)})`);
     } else {
-      setText('title-h2-diff', `Diferença entre razão pública e privada passa de ${fmtDiffInline(d22?.diff)} (2022) para ${fmtDiffInline(d26?.diff)} (2026)`);
+      setText('title-h2-diff', `A diferença entre a razão do Fundo Público e a dos Recursos Privados passa de ${fmtDiffInline(d22?.diff)} em 2022 para ${fmtDiffInline(d26?.diff)} em 2026`);
     }
     renderH2SourceRatioDiff(cH2Diff, h2DiffData, {
       step,
@@ -600,10 +614,16 @@ function update() {
     } else if (step === 0) {
       setText('title-h3', 'Mulheres devem receber ao menos 30% do fundo público e o repasse precisa acompanhar o peso delas na chapa');
     } else if (step === 2) {
-      setText('title-h3', `Em ${CARGO_LABEL[state.h3Cargo]} (${state.year}), mulheres são ${fmtPct(h3.pctCandF)} das candidatas e recebem ${fmtPct(h3.pctPubF)} do fundo público`);
+      if (state.h3Cargo === '6') {
+        setText('title-h3', `Na disputa federal, mulheres são ${fmtPct(h3.pctCandF)} das candidatas, mas recebem só ${fmtPct(h3.pctPubF)} do fundo público`);
+      } else if (state.h3Cargo === '7') {
+        setText('title-h3', `Na disputa estadual, mulheres são ${fmtPct(h3.pctCandF)} das candidatas e recebem ${fmtPct(h3.pctPubF)} do fundo público`);
+      } else {
+        setText('title-h3', `No conjunto das disputas, mulheres são ${fmtPct(h3.pctCandF)} das candidatas e recebem ${fmtPct(h3.pctPubF)} do fundo público`);
+      }
     } else {
       setText('title-h3', h3.subfinancedCount > 0
-        ? `Em ${h3.subfinancedCount} de ${h3.parties.length} partidos (${state.year}), o repasse do fundo público às mulheres fica abaixo da proporção de candidatas (déficit −${fmtCompactBrl(h3.totalDeficitBrl)})`
+        ? `Em ${h3.subfinancedCount} de ${h3.parties.length} partidos, o repasse do fundo público às mulheres fica abaixo da proporção de candidatas`
         : `Todas as ${h3.parties.length} legendas analisadas em ${state.year} alcançam proporcionalidade no Fundo Público (razão ${h3.equityRatio.toFixed(2).replace('.', ',')}×)`);
     }
     renderH3Scatter(cH3, h3, {
@@ -636,16 +656,19 @@ function update() {
   const dropVoteCount = h5.byParty.filter((p) => p.pctVotosF < p.pctCandF * 0.78).length;
   const elect30Count = h5.byParty.filter((p) => p.pctEleitasF >= 0.30).length;
   const syncH5Title = (stepIdx) => {
+    const allStartAbove30 = h5.byParty.every((p) => p.pctCandF >= 0.30);
     if (h5.byParty.length === 0) {
       setText('title-h5', `Sem partidos com cadeiras eleitas suficientes neste recorte (${state.year})`);
     } else if (stepIdx === 0) {
-      setText('title-h5', `Nos ${h5.byParty.length} maiores partidos (${state.year}), as candidatas largam com média de ${fmtPct(h5.pctCandF)}`);
+      setText('title-h5', allStartAbove30
+        ? `Nos ${h5.byParty.length} maiores partidos, as candidatas largam acima dos 30%`
+        : `Nos ${h5.byParty.length} maiores partidos (${state.year}), as candidatas largam com média de ${fmtPct(h5.pctCandF)}`);
     } else if (stepIdx === 1) {
-      setText('title-h5', `Em ${state.year}, a participação feminina despenca em ${dropVoteCount} dos ${h5.byParty.length} maiores partidos já nos votos nominais (${fmtPct(h5.pctVotosF)})`);
+      setText('title-h5', `Em ${state.year}, a participação feminina despenca em ${dropVoteCount} dos ${h5.byParty.length} maiores partidos já nos votos nominais`);
     } else {
       setText('title-h5', elect30Count === 0
-        ? `Em ${state.year}, nenhum dos ${h5.byParty.length} maiores partidos elegeu 30% de mulheres (média ${fmtPct(h5.pctEleitasF)})`
-        : `Em ${state.year}, apenas ${elect30Count} de ${h5.byParty.length} maiores partidos atingem 30% entre eleitos (média ${fmtPct(h5.pctEleitasF)})`);
+        ? `Em ${state.year}, nenhum dos ${h5.byParty.length} maiores partidos elegeu 30% de mulheres`
+        : `Em ${state.year}, apenas ${elect30Count} de ${h5.byParty.length} maiores partidos atingem 30% entre eleitos`);
     }
   };
 
@@ -683,10 +706,11 @@ function update() {
     const fB = fS6.sigB / (fS6.n || 1);
     const fC = fS6.sigC / (fS6.n || 1);
     const mA = mS6.sigA / (mS6.n || 1);
+    const mC = mS6.sigC / (mS6.n || 1);
     const h6Verdict = {
       status: 'inconclusivo',
       label: 'Inconclusivo',
-      reason: `Em ${activeYr}, votação residual (${fmtPct(fA)} F vs. ${fmtPct(mA)} M), conta zerada (${fmtPct(fB)} vs. ${fmtPct(mS6.sigB / (mS6.n || 1))}) e lote padronizado (${fmtPct(fC)} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))}) têm taxas próximas entre gêneros.`,
+      reason: `Em ${activeYr}, votação residual (${fmtPct(fA)} F vs. ${fmtPct(mA)} M), conta zerada (${fmtPct(fB)} vs. ${fmtPct(mS6.sigB / (mS6.n || 1))}) e lote padronizado (${fmtPct(fC)} vs. ${fmtPct(mC)}) têm taxas próximas entre gêneros.`,
     };
     renderVerdictPill('verdict-h6', h6Verdict);
     setText('recorte-h6-label', step >= 3
@@ -699,9 +723,11 @@ function update() {
           ? `Em 2018, mulheres têm ${ratioA.toFixed(1).replace('.', ',')}× mais casos de votação mínima que homens (${fmtPct(fA)} contra ${fmtPct(mA)})`
           : `Em 2018, votação mínima marca ${fmtPct(fA)} entre mulheres contra ${fmtPct(mA)} entre homens`);
       } else if (activeYr === 2022) {
-        setText('title-h6', `Em 2022, diferença entre mulheres e homens diminui nos três sinais (${fmtPct(fA)} vs. ${fmtPct(mA)} em votos; ${fmtPct(fC)} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))} em lotes)`);
+        setText('title-h6', 'Em 2022, diferença entre mulheres e homens diminui nos três sinais de alerta');
       } else {
-        setText('title-h6', `Em 2026, mulheres e homens ficam em ${fmtPct(fC)} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))} nos repasses em lote e próximos nos demais sinais`);
+        setText('title-h6', Math.abs(fC - mC) < 0.002
+          ? `Em 2026, mulheres e homens empatam nos repasses em lote (${fmtPct(fC)}) e têm taxas muito próximas nos demais sinais`
+          : `Em 2026, mulheres e homens ficam próximos nos repasses em lote (${fmtPct(fC)} vs. ${fmtPct(mC)}) e nos demais sinais`);
       }
     } else if (step === 0) {
       setText('title-h6', `Em 2018, ${fmtPct(fC)} das candidatas receberam repasses idênticos e ${fmtPct(fA)} tiveram até ${state.threshold} votos`);
@@ -735,11 +761,11 @@ function update() {
       const medLift = limiarData.floor.medF > 0
         ? Math.round(((limiarData.above.medF - limiarData.floor.medF) / limiarData.floor.medF) * 100)
         : 0;
-      setText('title-limiar', `${unitPluralLimiar} acima de 33% (${state.limiarYear}) garantem investimento mediano ${medLift >= 0 ? `${medLift}% maior` : `${Math.abs(medLift)}% menor`} (${fmtCompactBrl(limiarData.above.medF)} vs. ${fmtCompactBrl(limiarData.floor.medF)}) e mais fundo público`);
+      setText('title-limiar', `${unitPluralLimiar} acima de 33% garantem investimento mediano ${medLift >= 0 ? `${medLift}% maior` : `${Math.abs(medLift)}% menor`} e mais fundo público às candidatas`);
     } else if (stepIdx === 1) {
-      setText('title-limiar', `${unitPluralLimiar} presos ao piso concentram mais verba no topo: ${fmtPctDirect(limiarData.floor.concTop10Pct, 1)} do fundo feminino no Top 10% contra ${fmtPctDirect(limiarData.above.concTop10Pct, 1)} acima de 33%`);
+      setText('title-limiar', `${unitPluralLimiar} presos ao piso concentram mais verba no topo: ${fmtPctDirect(limiarData.floor.concTop10Pct, 1)} do fundo feminino fica com apenas 10% das candidatas contra ${fmtPctDirect(limiarData.above.concTop10Pct, 1)} acima de 33%`);
     } else {
-      setText('title-limiar', `${unitPluralLimiar} acima de 33% (${state.limiarYear}) elegem ${fmtPctDirect(limiarData.above.pctEleitasF, 1)} de mulheres contra ${fmtPctDirect(limiarData.floor.pctEleitasF, 1)} no piso`);
+      setText('title-limiar', `${unitPluralLimiar} acima de 33% elegem ${fmtPctDirect(limiarData.above.pctEleitasF, 1)} de mulheres contra ${fmtPctDirect(limiarData.floor.pctEleitasF, 1)} nos que estacionam no piso mínimo`);
     }
   };
 

@@ -11,7 +11,21 @@
 
 ---
 
-## 1. Task Contract (Melhorias Aprovadas H1, H2, H3, H5, H8 e Ato 5 / H9)
+## 1. Task Contract (Protótipo Aprovado — Filtro Proposta 1, Gráfico Público×Privado Opção A, Sem Numeração, Cards Hardcoded, Sankey Só Gênero e Novo Ato 5)
+
+- **Outcome:**
+  1. **Destaque do filtro (Proposta 1):** Substituir `#btn-recorte-chip` pela faixa `#active-filter-strip` abaixo da barra fixa (visível em desktop e mobile) com chips removíveis individuais (`Ano`, `Cargo`, `UF`, `Partido`, `Faixa H1`), aviso de que os cards mantêm o baseline nacional e botão `Restaurar padrão`.
+  2. **Remoção de numeração:** Remover `.chart-code-pill` (`Gráfico 1`..`Gráfico 7`, `Mapa · Ato 5`) e referências numeradas em `#metodologia`.
+  3. **Cards hardcoded + gráficos dinâmicos:** Aplicar integralmente os textos de `Mudanças nos gráficos .md` (com ajustes factuais aprovados: `14 de 32` e `1,7×` no Ato 2; `33,6%` em Dep. Estadual no P3 da Dispersão; `R$ 22,5 milhões` explicitando os **5 piores em distância**; título do P4 do Ato 1 fiel a 2022/2026; textos adaptados para Sankey só gênero, P3 do Limiar e Ato 5) fixos nos cards `.step-card` e leads, mantendo dinâmicos títulos `#title-*`, labels de recorte, SVGs, tooltips, Plenário Hero e readouts da Boca da Taça.
+  4. **Novo gráfico no Ato 2 (Opção A — `#sec-h2-diff`):** Bloco próprio logo após `#sec-h2` exibindo a razão da mediana no Fundo Público (`F÷M`) vs. Recursos Privados (`F÷M`) e sua diferença (`Δ = Pub − Priv`) em 2022 e 2026, com arestas neutras (`#94A3B8`, sem rosa nem texto `"distância: x"`).
+  5. **Sankey (Ato 2):** Remover corte de 1.000 votos na Coluna 2 mantendo apenas `Mulheres` e `Homens`.
+  6. **Ato 5 & Responsividade:** `Ranking discreto` → `Ranking`; Ranking de Mediana por **razão `medF ÷ medM`** (`×`); seta identificando o `DF` no mapa; Etapa Crítica com métrica de Dinheiro alinhada à **proporcionalidade do FEFC**, legenda com apenas **2 rótulos (`Vazamento` e `Sem Vazamento`)** usando **intensidade de cor** pela contagem de etapas críticas no mapa, lista lateral exibindo **etapa de vazamento + quantidade de etapas críticas** e explicação explícita do que é cada etapa e como é calculada; ajustes de layout responsivo para diferentes larguras de tela.
+- **Scope & Non-goals:** `public/index.html`, `public/styles.css`, `src/main.js`, `src/indicators.js`, `src/charts/{h2SourceRatioDiff,h4SankeyNetwork,h9MapAndParallel}.js`, `tests/{test_indicators.py,e2e.mjs}`, `docs/guia_dos_graficos.md`, `docs/harness/progress.md`. Sem alterar ETL, `data/*.json` ou `data/definir_corte_de_votos_para_sankey.py`.
+- **Acceptance Evidence:** `npm run build:vercel`, `./init.sh` e `E2E_ROOT=site node tests/e2e.mjs` verdes (saída `0` em desktop `1280×820`, tablet `768×1024`, `1440×900` e mobile `390×844`) + revisão adversarial independente em contexto frio + `git commit` e `git push` em `origin/master`.
+- **Actions Needing Human Approval:** Nenhum (decisões 1A, 2 intensidade, 3 distância explícita, 4 Proposta 1 e Seção 2 aprovadas pelo usuário).
+- **Iteration Ceiling & Retry Budget:** máximo de 3 falhas consecutivas na mesma verificação.
+
+### Contrato anterior (histórico — Melhorias Aprovadas H1, H2, H3, H5, H8 e Ato 5 / H9)
 
 - **Outcome:**
   1. **H1 (`1.1` + `1.3`):** Exibir em `#recorte-h1-label` a nota `· (2018 fora: coligações ≠ federações)` quando `state.year === 2018` (sem plotar 2018), e ajustar `#h1-dyn-text` para diferenciar `"maioria absoluta"` (`> 50%`) de `"maior concentração"` (`≤ 50%`).

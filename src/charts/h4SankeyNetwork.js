@@ -8,10 +8,8 @@ let h4ClipUid = 0;
 const NODE_COLORS = {
   pub: SEMANTIC_PALETTE.fefc,
   priv: SEMANTIC_PALETTE.privFill,
-  f_gt: SEMANTIC_PALETTE.female,
-  f_le: SEMANTIC_PALETTE.femaleLight,
-  m_gt: SEMANTIC_PALETTE.male,
-  m_le: '#7F959F',
+  f: SEMANTIC_PALETTE.female,
+  m: SEMANTIC_PALETTE.male,
   shared: SEMANTIC_PALETTE.shared,
   direct: SEMANTIC_PALETTE.direct,
   cands: SEMANTIC_PALETTE.cands,
@@ -53,9 +51,9 @@ function buildSankeySig(sankeyData, svgW, svgH) {
 }
 
 /**
- * H4 — Sankey Interativo em 3 Colunas (Apenas APTO, corte de 1.000 votos):
+ * H4 — Sankey Interativo em 3 Colunas (Apenas APTO, Coluna 2 por gênero):
  * Coluna 1: Origem (Fundo Público vs. Recursos Privados)
- * Coluna 2: Perfil (Mulheres >1000, Mulheres <=1000, Homens >1000, Homens <=1000)
+ * Coluna 2: Gênero (Mulheres vs. Homens)
  * Coluna 3: Destino (Fornecedores Compartilhados, Campanha Direta, Repasses a Candidaturas, Direção Partidária)
  */
 export function renderH4Sankey(container, sankeyData, { step = 1, prevStep = 1, width = 740 } = {}) {
@@ -91,7 +89,7 @@ export function renderH4Sankey(container, sankeyData, { step = 1, prevStep = 1, 
       .attr('width', svgW)
       .attr('height', svgH)
       .attr('role', 'img')
-      .attr('aria-label', 'Sankey interativo de origem dos recursos, perfil por corte de 1.000 votos e destino dos gastos entre candidaturas aptas')
+      .attr('aria-label', 'Sankey interativo de origem dos recursos, gênero e destino dos gastos entre candidaturas aptas')
       .style('font-family', 'Inter, system-ui, sans-serif');
 
     const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
@@ -121,7 +119,7 @@ export function renderH4Sankey(container, sankeyData, { step = 1, prevStep = 1, 
       .attr('fill', SEMANTIC_PALETTE.muted)
       .style('font-size', isCompact ? '9.2px' : '10.5px')
       .style('font-weight', '700')
-      .text(isCompact ? '2. Corte 1.000v' : '2. Perfil (Corte 1.000 votos)');
+      .text('2. Gênero');
 
     const col3Header = g.append('text')
       .attr('class', 'h4-col3-header')
@@ -137,8 +135,8 @@ export function renderH4Sankey(container, sankeyData, { step = 1, prevStep = 1, 
     const col1Nodes = layoutColumnNodes(
       sankeyData.profiles.map((p) => ({ ...p, val: p.weight })),
       H,
-      14,
       22,
+      24,
     );
     const col2Nodes = layoutColumnNodes(sankeyData.destinations, H, 18, 16);
 

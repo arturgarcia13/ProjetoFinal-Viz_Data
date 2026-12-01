@@ -6,6 +6,7 @@ import {
   computeH2,
   computeH2GapEvolution,
   computeH2PublicVsPrivate,
+  computeH2SourceRatios,
   computeH3,
   computeH4Sankey1000,
   computeH5,
@@ -18,6 +19,7 @@ import { initHeroPlenario, updateHeroPlenario } from './charts/heroPlenario.js';
 import { tweenPctText } from './charts/motion.js';
 import { computeH1EightBins, renderH1Histogram } from './charts/h1Histogram.js';
 import { renderH2Dumbbell } from './charts/h2Dumbbell.js';
+import { renderH2SourceRatioDiff } from './charts/h2SourceRatioDiff.js';
 import { renderH3Scatter } from './charts/h3Scatter.js';
 import { renderH4Sankey } from './charts/h4SankeyNetwork.js';
 import { renderH5Conversion } from './charts/h5Conversion.js';
@@ -270,20 +272,111 @@ function syncStepControlsVisibility(chartKey, idx) {
   }
 }
 
-function syncRecorteChip(label) {
-  const isDefault = state.year === 2022
-    && state.cargo === 'all'
-    && !state.uf
-    && !state.party
-    && !state.h1BinFilter;
-  const chip = document.getElementById('btn-recorte-chip');
-  if (!chip) return;
-  chip.hidden = isDefault;
-  chip.textContent = `Recorte: ${label} · voltar ao padrão`;
+function syncRecorteChip() {
+  const strip = document.getElementById('active-filter-strip');
+  const tagsEl = document.getElementById('active-filter-tags');
+  if (!strip || !tagsEl) {
+    syncBarHeightVar();
+    return;
+  }
+
+  const activeItems = [];
+  if (state.year !== 2022) {
+    activeItems.push({ key: 'year', label: `Ano: ${state.year}` });
+  }
+  if (state.cargo !== 'all') {
+    activeItems.push({ key: 'cargo', label: `Cargo: ${CARGO_LABEL[state.cargo]}` });
+  }
+  if (state.uf) {
+    activeItems.push({ key: 'uf', label: `UF: ${UF_NAMES[state.uf] || state.uf} (${state.uf})` });
+  }
+  if (state.party) {
+    activeItems.push({ key: 'party', label: `Partido: ${state.party}` });
+  }
+  if (state.h1BinFilter) {
+    activeItems.push({ key: 'h1', label: `Faixa H1: ${state.h1BinFilter.range}` });
+  }
+
+  const isDefault = activeItems.length === 0;
+  strip.hidden = isDefault;
+
+  if (isDefault) {
+    tagsEl.innerHTML = '';
+    syncBarHeightVar();
+    return;
+  }
+
+  tagsEl.innerHTML = activeItems.map((item) => `
+    <button type="button" class="active-filter-tag" data-clear-filter="${item.key}" aria-label="Remover filtro ${item.label}">
+      <span>${item.label}</span>
+      <span class="active-filter-tag-x" aria-hidden="true">×</span>
+    </button>
+  `).join('');
+
+  tagsEl.querySelectorAll('[data-clear-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.clearFilter;
+      if (k === 'year') {
+        state.year = 2022;
+        state.ato5Year = 2022;
+        state.limiarYear = 2022;
+        state.h6Year = 2026;
+        state.h6UserLocked = false;
+        const ySel = document.getElementById('filter-year');
+        if (ySel) ySel.value = '2022';
+        document.querySelectorAll('[data-ato5-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.ato5Year) === 2022));
+        document.querySelectorAll('[data-limiar-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.limiarYear) === 2022));
+        document.querySelectorAll('[data-h6-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h6Year) === 2026));
+        populateSelects();
+      } else if (k === 'cargo') {
+        state.cargo = 'all';
+        state.h3Cargo = 'all';
+        state.h3CargoLocked = false;
+        state.ato5Cargo = 'all';
+        const cSel = document.getElementById('filter-cargo');
+        if (cSel) cSel.value = 'all';
+        document.querySelectorAll('[data-h3-cargo]').forEach((b) => b.classList.toggle('active', b.dataset.h3Cargo === 'all'));
+        document.querySelectorAll('[data-ato5-cargo]').forEach((b) => b.classList.toggle('active', b.dataset.ato5Cargo === 'all'));
+        populateSelects();
+      } else if (k === 'uf') {
+        state.uf = '';
+        state.ato5SelectedUf = '';
+        const uSel = document.getElementById('filter-uf');
+        if (uSel) uSel.value = '';
+        populateSelects();
+      } else if (k === 'party') {
+        state.party = '';
+        const pSel = document.getElementById('filter-party');
+        if (pSel) pSel.value = '';
+      } else if (k === 'h1') {
+        state.h1BinFilter = null;
+      }
+      update();
+    });
+  });
+
+  syncBarHeightVar();
 }
 
 function update() {
   if (!APP_DATA) return;
+
+  // Reconcilia H1 e o filtro de faixa antes de calcular statsRows, Hero, Boca da Taça e #active-filter-strip
+  const h1Data = computeH1EightBins(APP_DATA.candidates, {
+    cargo: state.cargo,
+    uf: state.uf,
+    party: state.party,
+  });
+  if (state.h1BinFilter) {
+    const matchedBin = h1Data.bins.find((b) => b.id === state.h1BinFilter.id);
+    const list = matchedBin ? (state.h1Mode === 'apto' ? matchedBin.slatesApto : matchedBin.slatesReg) : null;
+    if (list && list.length > 0) {
+      state.h1BinFilter.slateKeys = new Set(list);
+    } else {
+      state.h1BinFilter = null;
+    }
+  }
+  const binSlates = state.h1BinFilter?.slateKeys?.size > 0 ? state.h1BinFilter.slateKeys : null;
 
   const statsRows = getScopedRows({ year: state.year });
   const statsH3 = computeH3(statsRows);
@@ -323,35 +416,18 @@ function update() {
   setText('recorte-h1-label', h1RecorteLabel);
   document.querySelectorAll('.active-recorte-text').forEach((el) => { el.textContent = recorteLabel; });
   setText('scope-summary', `${recorteLabel} — ${statsRows.length.toLocaleString('pt-BR')} candidaturas no recorte selecionado.`);
-  syncRecorteChip(recorteLabel);
+  syncRecorteChip();
 
   // H1
-  const h1Data = computeH1EightBins(APP_DATA.candidates, {
-    cargo: state.cargo,
-    uf: state.uf,
-    party: state.party,
-  });
-  if (state.h1BinFilter) {
-    const matchedBin = h1Data.bins.find((b) => b.id === state.h1BinFilter.id);
-    const list = matchedBin ? (state.h1Mode === 'apto' ? matchedBin.slatesApto : matchedBin.slatesReg) : null;
-    if (list && list.length > 0) {
-      state.h1BinFilter.slateKeys = new Set(list);
-    } else {
-      state.h1BinFilter = null;
-    }
-  }
-  const binSlates = state.h1BinFilter?.slateKeys?.size > 0 ? state.h1BinFilter.slateKeys : null;
   const h1Classic = computeH1(getScopedRows({ year: state.year, ignoreH1Bin: true }));
   renderVerdictPill('verdict-h1', h1Classic.verdict);
   const qBin = h1Data.bins.find((b) => b.isQuota);
-  const b27 = h1Data.bins.find((b) => b.id === '27-30');
   const lt30Bins = h1Data.bins.filter((b) => b.zone === 'below');
+  const gt33Bins = h1Data.bins.filter((b) => b.zone === 'above');
   const isApto = state.h1Mode === 'apto';
-  const curStepH1 = stepOf('h1');
   const qVal22 = qBin ? (isApto ? qBin.a22.pct : qBin.r22.pct) : 0;
   const qVal26 = qBin ? (isApto ? qBin.a26.pct : qBin.r26.pct) : 0;
-  const bVal22 = b27 ? (isApto ? b27.a22.pct : b27.r22.pct) : 0;
-  const bVal26 = b27 ? (isApto ? b27.a26.pct : b27.r26.pct) : 0;
+  const gt33Cur26 = gt33Bins.reduce((s, b) => s + (isApto ? b.a26.pct : b.r26.pct), 0);
   const lt30Reg22 = lt30Bins.reduce((s, b) => s + b.r22.pct, 0);
   const lt30Reg26 = lt30Bins.reduce((s, b) => s + b.r26.pct, 0);
   const lt30Apto22 = lt30Bins.reduce((s, b) => s + b.a22.pct, 0);
@@ -361,38 +437,46 @@ function update() {
   const leadYr = state.year === 2026 ? 2026 : 2022;
   const leadQ = leadYr === 2026 ? qVal26 : qVal22;
   const leadLt30 = leadYr === 2026 ? lt30Cur26 : lt30Cur22;
-  const showYrH1 = curStepH1 >= 2 ? 2026 : 2022;
-  const curQ = curStepH1 >= 2 ? qVal26 : qVal22;
-  const curB = curStepH1 >= 2 ? bVal26 : bVal22;
-  setText('h1-lead-pct', fmtPctDirect(leadQ, 1));
-  setText('h1-lead-mode-year', `de candidaturas ${isApto ? 'aptas' : 'registradas'} em ${leadYr}`);
-  setText('h1-dyn-q-pair', `${fmtPctDirect(qVal22, 1)} em 2022 e ${fmtPctDirect(qVal26, 1)} em 2026 em 30%–33%`);
-  setText('h1-dyn-lt30', `${fmtPctDirect(lt30Cur22, 1)} em 2022 e ${fmtPctDirect(lt30Cur26, 1)} em 2026 abaixo de 30% (${isApto ? 'Aptas' : 'Registradas'})`);
-  setText('h1-dyn-apto-shift', `${fmtPctDirect(lt30Reg22, 1)} → ${fmtPctDirect(lt30Apto22, 1)} em 2022; ${fmtPctDirect(lt30Reg26, 1)} → ${fmtPctDirect(lt30Apto26, 1)} em 2026 abaixo de 30%`);
-  const h1ConcPhrase = leadQ > 50 ? 'maioria absoluta' : 'maior concentração';
-  setText('title-h1', `Em ${showYrH1} (${isApto ? 'Aptas' : 'Registradas'}), ${fmtPctDirect(curQ, 0)} das chapas ficam em 30%–33%, contra ${fmtPctDirect(curB, 0)} logo abaixo (27%–30%)`);
-  setText('h1-dyn-text', `${fmtPctDirect(leadQ, 1)} (${h1ConcPhrase}) das chapas de ${leadYr} ficam entre 30% e 33% (${isApto ? 'Aptas' : 'Registradas'}); abaixo do piso (<30%) são ${fmtPctDirect(leadLt30, 1)}. O piso funciona como teto operacional.`);
+
+  const syncH1Title = (stepIdx) => {
+    const scopeTxt = `${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}${state.party ? ` · ${state.party}` : ''}`;
+    if (stepIdx === 0) {
+      setText('title-h1', `As chapas devem registrar no mínimo 30% de mulheres (${scopeTxt})`);
+    } else if (stepIdx === 1) {
+      setText('title-h1', qVal22 > 50
+        ? `Mais da metade das chapas (${fmtPctDirect(qVal22, 1)}) para colada no piso de 30%–33% em 2022 (${isApto ? 'Aptas' : 'Registradas'})`
+        : `${fmtPctDirect(qVal22, 1)} das chapas ficam entre 30% e 33% em 2022 (${isApto ? 'Aptas' : 'Registradas'})`);
+    } else if (stepIdx === 2) {
+      setText('title-h1', `Em 2026 (${isApto ? 'Aptas' : 'Registradas'}), ${fmtPctDirect(gt33Cur26, 1)} rompem os 33%, mas ${fmtPctDirect(qVal26, 1)} ainda param no piso`);
+    } else {
+      setText('title-h1', `Depois da análise do TSE, chapas abaixo de 30% passam de ${fmtPctDirect(lt30Reg22, 1)} para ${fmtPctDirect(lt30Apto22, 1)} (2022) e de ${fmtPctDirect(lt30Reg26, 1)} para ${fmtPctDirect(lt30Apto26, 1)} (2026)`);
+    }
+  };
+  syncH1Title(stepOf('h1'));
 
   const cH1 = document.getElementById('canvas-h1');
-  R.h1 = (step = stepOf('h1'), prevStep = stepOf('h1')) => renderH1Histogram(cH1, h1Data, {
-    step,
-    prevStep,
-    width: getCanvasWidth(cH1),
-    mode: state.h1Mode,
-    prevMode: state.h1PrevMode,
-    selectedBinId: state.h1BinFilter?.id || null,
-    onSelectBin: (bin) => {
-      if (!bin || state.h1BinFilter?.id === bin.id) {
-        state.h1BinFilter = null;
-      } else {
-        const list = state.h1Mode === 'apto' ? bin.slatesApto : bin.slatesReg;
-        if (list && list.length > 0) {
-          state.h1BinFilter = { id: bin.id, range: bin.range, slateKeys: new Set(list) };
+  R.h1 = (step = stepOf('h1'), prevStep = stepOf('h1')) => {
+    syncH1Title(step);
+    renderH1Histogram(cH1, h1Data, {
+      step,
+      prevStep,
+      width: getCanvasWidth(cH1),
+      mode: state.h1Mode,
+      prevMode: state.h1PrevMode,
+      selectedBinId: state.h1BinFilter?.id || null,
+      onSelectBin: (bin) => {
+        if (!bin || state.h1BinFilter?.id === bin.id) {
+          state.h1BinFilter = null;
+        } else {
+          const list = state.h1Mode === 'apto' ? bin.slatesApto : bin.slatesReg;
+          if (list && list.length > 0) {
+            state.h1BinFilter = { id: bin.id, range: bin.range, slateKeys: new Set(list) };
+          }
         }
-      }
-      update();
-    },
-  });
+        update();
+      },
+    });
+  };
   R.h1();
   state.h1PrevMode = state.h1Mode;
 
@@ -412,24 +496,6 @@ function update() {
   const ratioValid = h2Gap.rows.filter((r) => r.medM2026 > 0 && r.medF2022 !== null);
   const belowParity22Count = ratioValid.filter((r) => r.medF2022 < r.medM2022).length;
   const belowParity26Count = ratioValid.filter((r) => r.medF2026 < r.medM2026).length;
-  const aboveParity26Count = ratioValid.length - belowParity26Count;
-  const widened26Count = ratioValid.filter((r) => (r.medF2026 / r.medM2026) < (r.medF2022 / r.medM2022)).length;
-  const belowParity22Pct = ratioValid.length > 0
-    ? Math.round((belowParity22Count / ratioValid.length) * 100)
-    : 0;
-  const belowParityPct = ratioValid.length > 0
-    ? Math.round((belowParity26Count / ratioValid.length) * 100)
-    : 0;
-  setText('h2-dyn-step0', ratioValid.length > 0
-    ? `Analisamos ${ratioValid.length} ${ratioValid.length === 1 ? 'partido' : 'maiores partidos'} com amostra mínima em 2022 e 2026 — em 2022, ${belowParity22Count} de ${ratioValid.length} (${belowParity22Pct}%) ficaram abaixo de 1,0×.`
-    : 'Nenhum partido atinge a amostra mínima (≥5 candidatas e ≥5 candidatos em 2022 e 2026) neste recorte.');
-  setText('h2-dyn-step1', ratioValid.length > 0
-    ? `${aboveParity26Count} de ${ratioValid.length} alcançam ≥ 1,0× em 2026; ${widened26Count} de ${ratioValid.length} recuaram na mediana feminina frente a 2022.`
-    : 'Sem partidos suficientes no recorte para comparar 2022 e 2026.');
-  setText('h2-dyn-pub', fmtPct(h2b22.pubShareF));
-  setText('h2-dyn-pub-m22', fmtPct(h2b22.pubShareM));
-  setText('h2-dyn-pub-26', fmtPct(h2b26.pubShareF));
-  setText('h2-dyn-pub-m26', fmtPct(h2b26.pubShareM));
 
   const h2ScopeSuffix = `${CARGO_LABEL[state.cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}${extraBin}`;
   const h2CompScope = state.party ? `${state.party} · ${h2ScopeSuffix}` : `Todos os Partidos · ${h2ScopeSuffix}`;
@@ -437,7 +503,7 @@ function update() {
     const legEl = document.getElementById('legend-h2');
     const recEl = document.getElementById('recorte-h2-label');
     if (stepIdx >= 3) {
-      setText('title-h2', `De 2022 para 2026 (${h2CompScope}), a fatia do Fundo Público na receita feminina passa de ${fmtPct(h2b22.pubShareF)} para ${fmtPct(h2b26.pubShareF)}`);
+      setText('title-h2', `Em 2026 (${h2CompScope}), ${fmtPct(h2b26.pubShareF)} da verba das mulheres ainda vem do fundo público versus ${fmtPct(h2b26.pubShareM)} dos homens`);
       if (recEl) recEl.textContent = `${h2CompScope} · Composição da Receita (2022 vs. 2026)`;
       if (legEl) {
         legEl.innerHTML = `
@@ -446,7 +512,7 @@ function update() {
         `;
       }
     } else if (stepIdx === 2) {
-      setText('title-h2', `Em 2022 (${h2CompScope}), ${fmtPct(h2b22.pubShareF)} da receita feminina vem do Fundo Público (vs. ${fmtPct(h2b22.pubShareM)} entre homens)`);
+      setText('title-h2', `Em 2022 (${h2CompScope}), ${fmtPct(h2b22.pubShareF)} da verba das mulheres veio do fundo público versus ${fmtPct(h2b22.pubShareM)} dos homens`);
       if (recEl) recEl.textContent = `${h2CompScope} · Composição da Receita (2022)`;
       if (legEl) {
         legEl.innerHTML = `
@@ -456,7 +522,7 @@ function update() {
       }
     } else if (stepIdx === 0) {
       setText('title-h2', ratioValid.length > 0
-        ? `Em ${belowParity22Pct}% dos ${ratioValid.length} maiores partidos (2022), mulheres têm mediana menor que homens`
+        ? `Em 2022, a mediana de repasses para candidatas foi menor que a dos candidatos em ${belowParity22Count} dos ${ratioValid.length} maiores partidos`
         : 'Sem partidos com amostra mínima (≥5 candidatas e ≥5 candidatos em 2022 e 2026) neste recorte');
       if (recEl) recEl.textContent = `${ratioValid.length} Maiores Partidos · ${h2ScopeSuffix} · Baseline 2022 (F÷M)`;
       if (legEl) {
@@ -467,7 +533,7 @@ function update() {
       }
     } else {
       setText('title-h2', ratioValid.length > 0
-        ? `Em ${belowParityPct}% dos ${ratioValid.length} maiores partidos (2026), mulheres têm mediana menor que homens`
+        ? `Em 2026, ${belowParity26Count} dos ${ratioValid.length} grandes partidos ainda dão menos verba proporcional às mulheres`
         : 'Sem partidos com amostra mínima (≥5 candidatas e ≥5 candidatos em 2022 e 2026) neste recorte');
       if (recEl) recEl.textContent = `${ratioValid.length} Maiores Partidos · ${h2ScopeSuffix} · Razão 2022 → 2026`;
       if (legEl) {
@@ -493,6 +559,35 @@ function update() {
   };
   R.h2();
 
+  // H2C (Opção A) — Diferença entre razão da mediana Pública e Privada (2022 vs 2026)
+  const h2DiffData = computeH2SourceRatios(APP_DATA.candidates, {
+    cargo: state.cargo,
+    uf: state.uf || null,
+    party: state.party || '',
+    slateKeys: binSlates,
+  });
+  const d22 = h2DiffData.rows.find((r) => r.year === 2022);
+  const d26 = h2DiffData.rows.find((r) => r.year === 2026);
+  const fmtRatioInline = (v) => (v !== null && Number.isFinite(v) ? `${v.toFixed(2).replace('.', ',')}×` : '—');
+  const fmtDiffInline = (v) => (v !== null && Number.isFinite(v) ? `${v.toFixed(2).replace('.', ',')}` : '—');
+  setText('recorte-h2-diff-label', `2022 vs. 2026 · ${h2CompScope} (Candidaturas aptas)`);
+  const cH2Diff = document.getElementById('canvas-h2-diff');
+  R.h2diff = (step = stepOf('h2diff'), prevStep = stepOf('h2diff')) => {
+    if (!h2DiffData.hasData) {
+      setText('title-h2-diff', `Sem amostra suficiente neste recorte (${h2CompScope}) para calcular razões pública e privada`);
+    } else if (step === 0) {
+      setText('title-h2-diff', `Fundo Público (${fmtRatioInline(d22?.pubRatio)} → ${fmtRatioInline(d26?.pubRatio)}) vs. Recursos Privados (${fmtRatioInline(d22?.privRatio)} → ${fmtRatioInline(d26?.privRatio)})`);
+    } else {
+      setText('title-h2-diff', `Diferença entre razão pública e privada passa de ${fmtDiffInline(d22?.diff)} (2022) para ${fmtDiffInline(d26?.diff)} (2026)`);
+    }
+    renderH2SourceRatioDiff(cH2Diff, h2DiffData, {
+      step,
+      prevStep,
+      width: getCanvasWidth(cH2Diff),
+    });
+  };
+  R.h2diff();
+
   // H3 (escala 1:1 15%–65%, rotulando apenas os 5 piores por distância em p.p., transição fluida Geral -> Federal)
   const cH3 = document.getElementById('canvas-h3');
   R.h3 = (step = stepOf('h3'), prevStep = stepOf('h3')) => {
@@ -500,28 +595,17 @@ function update() {
     const h3 = computeH3(h3Rows);
     renderVerdictPill('verdict-h3', h3.verdict);
     setText('recorte-h3-label', `${state.year} · ${CARGO_LABEL[state.h3Cargo]} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}`);
-    setText('title-h3', h3.parties.length === 0
-      ? `Sem partidos com amostra mínima neste recorte (${state.year})`
-      : (h3.subfinancedCount > 0
-        ? `${h3.subfinancedCount} de ${h3.parties.length} legendas repassam às mulheres fatia inferior ao peso na chapa em ${state.year} (déficit de −${fmtCompactBrl(h3.totalDeficitBrl)})`
-        : `Todas as ${h3.parties.length} legendas analisadas em ${state.year} alcançam proporcionalidade no Fundo Público (razão ${h3.equityRatio.toFixed(2).replace('.', ',')}×)`));
-    const worstN = Math.min(5, h3.subfinancedCount);
-    setText('h3-dyn-worst-heading', h3.parties.length === 0
-      ? 'Sem partidos suficientes neste recorte'
-      : (h3.subfinancedCount > 0
-        ? `Foco nos ${worstN} ${worstN === 1 ? 'pior partido' : 'piores partidos'} abaixo da meta`
-        : 'Todos os partidos dentro ou acima da meta'));
-    const lockTxt = h3.gt33CandCount > 0
-      ? ` Entre ${h3.gt33CandCount} legendas com >33% de candidaturas, ${h3.lockedAt33Count} travam em ≤33% do fundo.`
-      : '';
-    setText('h3-dyn-worst-body', h3.parties.length === 0
-      ? `Nenhuma legenda atingiu o corte mínimo (n ≥ 10 APTO e Fundo Público > 0) em ${state.year}.`
-      : (h3.subfinancedCount > 0
-        ? `Rotulamos os ${worstN} ${worstN === 1 ? 'pior partido' : 'piores partidos'} em distância negativa abaixo da linha Y = X (${h3.subfinancedCount} de ${h3.parties.length} legendas abaixo em ${state.year}; razão ${h3.equityRatio.toFixed(2).replace('.', ',')}×), dentro de um déficit total de −${fmtCompactBrl(h3.totalDeficitBrl)}.${lockTxt}`
-        : `Nenhuma das ${h3.parties.length} legendas em ${state.year} está abaixo da linha Y = X (razão agregada ${h3.equityRatio.toFixed(2).replace('.', ',')}×).${lockTxt}`));
-    setText('h3-dyn-step2', h3.parties.length === 0
-      ? `Sem partidos com amostra mínima para ${CARGO_LABEL[state.h3Cargo]} (${state.year}).`
-      : `Recorte ativo: ${CARGO_LABEL[state.h3Cargo]} (${state.year} · ${state.uf ? UF_NAMES[state.uf] : 'Brasil'}) — razão agregada ${h3.equityRatio.toFixed(2).replace('.', ',')}× (${h3.verdict.label}), com ${h3.subfinancedCount} de ${h3.parties.length} legendas abaixo da diagonal (déficit de −${fmtCompactBrl(h3.totalDeficitBrl)}).`);
+    if (h3.parties.length === 0) {
+      setText('title-h3', `Sem partidos com amostra mínima neste recorte (${state.year})`);
+    } else if (step === 0) {
+      setText('title-h3', 'Mulheres devem receber ao menos 30% do fundo público e o repasse precisa acompanhar o peso delas na chapa');
+    } else if (step === 2) {
+      setText('title-h3', `Em ${CARGO_LABEL[state.h3Cargo]} (${state.year}), mulheres são ${fmtPct(h3.pctCandF)} das candidatas e recebem ${fmtPct(h3.pctPubF)} do fundo público`);
+    } else {
+      setText('title-h3', h3.subfinancedCount > 0
+        ? `Em ${h3.subfinancedCount} de ${h3.parties.length} partidos (${state.year}), o repasse do fundo público às mulheres fica abaixo da proporção de candidatas (déficit −${fmtCompactBrl(h3.totalDeficitBrl)})`
+        : `Todas as ${h3.parties.length} legendas analisadas em ${state.year} alcançam proporcionalidade no Fundo Público (razão ${h3.equityRatio.toFixed(2).replace('.', ',')}×)`);
+    }
     renderH3Scatter(cH3, h3, {
       step,
       prevStep,
@@ -533,15 +617,9 @@ function update() {
   };
   R.h3();
 
-  // H4 (Sankey interativo em 3 colunas: Origem -> Corte 1.000 votos -> Destinos separados)
+  // H4 (Sankey interativo em 3 colunas: Origem -> Gênero -> Destinos separados)
   const h4Rows = getScopedRows({ year: state.year });
-  const h4Sankey = computeH4Sankey1000(h4Rows, { voteCutoff: 1000 });
-  const h4PubNode = h4Sankey.sources?.find((s) => s.id === 'pub');
-  const h4PubPct = h4Sankey.totRec > 0 && h4PubNode ? (h4PubNode.val / h4Sankey.totRec) * 100 : 0;
-  const h4FGtNode = h4Sankey.profiles?.find((p) => p.id === 'f_gt');
-  const h4FGtRecPct = h4Sankey.totRec > 0 && h4FGtNode ? (h4FGtNode.recTotal / h4Sankey.totRec) * 100 : 0;
-  setText('h4-dyn-inflow', `${state.year}: ${fmtPctDirect(h4PubPct, 1)} de Fundo Público; ${fmtPctDirect(h4FGtRecPct, 1)} da receita para mulheres >1.000 votos`);
-  setText('h4-dyn-outflow', `${state.year}: ${fmtPctDirect(h4Sankey.sharedPct, 1)} compartilhados vs. ${fmtPctDirect(h4Sankey.directPct, 1)} campanha direta`);
+  const h4Sankey = computeH4Sankey1000(h4Rows);
   setText('title-h4', `Entre candidaturas aptas (${state.year}), ${fmtPctDirect(h4Sankey.sharedPct, 1)} dos gastos vão para fornecedores compartilhados e ${fmtPctDirect(h4Sankey.directPct, 1)} para campanha direta`);
 
   const cH4 = document.getElementById('canvas-h4');
@@ -556,29 +634,34 @@ function update() {
   const brasilH5 = computeH5(filterCandidates(APP_DATA.candidates, { year: state.year, cargo: state.cargo }));
   renderVerdictPill('verdict-h5', h5.verdict);
   const dropVoteCount = h5.byParty.filter((p) => p.pctVotosF < p.pctCandF * 0.78).length;
-  const cand30Count = h5.byParty.filter((p) => p.pctCandF >= 0.30).length;
   const elect30Count = h5.byParty.filter((p) => p.pctEleitasF >= 0.30).length;
-  setText('title-h5', h5.byParty.length > 0
-    ? `Em ${dropVoteCount} dos ${h5.byParty.length} maiores partidos (${state.year}), a participação feminina despenca já nos votos nominais — antes das sobras`
-    : `Sem partidos com cadeiras eleitas suficientes neste recorte (${state.year})`);
-  setText('h5-dyn-step0', h5.byParty.length > 0
-    ? `Nos ${h5.byParty.length} maiores partidos (${state.year}), ${cand30Count} atingem ≥ 30% de candidatas (média ${fmtPct(h5.pctCandF)} no recorte).`
-    : `Sem partidos com cadeiras eleitas suficientes em ${state.year}; no recorte amplo, mulheres somam ${fmtPct(h5.pctCandF)} das candidaturas.`);
-  setText('h5-dyn-drop', `vai para ${fmtPct(h5.pctVotosF)} (${h5.dropUrna < 0 ? 'queda de ' : 'variação de +'}${Math.abs(h5.dropUrna * 100).toFixed(1).replace('.', ',')} p.p. frente às candidatas)`);
-  setText('h5-dyn-step2', h5.byParty.length > 0
-    ? `Na etapa final das eleitas, ${elect30Count} de ${h5.byParty.length} legendas sustentam ≥ 30% (média do recorte: ${fmtPct(h5.pctEleitasF)}).`
-    : `Na etapa final das eleitas, a média do recorte fica em ${fmtPct(h5.pctEleitasF)}.`);
+  const syncH5Title = (stepIdx) => {
+    if (h5.byParty.length === 0) {
+      setText('title-h5', `Sem partidos com cadeiras eleitas suficientes neste recorte (${state.year})`);
+    } else if (stepIdx === 0) {
+      setText('title-h5', `Nos ${h5.byParty.length} maiores partidos (${state.year}), as candidatas largam com média de ${fmtPct(h5.pctCandF)}`);
+    } else if (stepIdx === 1) {
+      setText('title-h5', `Em ${state.year}, a participação feminina despenca em ${dropVoteCount} dos ${h5.byParty.length} maiores partidos já nos votos nominais (${fmtPct(h5.pctVotosF)})`);
+    } else {
+      setText('title-h5', elect30Count === 0
+        ? `Em ${state.year}, nenhum dos ${h5.byParty.length} maiores partidos elegeu 30% de mulheres (média ${fmtPct(h5.pctEleitasF)})`
+        : `Em ${state.year}, apenas ${elect30Count} de ${h5.byParty.length} maiores partidos atingem 30% entre eleitos (média ${fmtPct(h5.pctEleitasF)})`);
+    }
+  };
 
   const cH5 = document.getElementById('canvas-h5');
-  R.h5 = (step = stepOf('h5'), prevStep = stepOf('h5')) => renderH5Conversion(cH5, h5, {
-    step,
-    prevStep,
-    width: getCanvasWidth(cH5),
-    selectedParty: state.party,
-    brasilSummary: brasilH5,
-    onSelectParty: toggleParty,
-    onClearParty: clearParty,
-  });
+  R.h5 = (step = stepOf('h5'), prevStep = stepOf('h5')) => {
+    syncH5Title(step);
+    renderH5Conversion(cH5, h5, {
+      step,
+      prevStep,
+      width: getCanvasWidth(cH5),
+      selectedParty: state.party,
+      brasilSummary: brasilH5,
+      onSelectParty: toggleParty,
+      onClearParty: clearParty,
+    });
+  };
   R.h5();
 
   // H6 (Votação residual, Conta zerada e Lote padronizado em candidaturas APTAS: 2018 F -> 2022 F -> 2026 F -> F+M)
@@ -589,14 +672,6 @@ function update() {
     slateKeys: binSlates,
     voteThreshold: state.threshold,
   });
-  const y18F = h6Series.byYear[2018]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
-  const y22F = h6Series.byYear[2022]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
-  const y26F = h6Series.byYear[2026]?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
-  const y26M = h6Series.byYear[2026]?.summary?.M || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
-  setText('h6-dyn-f18', `votação residual ${fmtPct(y18F.sigA / (y18F.n || 1))}, conta zerada ${fmtPct(y18F.sigB / (y18F.n || 1))}, lote padronizado ${fmtPct(y18F.sigC / (y18F.n || 1))}`);
-  setText('h6-dyn-f22', `conta zerada ${fmtPct(y18F.sigB / (y18F.n || 1))} → ${fmtPct(y22F.sigB / (y22F.n || 1))}; lote padronizado ${fmtPct(y18F.sigC / (y18F.n || 1))} → ${fmtPct(y22F.sigC / (y22F.n || 1))}`);
-  setText('h6-dyn-f26', `conta zerada ${fmtPct(y26F.sigB / (y26F.n || 1))}, lote padronizado ${fmtPct(y26F.sigC / (y26F.n || 1))}`);
-  setText('h6-dyn-m26', `conta zerada ${fmtPct(y26M.sigB / (y26M.n || 1))}, lote padronizado ${fmtPct(y26M.sigC / (y26M.n || 1))}`);
 
   const cH6 = document.getElementById('canvas-h6');
   R.h6 = (step = stepOf('h6'), prevStep = stepOf('h6')) => {
@@ -604,19 +679,37 @@ function update() {
     const yObj = h6Series.byYear[activeYr] || h6Series.byYear[2026];
     const fS6 = yObj?.summary?.F || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
     const mS6 = yObj?.summary?.M || { n: 1, sigA: 0, sigB: 0, sigC: 0 };
+    const fA = fS6.sigA / (fS6.n || 1);
+    const fB = fS6.sigB / (fS6.n || 1);
+    const fC = fS6.sigC / (fS6.n || 1);
+    const mA = mS6.sigA / (mS6.n || 1);
     const h6Verdict = {
       status: 'inconclusivo',
       label: 'Inconclusivo',
-      reason: `Em ${activeYr}, votação residual (${fmtPct(fS6.sigA / (fS6.n || 1))} F vs. ${fmtPct(mS6.sigA / (mS6.n || 1))} M), conta zerada (${fmtPct(fS6.sigB / (fS6.n || 1))} vs. ${fmtPct(mS6.sigB / (mS6.n || 1))}) e lote padronizado (${fmtPct(fS6.sigC / (fS6.n || 1))} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))}) têm taxas próximas entre gêneros.`,
+      reason: `Em ${activeYr}, votação residual (${fmtPct(fA)} F vs. ${fmtPct(mA)} M), conta zerada (${fmtPct(fB)} vs. ${fmtPct(mS6.sigB / (mS6.n || 1))}) e lote padronizado (${fmtPct(fC)} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))}) têm taxas próximas entre gêneros.`,
     };
     renderVerdictPill('verdict-h6', h6Verdict);
-    setText('h6-dyn-summary', `votação residual ${fmtPct(fS6.sigA / (fS6.n || 1))} vs. ${fmtPct(mS6.sigA / (mS6.n || 1))}, conta zerada ${fmtPct(fS6.sigB / (fS6.n || 1))} vs. ${fmtPct(mS6.sigB / (mS6.n || 1))}, lote padronizado ${fmtPct(fS6.sigC / (fS6.n || 1))} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))}`);
     setText('recorte-h6-label', step >= 3
       ? `${activeYr} · Apenas candidaturas aptas · Mulheres vs. Homens`
       : `${activeYr} · Apenas candidaturas aptas · Somente Mulheres`);
-    setText('title-h6', step >= 3
-      ? `Em ${activeYr}, mulheres aptas e homens aptos registram taxas próximas em votação residual, conta zerada e lote padronizado`
-      : `Em ${activeYr} (mulheres aptas): votação residual ${fmtPct(fS6.sigA / (fS6.n || 1))}, conta zerada ${fmtPct(fS6.sigB / (fS6.n || 1))} e lote padronizado ${fmtPct(fS6.sigC / (fS6.n || 1))}`);
+    if (step >= 3) {
+      const ratioA = mA > 0 ? fA / mA : 0;
+      if (activeYr === 2018) {
+        setText('title-h6', ratioA >= 1.5
+          ? `Em 2018, mulheres têm ${ratioA.toFixed(1).replace('.', ',')}× mais casos de votação mínima que homens (${fmtPct(fA)} contra ${fmtPct(mA)})`
+          : `Em 2018, votação mínima marca ${fmtPct(fA)} entre mulheres contra ${fmtPct(mA)} entre homens`);
+      } else if (activeYr === 2022) {
+        setText('title-h6', `Em 2022, diferença entre mulheres e homens diminui nos três sinais (${fmtPct(fA)} vs. ${fmtPct(mA)} em votos; ${fmtPct(fC)} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))} em lotes)`);
+      } else {
+        setText('title-h6', `Em 2026, mulheres e homens ficam em ${fmtPct(fC)} vs. ${fmtPct(mS6.sigC / (mS6.n || 1))} nos repasses em lote e próximos nos demais sinais`);
+      }
+    } else if (step === 0) {
+      setText('title-h6', `Em 2018, ${fmtPct(fC)} das candidatas receberam repasses idênticos e ${fmtPct(fA)} tiveram até ${state.threshold} votos`);
+    } else if (step === 1) {
+      setText('title-h6', `Em 2022, repasses idênticos sobem para ${fmtPct(fC)}, enquanto contas zeradas (${fmtPct(fB)}) recuam`);
+    } else {
+      setText('title-h6', `Em 2026, ${fmtPct(fC)} das candidatas recebem repasses padronizados; contas zeradas recuam a ${fmtPct(fB)}`);
+    }
     renderH6Signals(cH6, h6Series, {
       step,
       prevStep,
@@ -626,27 +719,43 @@ function update() {
   };
   R.h6();
 
-  // Gráfico 6 (Slopegraph Comparativo 30%–33% vs. >33%, excluindo <30%)
+  // Slopegraph Comparativo 30%–33% vs. >33%, excluindo <30%
   const limiarRows = getScopedRows({ year: state.limiarYear, ignoreParty: state.limiarUnit === 'party' });
   const limiarData = computeThresholdBandComparison(limiarRows, { unit: state.limiarUnit });
   renderVerdictPill('verdict-limiar', limiarData.verdict);
   const unitNameLimiar = state.limiarUnit === 'party' ? 'Por Partido' : 'Por Chapa';
+  const unitPluralLimiar = state.limiarUnit === 'party' ? 'Partidos' : 'Chapas';
   setText('recorte-limiar-label', `${state.limiarYear} · ${unitNameLimiar} (exclui <30%)`);
-  setText('title-limiar', `${unitNameLimiar} (${state.limiarYear}): faixa >33% tem ${fmtPctDirect(limiarData.above.pctEleitasF, 1)} de eleitas e mediana F de ${fmtCompactBrl(limiarData.above.medF)}, contra ${fmtPctDirect(limiarData.floor.pctEleitasF, 1)} e ${fmtCompactBrl(limiarData.floor.medF)} em 30%–33%`);
-  setText('limiar-dyn-step0', `${state.limiarYear}: mediana F ${fmtCompactBrl(limiarData.floor.medF)} vs. ${fmtCompactBrl(limiarData.above.medF)}; fundo público ${fmtPctDirect(limiarData.floor.pctPubF, 1)} vs. ${fmtPctDirect(limiarData.above.pctPubF, 1)}`);
-  setText('limiar-dyn-step1', `${state.limiarYear}: ${fmtPctDirect(limiarData.floor.concTop10Pct, 1)} no Top 10% em 30%–33% vs. ${fmtPctDirect(limiarData.above.concTop10Pct, 1)} em >33%`);
-  setText('limiar-dyn-text', `No recorte ${unitNameLimiar.toLowerCase()} de ${state.limiarYear}, eleitas passam de ${fmtPctDirect(limiarData.floor.pctEleitasF, 1)} (30%–33%) para ${fmtPctDirect(limiarData.above.pctEleitasF, 1)} (>33%)`);
+  const syncLimiarTitle = (stepIdx) => {
+    if (limiarData.inconclusive) {
+      setText('title-limiar', `${unitNameLimiar} (${state.limiarYear}): amostra insuficiente neste recorte`);
+      return;
+    }
+    if (stepIdx === 0) {
+      const medLift = limiarData.floor.medF > 0
+        ? Math.round(((limiarData.above.medF - limiarData.floor.medF) / limiarData.floor.medF) * 100)
+        : 0;
+      setText('title-limiar', `${unitPluralLimiar} acima de 33% (${state.limiarYear}) garantem investimento mediano ${medLift >= 0 ? `${medLift}% maior` : `${Math.abs(medLift)}% menor`} (${fmtCompactBrl(limiarData.above.medF)} vs. ${fmtCompactBrl(limiarData.floor.medF)}) e mais fundo público`);
+    } else if (stepIdx === 1) {
+      setText('title-limiar', `${unitPluralLimiar} presos ao piso concentram mais verba no topo: ${fmtPctDirect(limiarData.floor.concTop10Pct, 1)} do fundo feminino no Top 10% contra ${fmtPctDirect(limiarData.above.concTop10Pct, 1)} acima de 33%`);
+    } else {
+      setText('title-limiar', `${unitPluralLimiar} acima de 33% (${state.limiarYear}) elegem ${fmtPctDirect(limiarData.above.pctEleitasF, 1)} de mulheres contra ${fmtPctDirect(limiarData.floor.pctEleitasF, 1)} no piso`);
+    }
+  };
 
   const cLimiar = document.getElementById('canvas-limiar');
-  R.limiar = (step = stepOf('limiar'), prevStep = stepOf('limiar')) => renderThresholdCompare(cLimiar, limiarData, {
-    step,
-    prevStep,
-    width: getCanvasWidth(cLimiar),
-    year: state.limiarYear,
-  });
+  R.limiar = (step = stepOf('limiar'), prevStep = stepOf('limiar')) => {
+    syncLimiarTitle(step);
+    renderThresholdCompare(cLimiar, limiarData, {
+      step,
+      prevStep,
+      width: getCanvasWidth(cLimiar),
+      year: state.limiarYear,
+    });
+  };
   R.limiar();
 
-  // Ato 5 — Onde a Cota Vira Voto (Top 3 Eleitas fixo + Rankings Discretos + Comparador + Etapa Crítica)
+  // Ato 5 — Onde a Cota Vira Voto (Top 3 Eleitas fixo + Rankings + Comparador + Etapa Crítica)
   const ato5Data = computeAto5Geography(APP_DATA.candidates, {
     year: state.ato5Year,
     cargo: state.ato5Cargo,
@@ -670,18 +779,7 @@ function update() {
   const eligibleAto5 = ato5Data.rows.filter((r) => r.validSample);
   const topLeaderAto5 = (key) => [...eligibleAto5].sort((a, b) => (b[key] - a[key]) || a.uf.localeCompare(b.uf))[0];
   const top3Text = ato5Data.top3Eleitas.map((d) => `#${d.top3Rank} ${d.uf} (${fmtPctDirect(d.eleitasPct, 1)})`).join(', ') || 'sem amostra';
-  const medTop = topLeaderAto5('medF');
-  const fefcTop = topLeaderAto5('fefcSaldo');
-  const gt33Top = eligibleAto5.filter((r) => r.slatesCount >= 2).sort((a, b) => (b.pctGt33 - a.pctGt33) || a.uf.localeCompare(b.uf))[0];
-  const domStage = Object.entries(ato5CritData.stageCounts || {}).sort((a, b) => b[1] - a[1])[0];
-  setText('ato5-dyn-step0', `${state.ato5Year}: ${top3Text}`);
-  setText('ato5-dyn-step1', `${ato5Data.eligibleCount} UFs válidas · líder: ${medTop ? `${medTop.uf} (${fmtCompactBrl(medTop.medF)})` : '—'}`);
-  setText('ato5-dyn-step2', `líder: ${fefcTop ? `${fefcTop.uf} (${fefcTop.fefcSaldo >= 0 ? '+' : '−'}${Math.abs(fefcTop.fefcSaldo).toFixed(1).replace('.', ',')} p.p.)` : '—'}`);
-  setText('ato5-dyn-step3', `líder: ${gt33Top ? `${gt33Top.uf} (${fmtPctDirect(gt33Top.pctGt33, 1)})` : '—'}`);
-  setText('ato5-dyn-step4', `${ato5Data.eligibleCount} de 27 UFs válidas · top 3: ${ato5Data.top3Eleitas.map((d) => d.uf).join(', ') || '—'}`);
-  setText('ato5-dyn-step5', domStage
-    ? `gargalo dominante: ${domStage[0]} (${domStage[1]} de ${ato5CritData.ufRows.length} UFs) · ${ato5CritData.partyRows.length} partidos`
-    : 'amostra insuficiente');
+  const medRatioTop = topLeaderAto5('medRatio');
 
   // Síntese (#recap-1..5) totalmente sincronizada com os filtros ativos
   const r6Yr = h6Series.byYear[state.year] || h6Series.byYear[2022];
@@ -695,7 +793,7 @@ function update() {
     : `Sem partidos com amostra mínima em 2022–2026 para o dumbbell; o Fundo Público soma ${fmtPct(h2b22.pubShareF)} (2022) e ${fmtPct(h2b26.pubShareF)} (2026) entre mulheres.`);
   setText('recap-3', `Em ${state.year}, mulheres são ${fmtPct(statsH5.pctCandF)} das candidatas, ${fmtPct(statsH5.pctVotosF)} dos votos e ${fmtPct(statsH5.pctEleitasF)} das eleitas; no recorte ${state.limiarYear}, >33% atinge ${fmtPctDirect(limiarData.above.pctEleitasF, 1)} vs. ${fmtPctDirect(limiarData.floor.pctEleitasF, 1)} em 30%–33%.`);
   setText('recap-4', `Em ${state.year} (≤${state.threshold} votos): votação residual ${fmtPct(r6F.sigA / (r6F.n || 1))} F vs. ${fmtPct(r6M.sigA / (r6M.n || 1))} M; conta zerada ${fmtPct(r6F.sigB / (r6F.n || 1))} vs. ${fmtPct(r6M.sigB / (r6M.n || 1))}; lote padronizado ${fmtPct(r6F.sigC / (r6F.n || 1))} vs. ${fmtPct(r6M.sigC / (r6M.n || 1))}.`);
-  setText('recap-5', `Em ${state.ato5Year} (${cargoTagAto5}), lideram em eleitas ${top3Text}; em mediana lidera ${medTop ? `${medTop.uf} (${fmtCompactBrl(medTop.medF)})` : '—'}.`);
+  setText('recap-5', `Em ${state.ato5Year} (${cargoTagAto5}), lideram em eleitas ${top3Text}; na razão da mediana lidera ${medRatioTop ? `${medRatioTop.uf} (${medRatioTop.medRatio.toFixed(2).replace('.', ',')}×)` : '—'}.`);
 
   const mapResetBtn = document.getElementById('btn-map-reset-uf');
   if (mapResetBtn) {
@@ -725,13 +823,10 @@ function update() {
     const legWrap = document.getElementById('ato5-legend-wrap');
     if (legWrap) {
       legWrap.innerHTML = isCritView
-        ? `<span class="legend-item"><i class="legend-swatch" style="background:#F3C853"></i> Urna · Votos</span>
-           <span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> Urna · Cadeiras</span>
-           <span class="legend-item"><i class="legend-swatch" style="background:#DC2626"></i> Dinheiro</span>
-           <span class="legend-item"><i class="legend-swatch" style="background:#F8DF4F"></i> Papel</span>
+        ? `<span class="legend-item"><i class="legend-swatch-intensity"></i> Vazamento (intensidade = 1 → 3+ etapas críticas)</span>
            <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> Sem Vazamento</span>`
         : `<span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> <span id="ato5-legend-top3">Top 3 Mulheres Eleitas (fixo)</span></span>
-           <span class="legend-item"><i class="legend-swatch" style="background:#B8D8C9;border:1px solid #86B39F"></i> Ranking discreto (27 UFs)</span>`;
+           <span class="legend-item"><i class="legend-swatch" style="background:#B8D8C9;border:1px solid #86B39F"></i> Ranking (27 UFs)</span>`;
     }
 
     if (navPillsEl) {
@@ -1116,18 +1211,6 @@ async function init() {
     }
 
     if (R[key]) R[key](idx, prevIdx);
-    if (key === 'h1') {
-      const yr = idx >= 2 ? 2026 : 2022;
-      const h1B = computeH1EightBins(APP_DATA.candidates, { cargo: state.cargo, uf: state.uf, party: state.party });
-      const qB = h1B.bins.find((b) => b.isQuota);
-      const b27B = h1B.bins.find((b) => b.id === '27-30');
-      const isA = state.h1Mode === 'apto';
-      if (qB && b27B) {
-        const curQ = yr === 2026 ? (isA ? qB.a26.pct : qB.r26.pct) : (isA ? qB.a22.pct : qB.r22.pct);
-        const curB = yr === 2026 ? (isA ? b27B.a26.pct : b27B.r26.pct) : (isA ? b27B.a22.pct : b27B.r22.pct);
-        setText('title-h1', `Em ${yr} (${isA ? 'Aptas' : 'Registradas'}), ${fmtPctDirect(curQ, 0)} das chapas ficam em 30%–33%, contra ${fmtPctDirect(curB, 0)} logo abaixo (27%–30%)`);
-      }
-    }
   }, {
     onEnterBlock: (key) => {
       if (key === 'h4' && stepOf('h4') === 0 && R.h4) {

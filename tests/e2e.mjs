@@ -87,6 +87,7 @@ const shellCheck = await page.evaluate(() => {
     noSilhouettes: document.querySelectorAll('.hero-silhouettes-bg').length === 0,
     stepDotsGroups,
     stepTagsCount,
+    chartCodePills: document.querySelectorAll('.chart-code-pill').length,
     covRows,
     readouts,
     heroVals,
@@ -112,8 +113,9 @@ if (
   || shellCheck.scopeItems !== 3
   || !shellCheck.noRoadmap
   || !shellCheck.noSilhouettes
-  || shellCheck.stepDotsGroups !== 8
+  || shellCheck.stepDotsGroups !== 9
   || shellCheck.stepTagsCount !== 0
+  || shellCheck.chartCodePills !== 0
   || shellCheck.covRows !== 3
   || shellCheck.readouts.some((v) => !v.endsWith('%'))
   || shellCheck.heroVals.some((v) => !v.endsWith('%'))
@@ -251,11 +253,11 @@ async function checkSvgGeometry(svgSelector, { textSelector = 'text', checkBound
   }, svgSelector, textSelector, checkBounds);
 }
 
-// 1. Verifica todos os gráficos renderizados (8 blocos: H1..H5, Limiar/Gráfico 6, H6/Gráfico 7, Ato 5; H7 e H8 removidos)
+// 1. Verifica todos os gráficos renderizados (9 blocos: H1, H2, H2Diff, H3, H4, H5, Limiar, H6, Ato 5; H7 e H8 removidos)
 if (await page.$('#sec-h7') || await page.$('#sec-h8')) {
   throw new Error('H7 e H8 deveriam ter sido removidos do DOM');
 }
-for (const cid of ['#canvas-h1', '#canvas-h2', '#canvas-h3', '#canvas-h4', '#canvas-h5', '#canvas-limiar', '#canvas-h6', '#canvas-h9-map']) {
+for (const cid of ['#canvas-h1', '#canvas-h2', '#canvas-h2-diff', '#canvas-h3', '#canvas-h4', '#canvas-h5', '#canvas-limiar', '#canvas-h6', '#canvas-h9-map']) {
   const hasSvg = await page.$(`${cid} svg`);
   if (!hasSvg) throw new Error(`SVG ausente em ${cid}`);
 }
@@ -292,20 +294,34 @@ const h1SvgPreserved = await page.evaluate(() => window.__h1SvgRef === document.
 if (!h1SvgBefore || !h1SvgPreserved) throw new Error('H1 deveria preservar o mesmo <svg> ao transitar Registradas -> Aptas');
 await page.click('#controls-h1 button[data-h1-mode="reg"]');
 await page.click('#canvas-h1 .h1-col[data-bin="30-33"]');
-await page.waitForFunction(() => !document.getElementById('btn-recorte-chip').hidden);
+await page.waitForFunction(() => !document.getElementById('active-filter-strip').hidden);
 await page.$$('#sec-h6 .step-dot').then((dots) => dots[0].click()); // Passo 1 (2018) de H6 não deve zerar com h1BinFilter ativo
 const h1FilterApplied = await page.evaluate(() => ({
-  chipText: document.getElementById('btn-recorte-chip')?.textContent || '',
+  stripText: document.getElementById('active-filter-tags')?.textContent || '',
   eleitasReadout: document.getElementById('readout-eleitas')?.textContent || '',
   h3Title: document.getElementById('title-h3')?.textContent || '',
   h6HasSvg2018: Boolean(document.querySelector('#canvas-h6 svg.h6-series-svg')),
 }));
-if (!h1FilterApplied.chipText.includes('30–33%') || h1FilterApplied.eleitasReadout === '17,9%' || !h1FilterApplied.h6HasSvg2018) {
+if (!h1FilterApplied.stripText.includes('30–33%') || h1FilterApplied.eleitasReadout === '17,9%' || !h1FilterApplied.h6HasSvg2018) {
   throw new Error(`Filtro de faixa do H1 (30-33%) inválido: ${JSON.stringify(h1FilterApplied)}`);
 }
 await page.$$('#sec-h6 .step-dot').then((dots) => dots[3].click());
 await page.click('#btn-recorte-chip');
-await page.waitForFunction(() => document.getElementById('btn-recorte-chip').hidden);
+await page.waitForFunction(() => document.getElementById('active-filter-strip').hidden);
+
+// Regressão: selecionar faixa H1 (<24%) e depois UF sem chapas nessa faixa (RR) deve reconciliar a faixa no mesmo ciclo
+await page.click('#canvas-h1 .h1-col[data-bin="lt24"]');
+await page.waitForFunction(() => (document.getElementById('active-filter-tags')?.textContent || '').includes('<24%'));
+await page.select('#filter-uf', 'RR');
+const rrAfterLt24 = await page.evaluate(() => ({
+  tagsText: document.getElementById('active-filter-tags')?.textContent || '',
+  scopeSummary: document.getElementById('scope-summary')?.textContent || '',
+}));
+if (rrAfterLt24.tagsText.includes('<24%') || rrAfterLt24.scopeSummary.includes('0 candidaturas')) {
+  throw new Error(`Reconciliação de faixa H1 falhou ao mudar UF para RR: ${JSON.stringify(rrAfterLt24)}`);
+}
+await page.click('#btn-recorte-chip');
+await page.waitForFunction(() => document.getElementById('active-filter-strip').hidden);
 
 // 3. H2 (4 passos): Composição (eixos nomeados, sem título duplicado) e Dumbbell (azul 2022, laranja 2026, linha neutra, "Mesma proporção", eixos nomeados)
 const h2Comp4 = await page.evaluate(() => ({
@@ -425,6 +441,27 @@ if ((await page.$eval('#filter-party', (el) => el.value)) !== 'PT') {
 await page.click('#canvas-h2 .h2-row[data-party="PT"]');
 await h2Dots[3].click(); // Restaura Passo 4 para checagem mobile
 
+// 3b. H2C (Opção A): Razão Público vs Privado 2022/2026 com aresta neutra (sem rosa nem "distância:")
+const h2DiffCheck = await page.evaluate(() => ({
+  rows: document.querySelectorAll('#canvas-h2-diff .h2-diff-row').length,
+  connColors: [...new Set([...document.querySelectorAll('#canvas-h2-diff .h2-diff-connector')].map((el) => el.getAttribute('stroke')?.toUpperCase()))],
+  svgText: document.querySelector('#canvas-h2-diff svg')?.textContent || '',
+}));
+if (
+  h2DiffCheck.rows !== 2
+  || h2DiffCheck.connColors.join(',') !== '#94A3B8'
+  || h2DiffCheck.svgText.toLowerCase().includes('distância:')
+  || !h2DiffCheck.svgText.includes('1,42×')
+  || !h2DiffCheck.svgText.includes('0,26×')
+) {
+  throw new Error(`H2Diff (Público vs Privado) inválido: ${JSON.stringify(h2DiffCheck)}`);
+}
+await assertUnifiedHover('#canvas-h2-diff .h2-diff-row', '#canvas-h2-diff', 0);
+const h2DiffGeo = await checkSvgGeometry('#canvas-h2-diff svg', { checkBounds: true });
+if (h2DiffGeo.overlaps.length > 0 || h2DiffGeo.clipped.length > 0) {
+  throw new Error(`H2Diff textos sobrepostos ou cortados: ${JSON.stringify(h2DiffGeo)}`);
+}
+
 // 4. H3: Escala 1:1 (15%–65%), selo Cota mínima (30%), quadrantes novos, máx. 5 piores rotulados + transição fluida Geral -> Federal
 if (await page.$('#zoom-h3-group')) {
   throw new Error('H3 não deveria mais exibir controle de zoom');
@@ -472,7 +509,7 @@ if (h3Geo.overlaps.length > 0 || h3Geo.clipped.length > 0) {
   throw new Error(`H3 rótulos colidiram ou saíram do SVG: ${JSON.stringify(h3Geo)}`);
 }
 
-// 5. H4 (Sankey 3 colunas com corte 1.000 votos, apenas APTO, hover em todos os nós/fluxos incl. Campanha Direta) + H5 + H6 + Limiar + H7/H8
+// 5. H4 (Sankey 3 colunas: Origem -> Gênero -> Destinos) + H5 + H6 + Limiar
 if (await page.$('#cohort-h4-group')) {
   throw new Error('H4 não deveria mais exibir seletor Todas vs Sem Top 10%');
 }
@@ -482,23 +519,28 @@ const h4Check = await page.evaluate(() => ({
   links12: document.querySelectorAll('#canvas-h4 .h4-link-12').length,
   hubs: document.querySelectorAll('#canvas-h4 .h4-hub').length,
   privFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="priv"]')?.getAttribute('fill')?.toUpperCase(),
-  fGtFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="f_gt"]')?.getAttribute('fill')?.toUpperCase(),
+  fFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="f"]')?.getAttribute('fill')?.toUpperCase(),
+  mFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="m"]')?.getAttribute('fill')?.toUpperCase(),
   sharedFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="shared"]')?.getAttribute('fill')?.toUpperCase(),
   directFill: document.querySelector('#canvas-h4 .h4-node[data-node-id="direct"]')?.getAttribute('fill')?.toUpperCase(),
+  svgText: document.querySelector('#canvas-h4 svg')?.textContent || '',
   hasSvgRef: Boolean(window.__h4SvgRef = document.querySelector('#canvas-h4 svg.h4-sankey-svg')),
 }));
 if (
-  h4Check.nodes !== 10
-  || h4Check.links01 !== 8
-  || h4Check.links12 < 12
+  h4Check.nodes !== 8
+  || h4Check.links01 !== 4
+  || h4Check.links12 !== 8
   || h4Check.hubs !== 0
   || h4Check.privFill !== '#6366F1'
-  || h4Check.fGtFill !== '#D946BE'
+  || h4Check.fFill !== '#D946BE'
+  || h4Check.mFill !== '#4B636E'
   || h4Check.sharedFill !== '#B45309'
   || h4Check.directFill !== '#0E8C93'
+  || !h4Check.svgText.includes('2. Gênero')
+  || h4Check.svgText.includes('1.000')
   || !h4Check.hasSvgRef
 ) {
-  throw new Error(`H4 Sankey 1000v inválido: ${JSON.stringify(h4Check)}`);
+  throw new Error(`H4 Sankey só gênero inválido: ${JSON.stringify(h4Check)}`);
 }
 const h4Dots = await page.$$('#sec-h4 .step-dot');
 await h4Dots[0].click(); // Passo 0: Coluna 3 oculta no mesmo SVG
@@ -511,8 +553,8 @@ if (!h4Step0.sameSvg || !h4Step0.col3Hidden || h4Step0.col3Tabindex !== '-1') {
   throw new Error(`H4 Passo 1 (step 0) deveria preservar <svg> e ocultar Coluna 3: ${JSON.stringify(h4Step0)}`);
 }
 await h4Dots[1].click(); // Volta ao Passo 2 (step 1)
-await assertUnifiedHover('#canvas-h4 .h4-link-12[data-source="f_gt"][data-target="direct"]', '#canvas-h4', 0);
-await assertUnifiedHover('#canvas-h4 .h4-link-12[data-source="m_gt"][data-target="direct"]', '#canvas-h4', 0);
+await assertUnifiedHover('#canvas-h4 .h4-link-12[data-source="f"][data-target="direct"]', '#canvas-h4', 0);
+await assertUnifiedHover('#canvas-h4 .h4-link-12[data-source="m"][data-target="direct"]', '#canvas-h4', 0);
 await assertUnifiedHover('#canvas-h4 .h4-node[data-node-id="party"]', '#canvas-h4', 0);
 const h4Geo = await checkSvgGeometry('#canvas-h4 svg', { checkBounds: true });
 if (h4Geo.overlaps.length > 0 || h4Geo.clipped.length > 0) {
@@ -529,7 +571,7 @@ const h5Check = await page.evaluate(() => ({
   firstPartyLabel: document.querySelector('#canvas-h5 .h5-party-label')?.textContent?.trim() || '',
   hasHeaderLossPill: Boolean(document.querySelector('#sec-h5 .h5-loss-pill')),
   eleitasFill: document.querySelector('#canvas-h5 .h5-bar-eleitas')?.getAttribute('fill')?.toUpperCase(),
-  dropText: document.getElementById('h5-dyn-drop')?.textContent || '',
+  titleText: document.getElementById('title-h5')?.textContent || '',
 }));
 if (
   h5Check.annotations !== 0
@@ -539,9 +581,9 @@ if (
   || h5Check.firstPartyLabel !== 'BRASIL'
   || h5Check.hasHeaderLossPill
   || h5Check.eleitasFill !== '#D946BE'
-  || !h5Check.dropText.includes('queda de ')
+  || !h5Check.titleText.includes('elegeu 30%')
 ) {
-  throw new Error(`H5 inválido (coluna BRASIL fixa, referência sobre colunas, Eleitas rosa #D946BE, legenda e texto de queda): ${JSON.stringify(h5Check)}`);
+  throw new Error(`H5 inválido (coluna BRASIL fixa, referência sobre colunas, Eleitas rosa #D946BE, legenda e título): ${JSON.stringify(h5Check)}`);
 }
 await assertUnifiedHover('#canvas-h5 .h5-party-row', '#canvas-h5', 0);
 
@@ -593,19 +635,21 @@ await assertUnifiedHover('#canvas-h6 .h6-dot', '#canvas-h6', 0);
 await page.click('[data-h6-year="2022"]');
 await page.click('[data-h6-year="2026"]');
 
-// Ato 3 deve conter H5 + Limiar (Gráfico 6 Slopegraph); Ato 4 deve conter apenas H6 (Gráfico 7)
+// Ato 2 contém sec-h2, sec-h2-diff, sec-h3, sec-h4; Ato 3 contém sec-h5, sec-limiar; Ato 4 contém sec-h6; sem pílulas numeradas
 const actsOrderOk = await page.evaluate(() => {
+  const ato2 = [...document.querySelectorAll('#ato-02 .scrolly-block')].map((el) => el.id).join(',');
   const ato3 = [...document.querySelectorAll('#ato-03 .scrolly-block')].map((el) => el.id).join(',');
   const ato4 = [...document.querySelectorAll('#ato-04 .scrolly-block')].map((el) => el.id).join(',');
   const pills = [...document.querySelectorAll('.scrolly-block .chart-code-pill')].map((el) => el.textContent.trim());
-  return { ato3, ato4, pills };
+  return { ato2, ato3, ato4, pills };
 });
 if (
-  actsOrderOk.ato3 !== 'sec-h5,sec-limiar'
+  actsOrderOk.ato2 !== 'sec-h2,sec-h2-diff,sec-h3,sec-h4'
+  || actsOrderOk.ato3 !== 'sec-h5,sec-limiar'
   || actsOrderOk.ato4 !== 'sec-h6'
-  || actsOrderOk.pills.slice(0, 7).join(',') !== 'Gráfico 1,Gráfico 2,Gráfico 3,Gráfico 4,Gráfico 5,Gráfico 6,Gráfico 7'
+  || actsOrderOk.pills.length !== 0
 ) {
-  throw new Error(`Ordem esperada: Ato 3 (sec-h5,sec-limiar) e Ato 4 (sec-h6) com numeração 1..7, obteve ${JSON.stringify(actsOrderOk)}`);
+  throw new Error(`Ordem/numeração inválida: ${JSON.stringify(actsOrderOk)}`);
 }
 
 const limiarDots = await page.$$('#sec-limiar .step-dot');
@@ -663,11 +707,12 @@ const h9Check = await page.evaluate(() => ({
     .filter((g) => !/^translate\(/.test(g.getAttribute('transform') || ''))
     .length,
 }));
-if (
+  if (
   h9Check.ufPaths !== 27
   || h9Check.rankingRows !== 10
   || !h9Check.toggleVisible
-  || !h9Check.rankingHead.includes('Top 10 de 27')
+  || !h9Check.rankingHead.includes('Ranking · Top 10 de 27')
+  || h9Check.rankingHead.toLowerCase().includes('discreto')
   || h9Check.stepsCount !== 6
   || h9Check.navPills !== 6
   || !h9Check.hasSynthesis
@@ -679,6 +724,18 @@ if (
   || h9Check.missingLblTransforms !== 0
 ) {
   throw new Error(`Ato 5 inválido: ${JSON.stringify(h9Check)}`);
+}
+const dfCalloutCheck = await page.evaluate(() => ({
+  hasDfGroup: Boolean(document.querySelector('#canvas-h9-map .ato5-df-callout')),
+  hasDfLine: Boolean(document.querySelector('#canvas-h9-map .ato5-df-arrow-line')),
+  dfText: document.querySelector('#canvas-h9-map .ato5-df-callout .ato5-lbl-uf')?.textContent?.trim(),
+}));
+if (!dfCalloutCheck.hasDfGroup || !dfCalloutCheck.hasDfLine || dfCalloutCheck.dfText !== 'DF') {
+  throw new Error(`Seta para DF ausente no mapa do Ato 5: ${JSON.stringify(dfCalloutCheck)}`);
+}
+const h9MapGeo = await checkSvgGeometry('#canvas-h9-map svg', { checkBounds: true });
+if (h9MapGeo.overlaps.length > 0 || h9MapGeo.clipped.length > 0) {
+  throw new Error(`Rótulos do mapa Ato 5 (incl. DF) sobrepostos ou cortados: ${JSON.stringify(h9MapGeo)}`);
 }
 await assertUnifiedHover('#canvas-h9-map svg path.ato5-state-path[data-uf="SP"]', '#canvas-h9-map', 0);
 await page.hover('#sec-h9 .step-card[data-step="0"] .ato5-podium-card[data-podium-uf="AP"]');
@@ -715,7 +772,7 @@ const ato5Step2Collapsed = await page.evaluate(() => ({
 }));
 if (
   ato5Step2Collapsed.rows !== 10
-  || ato5Step2Collapsed.firstUf !== 'TO'
+  || ato5Step2Collapsed.firstUf !== 'SE'
   || ato5Step2Collapsed.mapSubLabels.length < 2
   || ato5Step2Collapsed.mapSubLabels.some((lbl) => !/^#\d+$/.test(lbl))
 ) {
@@ -726,8 +783,9 @@ const ato5Step2Expanded = await page.evaluate(() => ({
   head: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
   rows: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill').length,
   top3Count: document.querySelectorAll('#ato5-compact-callouts .ato5-callout-pill.is-top5').length,
+  firstVal: document.querySelector('#ato5-compact-callouts .ato5-callout-val')?.textContent?.trim() || '',
 }));
-if (!ato5Step2Expanded.head.includes('Orçamento de Mediana') || ato5Step2Expanded.rows !== 27 || ato5Step2Expanded.top3Count !== 3) {
+if (!ato5Step2Expanded.head.includes('Razão da Mediana') || ato5Step2Expanded.rows !== 27 || ato5Step2Expanded.top3Count !== 3 || !ato5Step2Expanded.firstVal.endsWith('×')) {
   throw new Error(`Expansão do ranking lateral do Ato 5 falhou: ${JSON.stringify(ato5Step2Expanded)}`);
 }
 await page.click('#ato5-ranking-toggle');
@@ -740,8 +798,21 @@ const ato5CritCheck = await page.evaluate(() => ({
   panelVisible: !document.getElementById('ato5-crit-panel-group')?.classList.contains('is-hidden'),
   head: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
   subLabelsCount: [...document.querySelectorAll('#canvas-h9-map .ato5-lbl-sub')].map((e) => e.textContent.trim()).filter(Boolean).length,
+  legendLabels: [...document.querySelectorAll('#ato5-legend-wrap .legend-item')].map((e) => e.textContent.trim()),
+  critCountBadges: document.querySelectorAll('#ato5-compact-callouts .ato5-crit-count').length,
+  stageDefsCount: document.querySelectorAll('#sec-h9 .ato5-stage-defs li').length,
 }));
-if (!ato5CritCheck.critBtnActive || !ato5CritCheck.panelVisible || !ato5CritCheck.head.includes('Etapa Crítica') || ato5CritCheck.subLabelsCount !== 0) {
+if (
+  !ato5CritCheck.critBtnActive
+  || !ato5CritCheck.panelVisible
+  || !ato5CritCheck.head.includes('Etapa Crítica')
+  || ato5CritCheck.subLabelsCount !== 0
+  || ato5CritCheck.legendLabels.length !== 2
+  || !ato5CritCheck.legendLabels[0].includes('Vazamento')
+  || !ato5CritCheck.legendLabels[1].includes('Sem Vazamento')
+  || ato5CritCheck.critCountBadges !== 10
+  || ato5CritCheck.stageDefsCount !== 5
+) {
   throw new Error(`Passo 6 (Etapa Crítica) do Ato 5 inválido: ${JSON.stringify(ato5CritCheck)}`);
 }
 await page.click('[data-ato5-crit-panel="party"]');
@@ -760,51 +831,63 @@ await page.click('[data-ato5-cargo="6"]');
 await page.click('[data-ato5-year="2022"]');
 await page.click('[data-ato5-cargo="all"]');
 
-// 7. Boca da Taça: filtros sincronizados (ano, cargo, UF, partido), atualização dinâmica dos textos e reset completo
+// 7. Boca da Taça: filtros sincronizados (ano, cargo, UF, partido), faixa de destaque (Proposta 1), cards hardcoded e títulos dinâmicos
 const baselineSnap = await page.evaluate(() => ({
   cand: document.getElementById('readout-cand')?.textContent || '',
-  h1Lead: document.getElementById('h1-lead-pct')?.textContent || '',
-  h2Step0: document.getElementById('h2-dyn-step0')?.textContent || '',
-  h5Step0: document.getElementById('h5-dyn-step0')?.textContent || '',
+  h1Card0: document.querySelector('#sec-h1 .step-card[data-step="1"] p')?.textContent || '',
+  titleH1: document.getElementById('title-h1')?.textContent || '',
+  titleH5: document.getElementById('title-h5')?.textContent || '',
   recap1: document.getElementById('recap-1')?.textContent || '',
   recap5: document.getElementById('recap-5')?.textContent || '',
 }));
 await page.select('#filter-year', '2026');
 await page.waitForFunction((prev) => document.getElementById('readout-cand').textContent !== prev, {}, baselineSnap.cand);
 const filter26Sync = await page.evaluate(() => ({
+  stripHidden: document.getElementById('active-filter-strip')?.hidden,
+  tagsText: document.getElementById('active-filter-tags')?.textContent || '',
   limiar: document.getElementById('recorte-limiar-label')?.textContent || '',
   h6: document.getElementById('recorte-h6-label')?.textContent || '',
   ato5: document.getElementById('ato5-context-tag')?.textContent || '',
-  h1Lead: document.getElementById('h1-lead-pct')?.textContent || '',
-  h5Step0: document.getElementById('h5-dyn-step0')?.textContent || '',
+  h1Card0: document.querySelector('#sec-h1 .step-card[data-step="1"] p')?.textContent || '',
+  titleH5: document.getElementById('title-h5')?.textContent || '',
   recap1: document.getElementById('recap-1')?.textContent || '',
   recap5: document.getElementById('recap-5')?.textContent || '',
 }));
 if (
-  !filter26Sync.limiar.includes('2026')
+  filter26Sync.stripHidden
+  || !filter26Sync.tagsText.includes('Ano: 2026')
+  || !filter26Sync.limiar.includes('2026')
   || !filter26Sync.h6.includes('2026')
   || !filter26Sync.ato5.includes('2026')
-  || filter26Sync.h1Lead === baselineSnap.h1Lead
-  || filter26Sync.h5Step0 === baselineSnap.h5Step0
+  || filter26Sync.h1Card0 !== baselineSnap.h1Card0
+  || filter26Sync.titleH5 === baselineSnap.titleH5
   || filter26Sync.recap1 === baselineSnap.recap1
   || filter26Sync.recap5 === baselineSnap.recap5
 ) {
-  throw new Error(`Filtro de ano 2026 não sincronizou gráficos e textos dinâmicos: ${JSON.stringify({ baselineSnap, filter26Sync })}`);
+  throw new Error(`Filtro de ano 2026 não sincronizou faixa/gráficos/cards hardcoded: ${JSON.stringify({ baselineSnap, filter26Sync })}`);
 }
 await page.select('#filter-cargo', '7');
 await page.select('#filter-uf', 'CE');
 const filterCargoUf = await page.evaluate(() => ({
   h3: document.getElementById('recorte-h3-label')?.textContent || '',
-  h2Step0: document.getElementById('h2-dyn-step0')?.textContent || '',
+  tagsText: document.getElementById('active-filter-tags')?.textContent || '',
   ato5BtnHidden: document.getElementById('btn-map-reset-uf')?.hidden,
 }));
 if (
   !filterCargoUf.h3.includes('Estadual')
   || !filterCargoUf.h3.includes('Ceará')
-  || filterCargoUf.h2Step0 === baselineSnap.h2Step0
+  || !filterCargoUf.tagsText.includes('UF: Ceará (CE)')
   || filterCargoUf.ato5BtnHidden
 ) {
-  throw new Error(`Filtros de cargo/UF não sincronizaram H3/H2/Ato 5: ${JSON.stringify(filterCargoUf)}`);
+  throw new Error(`Filtros de cargo/UF não sincronizaram H3/faixa/Ato 5: ${JSON.stringify(filterCargoUf)}`);
+}
+await page.click('[data-clear-filter="uf"]');
+const afterClearUf = await page.evaluate(() => ({
+  ufVal: document.getElementById('filter-uf')?.value,
+  tagsText: document.getElementById('active-filter-tags')?.textContent || '',
+}));
+if (afterClearUf.ufVal !== '' || !afterClearUf.tagsText.includes('Ano: 2026')) {
+  throw new Error(`Remoção individual do chip UF falhou: ${JSON.stringify(afterClearUf)}`);
 }
 await page.select('#filter-uf', 'AP');
 const compAp = await page.evaluate(() => ({
@@ -837,15 +920,21 @@ const mobileCheck = await page.evaluate(() => {
   };
 });
 const mobIssues = {};
-for (const sel of ['#canvas-h1 svg', '#canvas-h2 svg', '#canvas-h3 svg', '#canvas-h4 svg', '#canvas-limiar svg', '#canvas-h6 svg', '#canvas-h9-map svg']) {
+for (const sel of ['#canvas-h1 svg', '#canvas-h2 svg', '#canvas-h2-diff svg', '#canvas-h3 svg', '#canvas-h4 svg', '#canvas-limiar svg', '#canvas-h6 svg', '#canvas-h9-map svg']) {
   const g = await checkSvgGeometry(sel, {
     textSelector: sel.includes('h3') ? 'g[aria-label="text"] text' : 'text',
     checkBounds: true,
   });
   if (g.missing || g.clipped.length > 0) mobIssues[sel] = g;
 }
-if (mobileCheck.overflowX || mobileCheck.navClip || mobileCheck.h5Count < 8 || Object.keys(mobIssues).length > 0) {
-  throw new Error(`Falha layout mobile 390px: ${JSON.stringify({ mobileCheck, mobIssues })}`);
+await page.select('#filter-year', '2026');
+const mobFilterStripVisible = await page.evaluate(() => {
+  const strip = document.getElementById('active-filter-strip');
+  return Boolean(strip && !strip.hidden && getComputedStyle(strip).display !== 'none' && document.documentElement.scrollWidth <= window.innerWidth);
+});
+await page.click('#btn-recorte-chip');
+if (!mobFilterStripVisible || mobileCheck.overflowX || mobileCheck.navClip || mobileCheck.h5Count < 8 || Object.keys(mobIssues).length > 0) {
+  throw new Error(`Falha layout mobile 390px: ${JSON.stringify({ mobFilterStripVisible, mobileCheck, mobIssues })}`);
 }
 
 console.log('E2E OK:', { shellCheck, h2RowsCount, h9Check, mobileCheck, errors });

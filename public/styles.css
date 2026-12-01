@@ -257,8 +257,9 @@ code {
   left: 0;
   right: 0;
   z-index: 40;
-  height: 4.25rem;
-  background: rgba(0, 98, 71, 0.92);
+  min-height: 4.25rem;
+  height: auto;
+  background: rgba(0, 98, 71, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--outline-subtle);
@@ -269,7 +270,7 @@ code {
 .top-bar-inner {
   max-width: 80rem;
   margin: 0 auto;
-  height: 100%;
+  height: 4.25rem;
   padding: 0 1rem;
   display: flex;
   align-items: center;
@@ -377,18 +378,102 @@ code {
   flex-shrink: 0;
 }
 
-.recorte-chip {
-  max-width: 210px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.active-filter-strip {
+  background: #FFF9E6;
+  color: var(--text-primary);
+  border-top: 1px solid rgba(20, 38, 32, 0.08);
+  border-bottom: 1.5px solid #E5C148;
+  padding: 0.42rem 1rem;
+}
+
+.active-filter-strip[hidden] {
+  display: none;
+}
+
+.active-filter-inner {
+  max-width: 80rem;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+}
+
+.active-filter-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.active-filter-kicker {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7A5200;
   white-space: nowrap;
+}
+
+.active-filter-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.active-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #FFFFFF;
+  border: 1px solid #D9B43A;
+  color: var(--text-primary);
+  border-radius: 9999px;
+  padding: 0.16rem 0.58rem;
+  font: 700 0.7rem var(--font-sans);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.active-filter-tag:hover {
+  border-color: #B91C1C;
+  background: #FFF5F5;
+}
+
+.active-filter-tag-x {
+  color: #B91C1C;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.active-filter-right {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.active-filter-note {
+  font-size: 0.7rem;
+  color: #6B5518;
+}
+
+.btn-clear-all-filters {
   background: var(--cadeira-coral);
-  color: #fff;
+  color: #FFFFFF;
   border: 0;
   border-radius: 9999px;
-  padding: 0.34rem 0.75rem;
-  font: 700 0.72rem var(--font-sans);
+  padding: 0.22rem 0.7rem;
+  font: 700 0.68rem var(--font-sans);
   cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-clear-all-filters:hover {
+  filter: brightness(0.94);
 }
 
 .fonte-tse-btn {
@@ -512,7 +597,10 @@ code {
     width: 13px;
     height: 13px;
   }
-  .recorte-chip {
+  .active-filter-strip {
+    padding: 0.38rem 0.75rem;
+  }
+  .active-filter-note {
     display: none;
   }
 }
@@ -1999,15 +2087,59 @@ dialog.methodology-dialog::backdrop {
 
 .ato5-stage-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 214px;
+  grid-template-columns: minmax(0, 1fr) 218px;
   gap: 0.85rem;
   align-items: start;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 1080px) {
   .ato5-stage-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.ato5-callout-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.ato5-crit-count {
+  font-size: 0.63rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: #EDF2EF;
+  border-radius: 4px;
+  padding: 0.06rem 0.28rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ato5-stage-defs {
+  margin: 0.45rem 0 0.35rem;
+  padding-left: 1.05rem;
+  font-size: 0.74rem;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+.ato5-stage-defs li + li {
+  margin-top: 0.2rem;
+}
+
+.ato5-stage-rule {
+  margin: 0;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.legend-swatch-intensity {
+  width: 28px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  background: linear-gradient(90deg, #FDBA74 0%, #EA580C 52%, #B91C1C 100%);
+  border: 1px solid rgba(153, 27, 27, 0.25);
 }
 
 .ato5-callouts-col {
@@ -2059,7 +2191,7 @@ dialog.methodology-dialog::backdrop {
   background: #FFFFFF;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 1080px) {
   .ato5-callouts-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2754,6 +2886,23 @@ dialog.methodology-dialog::backdrop {
 /* =====================================================================
    RESPONSIVIDADE MOBILE / TABLET + REDUCED MOTION
    ===================================================================== */
+@media (max-width: 1120px) {
+  .scrolly-block {
+    gap: 1.4rem;
+  }
+
+  .scrolly-steps {
+    flex: 0 0 33%;
+    max-width: 33%;
+  }
+
+  .scrolly-stage {
+    flex: 1 1 67%;
+    max-width: 67%;
+    padding: 1.1rem 1.25rem 0.95rem;
+  }
+}
+
 @media (max-width: 960px) {
   .scrolly-block {
     flex-direction: column-reverse;
@@ -2770,28 +2919,37 @@ dialog.methodology-dialog::backdrop {
     position: sticky;
     top: var(--bar-h, 46px);
     z-index: 25;
-    padding: 0.7rem 0.9rem;
+    padding: 0.75rem 0.9rem;
   }
 
   .step-card {
     position: relative;
     z-index: 10;
     background: #FFFFFF;
-    margin-bottom: 46vh;
+    margin-bottom: 38vh;
   }
 
   .svg-holder svg {
-    max-height: 34vh;
+    max-height: min(44vh, 360px);
   }
 
   .chart-conclusive-title {
-    font-size: 1rem;
+    font-size: 0.98rem;
     margin-bottom: 0.4rem;
   }
 
   .inline-legend {
     font-size: 0.7rem;
     gap: 0.5rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .svg-holder svg {
+    max-height: min(38vh, 300px);
+  }
+  .ato5-callouts-list {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -270,7 +270,7 @@ def test_ato4_threshold_band_comparison_and_ato5_geography():
     top3_map = {item["uf"]: item for item in out["geo22Top3Ufs"]}
     assert list(top3_map.keys()) == ["AP", "DF", "MA"]
     assert top3_map["AP"]["rank"] == 1 and top3_map["DF"]["rank"] == 2 and top3_map["MA"]["rank"] == 2
-    assert out["geo22TopMedUf"] == ["TO"]
+    assert out["geo22TopMedUf"] == ["SE"]
     top5_map = {item["uf"]: item for item in out["geo22Top5Ufs"]}
     assert len(out["geo22Top5Ufs"]) >= 5 and out["geo22AnyPillar"] >= 1
     assert top5_map["RO"]["rank"] == 5 and top5_map["SE"]["rank"] == 5
@@ -278,22 +278,25 @@ def test_ato4_threshold_band_comparison_and_ato5_geography():
     assert out["geo26Count"] == 27
 
 
-def test_h4_sankey_1000_votes_cutoff_and_destinations():
+def test_h4_sankey_gender_only_and_destinations():
     script = """
     import fs from 'node:fs';
     import { decodeAnalyticalBase, filterCandidates } from './src/data.js';
-    import { computeH4Sankey1000 } from './src/indicators.js';
+    import { computeH4Sankey1000, computeH2SourceRatios, computeH9AndParallel } from './src/indicators.js';
 
     const raw = JSON.parse(fs.readFileSync('data/analytical_base.json', 'utf8'));
     const cov = JSON.parse(fs.readFileSync('data/coverage.json', 'utf8')).years['2022'];
     const { candidates } = decodeAnalyticalBase(raw);
     const rows22 = filterCandidates(candidates, { year: 2022, cargo: 'all' });
-    const s = computeH4Sankey1000(rows22, { voteCutoff: 1000 });
+    const s = computeH4Sankey1000(rows22);
+    const ratios = computeH2SourceRatios(candidates);
+    const h9 = computeH9AndParallel(rows22);
 
     console.log(JSON.stringify({
       nApto: s.nApto,
       covApto: cov.population.gender_apto.F + cov.population.gender_apto.M,
       profilesCount: s.profiles.length,
+      profileIds: s.profiles.map(p => p.id),
       profileSumN: s.profiles.reduce((acc, p) => acc + p.n, 0),
       destIds: s.destinations.map(d => d.id),
       totRec: Math.round(s.totRec),
@@ -302,6 +305,15 @@ def test_h4_sankey_1000_votes_cutoff_and_destinations():
       sumDests: Math.round(s.totShared + s.totDirect + s.totCands + s.totParty),
       links01: s.links01.length,
       links12: s.links12.length,
+      ratioYears: ratios.rows.map(r => r.year),
+      r22Pub: ratios.rows[0].pubRatio,
+      r22Priv: ratios.rows[0].privRatio,
+      r22Diff: ratios.rows[0].diff,
+      r26Pub: ratios.rows[1].pubRatio,
+      r26Priv: ratios.rows[1].privRatio,
+      r26Diff: ratios.rows[1].diff,
+      h9CeCrit: h9.ufRows.find(u => u.key === 'CE')?.criticalStages || [],
+      h9AllHaveCount: h9.ufRows.every(u => Number.isFinite(u.criticalCount) && u.evaluatedCount >= 3),
     }));
     """
     proc = subprocess.run(
@@ -313,9 +325,15 @@ def test_h4_sankey_1000_votes_cutoff_and_destinations():
     )
     out = json.loads(proc.stdout)
     assert out["nApto"] == out["covApto"] == out["profileSumN"]
-    assert out["profilesCount"] == 4
+    assert out["profilesCount"] == 2
+    assert out["profileIds"] == ["f", "m"]
     assert out["destIds"] == ["shared", "direct", "cands", "party"]
     assert out["totRec"] == out["sumSources"]
     assert out["totExp"] == out["sumDests"]
-    assert out["links01"] == 8
-    assert out["links12"] >= 14
+    assert out["links01"] == 4
+    assert out["links12"] == 8
+    assert out["ratioYears"] == [2022, 2026]
+    assert out["r22Pub"] > 1.3 and out["r22Priv"] < 0.1 and out["r22Diff"] > 1.3
+    assert out["r26Pub"] > 1.4 and out["r26Priv"] < 0.35 and out["r26Diff"] > 1.1
+    assert "Dinheiro" in out["h9CeCrit"]
+    assert out["h9AllHaveCount"] is True

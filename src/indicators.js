@@ -1008,8 +1008,11 @@ export function computeH9AndParallel(candidates, { voteThreshold = 10 } = {}) {
     const pctCandF = safeDiv(nF, nF + nM);
     const finalRate = safeDiv(apto.filter((c) => c.tpConta === 'FINAL').length, apto.length);
 
-    const pubF = apto.filter((c) => c.g === 'F').reduce((s, c) => s + c.fefc + c.fp, 0);
-    const pubTot = apto.reduce((s, c) => s + c.fefc + c.fp, 0);
+    const fefcF = apto.filter((c) => c.g === 'F').reduce((s, c) => s + c.fefc, 0);
+    const fefcTot = apto.reduce((s, c) => s + c.fefc, 0);
+    const pubF = fefcTot > 0 ? fefcF : apto.filter((c) => c.g === 'F').reduce((s, c) => s + c.fefc + c.fp, 0);
+    const pubTot = fefcTot > 0 ? fefcTot : apto.reduce((s, c) => s + c.fefc + c.fp, 0);
+    const fefcSaldo = pubTot > 0 && pctCandF > 0 ? (safeDiv(pubF, pubTot) * 100) - (pctCandF * 100) : 0;
     const eqFefc = pctCandF > 0 && pubTot > 0 && finalRate >= 0.7 ? safeDiv(pubF / pubTot, pctCandF) : null;
 
     const vF = apto.filter((c) => c.g === 'F').reduce((s, c) => s + c.v, 0);
@@ -1037,9 +1040,11 @@ export function computeH9AndParallel(candidates, { voteThreshold = 10 } = {}) {
 
     const available = candidatesStages.filter((s) => s.val !== null);
     let bottleneck = 'Inconclusivo';
+    let criticalStages = [];
     if (apto.length >= 10 && finalRate >= 0.7 && available.length >= 3) {
       available.sort((a, b) => a.val - b.val);
-      bottleneck = available[0].val < 0.95 ? available[0].stage : 'Sem Vazamento Crítico';
+      criticalStages = available.filter((s) => s.val < 0.95).map((s) => s.stage);
+      bottleneck = criticalStages.length > 0 ? available[0].stage : 'Sem Vazamento Crítico';
     }
 
     return {
@@ -1051,10 +1056,14 @@ export function computeH9AndParallel(candidates, { voteThreshold = 10 } = {}) {
       finalRate,
       inclusaoPct: pctRegF * 100,
       eqFefc: eqFefc ?? 0,
+      fefcSaldo: Number(fefcSaldo.toFixed(1)),
       rendUrna: rendUrna ?? 0,
       sucParl: sucParl ?? 0,
       integridadePct: (integrity ?? 0) * 100,
       bottleneck,
+      criticalStages,
+      criticalCount: bottleneck === 'Inconclusivo' ? null : criticalStages.length,
+      evaluatedCount: available.length,
       inconclusive: bottleneck === 'Inconclusivo',
     };
   }
@@ -1242,6 +1251,47 @@ export function computeH2PublicVsPrivate(h2Data, { selectedParty = '', limit = 1
     pubSurplusCount,
     verdict,
   };
+}
+
+/**
+ * H2C — Comparativo entre a razão da mediana (F÷M) do Fundo Público e dos Recursos Privados em 2022 e 2026.
+ */
+export function computeH2SourceRatios(
+  allCandidates,
+  { cargo = 'all', uf = null, party = '', parties = null, slateKeys = null } = {},
+) {
+  const scopeYear = (yr) => allCandidates.filter((c) => {
+    if (c.y !== yr) return false;
+    if (cargo && cargo !== 'all' && c.cargo !== cargo) return false;
+    if (uf && c.uf !== uf) return false;
+    if (party && c.p !== party) return false;
+    if (parties && parties.size > 0 && !parties.has(c.p)) return false;
+    if (yr !== 2018 && slateKeys && slateKeys.size > 0 && !slateKeys.has(c.slateKey)) return false;
+    return true;
+  });
+
+  const buildYear = (yr) => {
+    const h2 = computeH2(scopeYear(yr));
+    const pubRatio = h2.medPubM > 0 ? h2.medPubF / h2.medPubM : null;
+    const privRatio = h2.medPrivM > 0 ? h2.medPrivF / h2.medPrivM : null;
+    const diff = pubRatio !== null && privRatio !== null ? pubRatio - privRatio : null;
+    return {
+      year: yr,
+      nRecF: h2.nRecF,
+      nRecM: h2.nRecM,
+      medPubF: h2.medPubF,
+      medPubM: h2.medPubM,
+      medPrivF: h2.medPrivF,
+      medPrivM: h2.medPrivM,
+      pubRatio,
+      privRatio,
+      diff,
+    };
+  };
+
+  const rows = [buildYear(2022), buildYear(2026)];
+  const hasData = rows.some((r) => r.pubRatio !== null || r.privRatio !== null);
+  return { rows, hasData };
 }
 
 /**
@@ -1794,6 +1844,7 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
     const mRec = m.filter((c) => c.hasRec).map((c) => c.r);
     const medF = median(fRec);
     const medM = median(mRec);
+    const medRatio = medM > 0 ? Number((medF / medM).toFixed(3)) : 0;
     const medDiffK = (medF - medM) / 1000;
 
     const pctCandF = safeDiv(f.length, apto.length) * 100;
@@ -1838,6 +1889,7 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
       elTot,
       medF,
       medM,
+      medRatio,
       medDiffK: Number(medDiffK.toFixed(1)),
       fefcSaldo: Number(fefcSaldo.toFixed(1)),
       concTop10: Number(concTop10.toFixed(1)),
@@ -1868,12 +1920,12 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
     });
   };
 
-  assignFullRanks(eligible, 'medF', 'medRank');
+  assignFullRanks(eligible, 'medRatio', 'medRank');
   assignFullRanks(eligible, 'fefcSaldo', 'fefcRank');
   assignFullRanks(eligible.filter((r) => r.slatesCount >= 2), 'pctGt33', 'gt33Rank');
 
   const pillarSpecs = [
-    { idx: 0, key: 'medF', higherIsBetter: true },
+    { idx: 0, key: 'medRatio', higherIsBetter: true },
     { idx: 1, key: 'fefcSaldo', higherIsBetter: true },
     { idx: 2, key: 'pctGt33', higherIsBetter: true },
     { idx: 3, key: 'tetoTrapped', higherIsBetter: false },
@@ -1924,19 +1976,17 @@ export function computeAto5Geography(allCandidates, { year = 2022, cargo = 'all'
 }
 
 /**
- * H4 — Sankey Interativo em 3 Colunas (Apenas APTO, corte em 1.000 votos):
+ * H4 — Sankey Interativo em 3 Colunas (Apenas APTO, por gênero na Coluna 2):
  * Coluna 1: Origem do Recurso (Fundo Público vs. Recursos Privados)
- * Coluna 2: Perfil da Candidatura (Mulheres >1000, Mulheres <=1000, Homens >1000, Homens <=1000)
+ * Coluna 2: Gênero da Candidatura (Mulheres vs. Homens)
  * Coluna 3: Destino do Gasto (Fornecedores Compartilhados, Campanha Direta, Repasses a Candidaturas, Direção Partidária)
  */
-export function computeH4Sankey1000(candidates, { voteCutoff = 1000 } = {}) {
+export function computeH4Sankey1000(candidates) {
   const apto = candidates.filter((c) => c.apto && (c.g === 'F' || c.g === 'M'));
 
   const profilesDef = [
-    { id: 'f_gt', label: 'Mulheres > 1.000 votos', short: 'F > 1.000v', gender: 'F', high: true, test: (c) => c.g === 'F' && c.v > voteCutoff },
-    { id: 'f_le', label: 'Mulheres ≤ 1.000 votos', short: 'F ≤ 1.000v', gender: 'F', high: false, test: (c) => c.g === 'F' && c.v <= voteCutoff },
-    { id: 'm_gt', label: 'Homens > 1.000 votos', short: 'M > 1.000v', gender: 'M', high: true, test: (c) => c.g === 'M' && c.v > voteCutoff },
-    { id: 'm_le', label: 'Homens ≤ 1.000 votos', short: 'M ≤ 1.000v', gender: 'M', high: false, test: (c) => c.g === 'M' && c.v <= voteCutoff },
+    { id: 'f', label: 'Mulheres', short: 'Mulheres', gender: 'F', test: (c) => c.g === 'F' },
+    { id: 'm', label: 'Homens', short: 'Homens', gender: 'M', test: (c) => c.g === 'M' },
   ];
 
   const profiles = profilesDef.map((def) => {
@@ -2019,13 +2069,11 @@ export function computeH4Sankey1000(candidates, { voteCutoff = 1000 } = {}) {
     }
   }
 
-  const fLe = profiles.find((p) => p.id === 'f_le');
-  const fGt = profiles.find((p) => p.id === 'f_gt');
+  const fNode = profiles.find((p) => p.id === 'f');
   const sharedPct = safeDiv(totShared, totExp) * 100;
   const directPct = safeDiv(totDirect, totExp) * 100;
 
   return {
-    voteCutoff,
     nApto: apto.length,
     totPub,
     totPriv,
@@ -2037,8 +2085,7 @@ export function computeH4Sankey1000(candidates, { voteCutoff = 1000 } = {}) {
     totExp,
     sharedPct,
     directPct,
-    fLeShareOfPub: safeDiv(fLe?.pub || 0, totPub) * 100,
-    fGtShareOfPub: safeDiv(fGt?.pub || 0, totPub) * 100,
+    fShareOfPub: safeDiv(fNode?.pub || 0, totPub) * 100,
     sources,
     profiles,
     destinations,

@@ -797,7 +797,7 @@ const h9Check = await page.evaluate(() => {
 if (
   h9Check.ufPaths !== 27
   || h9Check.uniqueFillsStep1.length !== 2
-  || !h9Check.uniqueFillsStep1.includes('#DC2626')
+  || !h9Check.uniqueFillsStep1.includes('#007D5B')
   || !h9Check.uniqueFillsStep1.includes('#E6EEEA')
   || h9Check.rankingRows !== 10
   || !h9Check.toggleVisible
@@ -812,6 +812,10 @@ if (
   || h9Check.missingLblTransforms !== 0
 ) {
   throw new Error(`Ato 5 inválido: ${JSON.stringify(h9Check)}`);
+}
+const step1Title = await page.$eval('#title-h9', (el) => el.textContent.trim());
+if (!step1Title.includes('Em 9 de 27 estados')) {
+  throw new Error(`Título conclusivo do Passo 1 do Ato 5 inesperado: ${step1Title}`);
 }
 const dfCalloutCheck = await page.evaluate(() => ({
   hasDfGroup: Boolean(document.querySelector('#canvas-h9-map .ato5-df-callout')),
@@ -849,17 +853,18 @@ await page.waitForFunction(() => !document.getElementById('btn-map-reset-uf').hi
 await page.click('#btn-map-reset-uf');
 await page.waitForFunction(() => document.getElementById('btn-map-reset-uf').hidden);
 
-// Navega pelos Passos 2, 3, 4 (todos em 2 cores) e Passo 5 (lista de vazamentos 4/4 -> 0/4 + Comparador)
+// Navega pelos Passos 2, 3, 4 (todos em 2 cores: verde #007D5B vs. cinza #E6EEEA) e Passo 5 (gradiente verde até #007D5B + Comparador)
 for (const [idx, expectedLeaks] of [[1, 11], [2, 14], [3, 16]]) {
   await h9Dots[idx].click();
   const binCheck = await page.evaluate(() => {
     const paths = [...document.querySelectorAll('#canvas-h9-map svg path.ato5-state-path')];
-    const redCount = paths.filter((p) => p.getAttribute('fill') === '#DC2626').length;
+    const greenCount = paths.filter((p) => p.getAttribute('fill') === '#007D5B').length;
     const uniqueFills = [...new Set(paths.map((p) => p.getAttribute('fill')))];
-    return { redCount, uniqueFills };
+    const title = document.getElementById('title-h9')?.textContent?.trim() || '';
+    return { greenCount, uniqueFills, title };
   });
-  if (binCheck.uniqueFills.length !== 2 || binCheck.redCount !== expectedLeaks) {
-    throw new Error(`Passo ${idx + 1} do Ato 5 não destacou exatamente ${expectedLeaks} UFs em 2 cores: ${JSON.stringify(binCheck)}`);
+  if (binCheck.uniqueFills.length !== 2 || binCheck.greenCount !== expectedLeaks || !binCheck.title.includes(`Em ${expectedLeaks} de 27 estados`)) {
+    throw new Error(`Passo ${idx + 1} do Ato 5 não destacou exatamente ${expectedLeaks} UFs em verde: ${JSON.stringify(binCheck)}`);
   }
 }
 
@@ -872,10 +877,13 @@ const ato5Step5Check = await page.evaluate(() => {
   const mapRect = mapSvg?.getBoundingClientRect();
   const barRect = bar?.getBoundingClientRect();
   const firstPill = document.querySelector('#ato5-compact-callouts .ato5-callout-pill');
+  const msFill = document.querySelector('#canvas-h9-map svg path.ato5-state-path[data-uf="MS"]')?.getAttribute('fill');
   return {
     head: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
+    title: document.getElementById('title-h9')?.textContent?.trim() || '',
     firstUf: firstPill?.getAttribute('data-uf') || '',
     firstCount: firstPill?.getAttribute('data-leak-count') || '',
+    msFill,
     topLegendHidden: Boolean(document.getElementById('ato5-legend-wrap')?.hidden),
     sideLegendVisible: Boolean(critLegend && !critLegend.hidden),
     sideLegendLeftOfMap: Boolean(legRect && mapRect && legRect.left <= mapRect.left + 20 && legRect.right <= mapRect.left + mapRect.width * 0.45),
@@ -886,8 +894,10 @@ const ato5Step5Check = await page.evaluate(() => {
 });
 if (
   !ato5Step5Check.head.includes('Vazamentos')
+  || !ato5Step5Check.title.includes('24 de 27 estados')
   || ato5Step5Check.firstUf !== 'MS'
   || ato5Step5Check.firstCount !== '4'
+  || ato5Step5Check.msFill !== '#007D5B'
   || !ato5Step5Check.topLegendHidden
   || !ato5Step5Check.sideLegendVisible
   || !ato5Step5Check.sideLegendLeftOfMap

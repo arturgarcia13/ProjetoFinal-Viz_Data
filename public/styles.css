@@ -2153,8 +2153,8 @@ dialog.methodology-dialog::backdrop {
   width: 10px;
   height: 104px;
   border-radius: 5px;
-  background: linear-gradient(180deg, #991B1B 0%, #DC2626 34%, #EA580C 68%, #FDBA74 100%);
-  border: 1px solid rgba(153, 27, 27, 0.25);
+  background: linear-gradient(180deg, #007D5B 0%, #289D7A 34%, #6CC4A5 68%, #B8E3D2 100%);
+  border: 1px solid rgba(0, 125, 91, 0.25);
   flex-shrink: 0;
 }
 
@@ -2303,18 +2303,18 @@ dialog.methodology-dialog::backdrop {
 }
 
 .ato5-callout-pill.is-leak {
-  background: rgba(220, 38, 38, 0.07);
-  border-color: rgba(220, 38, 38, 0.42);
+  background: rgba(0, 125, 91, 0.08);
+  border-color: rgba(0, 125, 91, 0.42);
 }
 
 .ato5-callout-pill.is-leak .ato5-callout-val {
-  color: #B91C1C;
+  color: #00664A;
   font-weight: 700;
 }
 
 .ato5-callout-pill.is-clean {
-  background: rgba(0, 125, 91, 0.06);
-  border-color: rgba(0, 125, 91, 0.32);
+  background: var(--bg-page);
+  border-color: var(--border-card);
 }
 
 .ato5-leak-tag {
@@ -2324,8 +2324,8 @@ dialog.methodology-dialog::backdrop {
   letter-spacing: 0.03em;
   padding: 0.06rem 0.28rem;
   border-radius: 4px;
-  background: rgba(220, 38, 38, 0.14);
-  color: #B91C1C;
+  background: rgba(0, 125, 91, 0.14);
+  color: #00664A;
 }
 
 .ato5-leak-chips {
@@ -2340,18 +2340,18 @@ dialog.methodology-dialog::backdrop {
   font-weight: 700;
   padding: 0.05rem 0.26rem;
   border-radius: 4px;
-  background: rgba(220, 38, 38, 0.13);
-  color: #991B1B;
+  background: rgba(0, 125, 91, 0.14);
+  color: #00664A;
   line-height: 1.25;
 }
 
 .ato5-crit-count.is-leak {
-  color: #B91C1C;
+  color: #00664A;
   font-weight: 800;
 }
 
 .ato5-crit-count.is-clean {
-  color: #007D5B;
+  color: var(--text-muted);
   font-weight: 800;
 }
 
@@ -2359,15 +2359,15 @@ dialog.methodology-dialog::backdrop {
   margin-top: 0.55rem;
   padding: 0.45rem 0.65rem;
   border-radius: 8px;
-  background: rgba(220, 38, 38, 0.06);
-  border: 1px solid rgba(220, 38, 38, 0.22);
+  background: rgba(0, 125, 91, 0.07);
+  border: 1px solid rgba(0, 125, 91, 0.25);
   font-size: 0.78rem;
   line-height: 1.4;
   color: var(--text-primary);
 }
 
 .ato5-comp-table strong.is-leak-val {
-  color: #B91C1C;
+  color: #00664A;
 }
 
 .ato5-callout-pill.is-top5.has-stars {

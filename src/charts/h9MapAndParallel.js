@@ -37,25 +37,32 @@ export function leakIntensityFill(row) {
     return { fill: '#D7E3DD', textColor: '#3D524A', stroke: 'rgba(255,255,255,0.75)' };
   }
   if (row.leakCount === 0) {
-    return { fill: '#007D5B', textColor: '#FFFFFF', stroke: 'rgba(0, 90, 65, 0.5)' };
+    return { fill: '#E6EEEA', textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255,255,255,0.75)' };
   }
   if (row.leakCount >= 4) {
-    return { fill: '#991B1B', textColor: '#FFFFFF', stroke: 'rgba(127, 29, 29, 0.65)' };
+    return { fill: SEMANTIC_PALETTE.emerald, textColor: '#FFFFFF', stroke: 'rgba(0, 72, 52, 0.6)' };
   }
   if (row.leakCount === 3) {
-    return { fill: '#DC2626', textColor: '#FFFFFF', stroke: 'rgba(153, 27, 27, 0.55)' };
+    return { fill: '#289D7A', textColor: '#FFFFFF', stroke: 'rgba(0, 90, 65, 0.5)' };
   }
   if (row.leakCount === 2) {
-    return { fill: '#EA580C', textColor: '#FFFFFF', stroke: 'rgba(154, 52, 18, 0.5)' };
+    return { fill: '#6CC4A5', textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255, 255, 255, 0.85)' };
   }
-  return { fill: '#FDBA74', textColor: '#142620', stroke: 'rgba(255, 255, 255, 0.85)' };
+  return { fill: '#B8E3D2', textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255, 255, 255, 0.85)' };
 }
 
 export const ATO5_STEPS = [
   {
     index: 0,
     badge: 'Razão da Mediana de Receita (F÷M)',
-    title: 'Estados onde a razão da mediana de receita (Mulher ÷ Homem) é menor que 1',
+    title: 'Mediana de receita feminina fica abaixo da masculina em parte dos estados',
+    buildTitle: (geoData) => {
+      const n = geoData?.leakSummary?.med ?? 0;
+      const tot = geoData?.eligibleCount ?? 27;
+      return n > 0
+        ? `Em ${n} de ${tot} estados, a mediana de receita feminina fica abaixo da masculina (< 1,00×)`
+        : `Nenhum dos ${tot} estados tem mediana de receita feminina abaixo da masculina`;
+    },
     metricKey: 'medRatio',
     rankKey: 'medRank',
     leakKey: 'leakMed',
@@ -68,7 +75,14 @@ export const ATO5_STEPS = [
   {
     index: 1,
     badge: 'Proporcionalidade do FEFC',
-    title: 'Estados com proporcionalidade do FEFC (saldo em p.p.) menor que 0',
+    title: 'Repasse do FEFC às mulheres fica abaixo da sua fatia nas chapas em parte dos estados',
+    buildTitle: (geoData) => {
+      const n = geoData?.leakSummary?.fefc ?? 0;
+      const tot = geoData?.eligibleCount ?? 27;
+      return n > 0
+        ? `Em ${n} de ${tot} estados, o repasse do FEFC às mulheres fica abaixo da sua fatia nas chapas (< 0 p.p.)`
+        : `Em todos os ${tot} estados, o repasse do FEFC acompanha a fatia feminina nas chapas`;
+    },
     metricKey: 'fefcSaldo',
     rankKey: 'fefcRank',
     leakKey: 'leakFefc',
@@ -81,7 +95,13 @@ export const ATO5_STEPS = [
   {
     index: 2,
     badge: 'Razão da Mediana de Votos (F÷M)',
-    title: 'Estados com razão da mediana de votos (F÷M) abaixo da razão nacional',
+    title: 'Mediana de votos feminina cai abaixo da razão nacional na maior parte do país',
+    buildTitle: (geoData) => {
+      const n = geoData?.leakSummary?.votes ?? 0;
+      const tot = geoData?.eligibleCount ?? 27;
+      const ref = fmtRatio(geoData?.national?.votesRatio);
+      return `Em ${n} de ${tot} estados, a razão da mediana de votos (F÷M) fica abaixo da marca nacional (${ref})`;
+    },
     metricKey: 'votesRatio',
     rankKey: 'votesRank',
     leakKey: 'leakVotes',
@@ -94,7 +114,13 @@ export const ATO5_STEPS = [
   {
     index: 3,
     badge: 'Razão da Taxa de Eleição (F÷M)',
-    title: 'Estados com razão da taxa de eleição (F÷M) abaixo da razão nacional',
+    title: 'Conversão relativa em cadeiras (F÷M) fica abaixo da razão nacional na maioria dos estados',
+    buildTitle: (geoData) => {
+      const n = geoData?.leakSummary?.eleicao ?? 0;
+      const tot = geoData?.eligibleCount ?? 27;
+      const ref = fmtRatio(geoData?.national?.elRateRatio);
+      return `Em ${n} de ${tot} estados, a razão da taxa de eleição (F÷M) fica abaixo da marca nacional (${ref})`;
+    },
     metricKey: 'elRateRatio',
     rankKey: 'elRateRank',
     leakKey: 'leakEleicao',
@@ -107,7 +133,17 @@ export const ATO5_STEPS = [
   {
     index: 4,
     badge: 'Etapas com Vazamento (0 a 4)',
-    title: 'Quantidade de etapas em que cada estado vazou (de 0 a 4)',
+    title: 'A quase totalidade dos estados vaza em ao menos uma das 4 etapas',
+    buildTitle: (geoData) => {
+      const ls = geoData?.leakSummary || { anyLeak: 0, noLeak: 0, byCount: {} };
+      const tot = geoData?.eligibleCount ?? 27;
+      const c4 = ls.byCount?.[4] || 0;
+      const c3Plus = (ls.byCount?.[3] || 0) + c4;
+      const tail = c4 > 0
+        ? `${c4} falha${c4 === 1 ? '' : 'm'} nas 4 etapas`
+        : `${c3Plus} falha${c3Plus === 1 ? '' : 'm'} em 3+ etapas`;
+      return `${ls.anyLeak} de ${tot} estados vazam em ao menos 1 etapa — ${tail} e só ${ls.noLeak} não vaza${ls.noLeak === 1 ? '' : 'm'}`;
+    },
     metricKey: 'leakCount',
     rankKey: null,
     leakKey: null,
@@ -598,9 +634,9 @@ export function renderAto5MapStage(
       baseStroke = d.leakCount > 0 ? 'rgba(255,255,255,0.8)' : '#B9CAC2';
     } else {
       const isLeak = Boolean(stepMeta.leakKey && d[stepMeta.leakKey]);
-      targetFill = isLeak ? SEMANTIC_PALETTE.deficit : '#E6EEEA';
+      targetFill = isLeak ? SEMANTIC_PALETTE.emerald : '#E6EEEA';
       textColor = isLeak ? '#FFFFFF' : SEMANTIC_PALETTE.ink;
-      textStroke = isLeak ? 'rgba(153, 27, 27, 0.55)' : 'rgba(255,255,255,0.75)';
+      textStroke = isLeak ? 'rgba(0, 90, 65, 0.55)' : 'rgba(255,255,255,0.75)';
       baseStroke = isLeak ? '#FFFFFF' : '#B9CAC2';
     }
 

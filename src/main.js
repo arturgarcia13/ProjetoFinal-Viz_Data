@@ -882,13 +882,14 @@ function update() {
   const syncAto5StepUI = (stepIdx) => {
     const stepMeta = ATO5_STEPS[Math.max(0, Math.min(ATO5_STEPS.length - 1, stepIdx))];
     const isSummaryStep = Boolean(stepMeta.isLeakSummary);
-    setText('title-h9', `${stepMeta.title} (${state.ato5Year} · ${cargoTagAto5})`);
+    const titleBase = typeof stepMeta.buildTitle === 'function' ? stepMeta.buildTitle(ato5Data) : stepMeta.title;
+    setText('title-h9', `${titleBase} (${state.ato5Year} · ${cargoTagAto5})`);
 
     const legWrap = document.getElementById('ato5-legend-wrap');
     if (legWrap) {
       legWrap.hidden = isSummaryStep;
       if (!isSummaryStep) {
-        legWrap.innerHTML = `<span class="legend-item"><i class="legend-swatch" style="background:#DC2626"></i> ${stepMeta.legendLeak(ato5Data.national)}</span>
+        legWrap.innerHTML = `<span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> ${stepMeta.legendLeak(ato5Data.national)}</span>
            <span class="legend-item"><i class="legend-swatch" style="background:#E6EEEA;border:1px solid #B9CAC2"></i> ${stepMeta.legendOk(ato5Data.national)}</span>`;
       }
     }

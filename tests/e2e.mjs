@@ -616,16 +616,17 @@ for (const [stepIdx, yrStr] of [[0, '2018'], [1, '2022'], [2, '2026']]) {
   await h6Dots[stepIdx].click();
   const sCheck = await page.evaluate(() => ({
     menOp: Number(document.querySelector('#canvas-h6 .h6-dot-M')?.getAttribute('opacity') || 0),
-    ghostOp: Number(document.querySelector('#canvas-h6 .h6-prev-ghost')?.getAttribute('opacity') || 0),
+    ghostCount: document.querySelectorAll('#canvas-h6 .h6-prev-ghost').length,
+    dashedCount: document.querySelectorAll('#canvas-h6 svg [stroke-dasharray]').length,
     recorte: document.getElementById('recorte-h6-label')?.textContent || '',
     sameSvg: window.__h6SvgRef === document.querySelector('#canvas-h6 svg.h6-series-svg'),
   }));
-  const expectGhost = stepIdx === 1 || stepIdx === 2;
   if (
     sCheck.menOp !== 0
     || !sCheck.recorte.includes(yrStr)
     || !sCheck.sameSvg
-    || (expectGhost ? sCheck.ghostOp <= 0.1 : sCheck.ghostOp !== 0)
+    || sCheck.ghostCount !== 0
+    || sCheck.dashedCount !== 0
   ) {
     throw new Error(`H6 Passo ${stepIdx + 1} (${yrStr} somente mulheres) inválido: ${JSON.stringify(sCheck)}`);
   }

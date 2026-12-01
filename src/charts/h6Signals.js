@@ -142,20 +142,6 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
       const singleW = Math.min(x0.bandwidth() * 0.56, x1.bandwidth() * 1.45);
       const singleX = (x0.bandwidth() - singleW) / 2;
 
-      const ghostPrev = grp.append('rect')
-        .attr('class', 'h6-prev-ghost')
-        .attr('x', singleX)
-        .attr('width', singleW)
-        .attr('rx', 3)
-        .attr('fill', 'rgba(217, 70, 190, 0.08)')
-        .attr('stroke', SEMANTIC_PALETTE.femaleText)
-        .attr('stroke-width', 1.4)
-        .attr('stroke-dasharray', '3,2')
-        .attr('y', H)
-        .attr('height', 0)
-        .attr('opacity', 0)
-        .style('pointer-events', 'none');
-
       const barF = grp.append('rect')
         .attr('class', 'h6-dot h6-dot-F')
         .attr('x', showMen ? x1('F') : singleX)
@@ -261,17 +247,13 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
       bindBar(barF, 'F');
       bindBar(barM, 'M');
 
-      groupEls.set(def.id, { grp, ghostPrev, barF, barM, lblF, lblM, singleW, singleX });
+      groupEls.set(def.id, { grp, barF, barM, lblF, lblM, singleW, singleX });
       st.rendered.set(def.id, { fPct: 0, mPct: 0, showMen: false });
     });
   }
 
   const sF = yObj.summary.F;
   const sM = yObj.summary.M;
-  const prevYear = !showMen && (activeYear === 2022 || activeYear === 2026)
-    ? (activeYear === 2022 ? 2018 : 2022)
-    : null;
-  const prevSF = prevYear ? h6Series?.byYear?.[prevYear]?.summary?.F : null;
   st.activeYear = activeYear;
   st.showMen = showMen;
   st.sF = sF;
@@ -289,7 +271,6 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
     const mCount = sM[def.id] || 0;
     const fPct = pct(fCount, sF.n);
     const mPct = pct(mCount, sM.n);
-    const prevGhostPct = prevSF && prevSF.n > 0 ? pct(prevSF[def.id] || 0, prevSF.n) : 0;
     st.metricsById.set(def.id, { ...def, fPct, mPct, fCount, mCount });
 
     const els = st.groupEls.get(def.id);
@@ -304,25 +285,16 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
     const targetFLblX = targetFX + targetFW / 2;
     const targetFLblY = targetFY - 6;
 
-    const showGhost = Boolean(prevSF && prevSF.n > 0 && !showMen);
-    const ghostY = y(prevGhostPct);
-    const ghostH = Math.max(2, H - ghostY);
-
     const targetMY = y(mPct);
     const targetMH = Math.max(2, H - targetMY);
     const targetMLblY = targetMY - 6;
 
-    els.ghostPrev.interrupt();
     els.barF.interrupt();
     els.barM.interrupt();
     els.lblF.interrupt();
     els.lblM.interrupt();
 
     if (animate) {
-      els.ghostPrev.transition().duration(dur * 0.7).ease(easeFn)
-        .attr('opacity', showGhost ? 0.9 : 0)
-        .attr('y', showGhost ? ghostY : H)
-        .attr('height', showGhost ? ghostH : 0);
       els.barF.transition().duration(dur).delay(delay).ease(easeFn)
         .attr('x', targetFX)
         .attr('width', targetFW)
@@ -377,11 +349,6 @@ export function renderH6Signals(container, h6Series, { step = 3, prevStep = 3, w
           });
       }
     } else {
-      els.ghostPrev
-        .attr('opacity', showGhost ? 0.9 : 0)
-        .attr('y', showGhost ? ghostY : H)
-        .attr('height', showGhost ? ghostH : 0);
-
       els.barF
         .attr('x', targetFX)
         .attr('width', targetFW)

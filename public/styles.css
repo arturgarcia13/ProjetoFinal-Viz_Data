@@ -2097,6 +2097,95 @@ dialog.methodology-dialog::backdrop {
   color: var(--text-muted);
 }
 
+.ato5-map-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.ato5-map-wrap > #canvas-h9-map {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ato5-crit-legend {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  width: 94px;
+  padding: 0.55rem 0.5rem;
+  border-radius: 10px;
+  background: rgba(248, 250, 249, 0.94);
+  border: 1px solid var(--border-subtle, #DDE6E2);
+  color: var(--text-secondary);
+}
+
+.ato5-crit-legend[hidden] {
+  display: none;
+}
+
+.ato5-crit-legend-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+
+.ato5-crit-legend-sub {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  line-height: 1.2;
+  margin-top: -0.15rem;
+}
+
+.ato5-crit-scale {
+  display: flex;
+  align-items: stretch;
+  gap: 0.42rem;
+  margin: 0.2rem 0 0.15rem;
+}
+
+.ato5-crit-bar {
+  width: 12px;
+  height: 112px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #B91C1C 0%, #EA580C 50%, #FDBA74 100%);
+  border: 1px solid rgba(153, 27, 27, 0.25);
+  flex-shrink: 0;
+}
+
+.ato5-crit-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.ato5-crit-clean {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  width: 100%;
+  margin-top: 0.2rem;
+  padding-top: 0.38rem;
+  border-top: 1px solid var(--border-subtle, #DDE6E2);
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+
+.ato5-crit-clean .legend-swatch {
+  flex-shrink: 0;
+}
+
 .legend-swatch-intensity {
   width: 28px;
   height: 10px;

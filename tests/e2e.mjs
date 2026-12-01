@@ -826,23 +826,39 @@ if ((await page.$$eval('#ato5-compact-callouts .ato5-callout-pill', (els) => els
   throw new Error('Recolher do ranking lateral do Ato 5 não voltou para Top 10');
 }
 await h9Dots[5].click();
-const ato5CritCheck = await page.evaluate(() => ({
-  critBtnActive: document.querySelector('[data-ato5-view="critica"]')?.classList.contains('active'),
-  panelVisible: !document.getElementById('ato5-crit-panel-group')?.classList.contains('is-hidden'),
-  head: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
-  subLabelsCount: [...document.querySelectorAll('#canvas-h9-map .ato5-lbl-sub')].map((e) => e.textContent.trim()).filter(Boolean).length,
-  legendLabels: [...document.querySelectorAll('#ato5-legend-wrap .legend-item')].map((e) => e.textContent.trim()),
-  critCountBadges: document.querySelectorAll('#ato5-compact-callouts .ato5-crit-count').length,
-  stageDefsCount: document.querySelectorAll('#sec-h9 .ato5-stage-defs li').length,
-}));
+const ato5CritCheck = await page.evaluate(() => {
+  const critLegend = document.getElementById('ato5-crit-legend');
+  const mapSvg = document.querySelector('#canvas-h9-map svg');
+  const bar = critLegend?.querySelector('.ato5-crit-bar');
+  const legRect = critLegend?.getBoundingClientRect();
+  const mapRect = mapSvg?.getBoundingClientRect();
+  const barRect = bar?.getBoundingClientRect();
+  return {
+    critBtnActive: document.querySelector('[data-ato5-view="critica"]')?.classList.contains('active'),
+    panelVisible: !document.getElementById('ato5-crit-panel-group')?.classList.contains('is-hidden'),
+    head: document.getElementById('ato5-ranking-head')?.textContent?.trim() || '',
+    subLabelsCount: [...document.querySelectorAll('#canvas-h9-map .ato5-lbl-sub')].map((e) => e.textContent.trim()).filter(Boolean).length,
+    topLegendHidden: Boolean(document.getElementById('ato5-legend-wrap')?.hidden),
+    sideLegendVisible: Boolean(critLegend && !critLegend.hidden),
+    sideLegendLeftOfMap: Boolean(legRect && mapRect && legRect.right <= mapRect.left + 20),
+    barIsVertical: Boolean(barRect && barRect.height > barRect.width * 3),
+    sideLegendText: critLegend?.textContent?.replace(/\s+/g, ' ').trim() || '',
+    critCountBadges: document.querySelectorAll('#ato5-compact-callouts .ato5-crit-count').length,
+    stageDefsCount: document.querySelectorAll('#sec-h9 .ato5-stage-defs li').length,
+  };
+});
 if (
   !ato5CritCheck.critBtnActive
   || !ato5CritCheck.panelVisible
   || !ato5CritCheck.head.includes('Etapa Crítica')
   || ato5CritCheck.subLabelsCount !== 0
-  || ato5CritCheck.legendLabels.length !== 2
-  || !ato5CritCheck.legendLabels[0].includes('Vazamento')
-  || !ato5CritCheck.legendLabels[1].includes('Sem Vazamento')
+  || !ato5CritCheck.topLegendHidden
+  || !ato5CritCheck.sideLegendVisible
+  || !ato5CritCheck.sideLegendLeftOfMap
+  || !ato5CritCheck.barIsVertical
+  || !ato5CritCheck.sideLegendText.includes('Vazamento')
+  || !ato5CritCheck.sideLegendText.includes('3+')
+  || !ato5CritCheck.sideLegendText.includes('Sem Vazamento')
   || ato5CritCheck.critCountBadges !== 10
   || ato5CritCheck.stageDefsCount !== 5
 ) {

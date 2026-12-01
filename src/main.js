@@ -873,12 +873,14 @@ function update() {
 
     const legWrap = document.getElementById('ato5-legend-wrap');
     if (legWrap) {
-      legWrap.innerHTML = isCritView
-        ? `<span class="legend-item"><i class="legend-swatch-intensity"></i> Vazamento (intensidade = 1 → 3+ etapas críticas)</span>
-           <span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> Sem Vazamento</span>`
-        : `<span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> <span id="ato5-legend-top3">Top 3 Mulheres Eleitas (fixo)</span></span>
+      legWrap.hidden = isCritView;
+      if (!isCritView) {
+        legWrap.innerHTML = `<span class="legend-item"><i class="legend-swatch" style="background:#D946BE"></i> <span id="ato5-legend-top3">Top 3 Mulheres Eleitas (fixo)</span></span>
            <span class="legend-item"><i class="legend-swatch" style="background:#B8D8C9;border:1px solid #86B39F"></i> Ranking (27 UFs)</span>`;
+      }
     }
+    const critLegend = document.getElementById('ato5-crit-legend');
+    if (critLegend) critLegend.hidden = !isCritView;
   };
 
   const handleHoverAto5 = (uf) => {

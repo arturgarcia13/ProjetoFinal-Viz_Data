@@ -822,7 +822,25 @@
           </div>
 
           <div class="ato5-stage-grid">
-            <div id="canvas-h9-map" class="svg-holder"></div>
+            <div class="ato5-map-wrap">
+              <aside class="ato5-crit-legend" id="ato5-crit-legend" hidden aria-label="Legenda de intensidade de vazamento">
+                <div class="ato5-crit-legend-title">Vazamento</div>
+                <div class="ato5-crit-legend-sub">etapas críticas</div>
+                <div class="ato5-crit-scale">
+                  <div class="ato5-crit-bar" aria-hidden="true"></div>
+                  <div class="ato5-crit-ticks">
+                    <span>3+</span>
+                    <span>2</span>
+                    <span>1</span>
+                  </div>
+                </div>
+                <div class="ato5-crit-clean">
+                  <i class="legend-swatch" style="background:#007D5B"></i>
+                  <span>Sem Vazamento</span>
+                </div>
+              </aside>
+              <div id="canvas-h9-map" class="svg-holder"></div>
+            </div>
             <div class="ato5-callouts-col">
               <div class="ato5-callouts-head" id="ato5-ranking-head">Ranking (27 UFs)</div>
               <div id="ato5-compact-callouts" class="ato5-callouts-list"></div>

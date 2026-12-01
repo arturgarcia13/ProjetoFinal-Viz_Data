@@ -590,8 +590,8 @@ function update() {
   });
   const h2DiffParties = h2DiffData.partyRows || [];
   const fmtDiffInline = (v) => (v !== null && Number.isFinite(v) ? `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2).replace('.', ',')}` : '—');
-  const privBelowCount = h2DiffParties.filter((r) => r.privRatio !== null && r.privRatio < 1.0).length;
-  const pubGe1Count = h2DiffParties.filter((r) => r.pubRatio !== null && r.pubRatio >= 1.0).length;
+  const privBelowCount = h2DiffParties.filter((r) => r.privRatio !== null && Number(r.privRatio.toFixed(2)) < 1.0).length;
+  const pubGe1Count = h2DiffParties.filter((r) => r.pubRatio !== null && Number(r.pubRatio.toFixed(2)) >= 1.0).length;
   const posDiffCount = h2DiffParties.filter((r) => r.diff !== null && r.diff > 0).length;
   const topDiffParty = h2DiffParties[0] || null;
   setText(
@@ -660,8 +660,8 @@ function update() {
   // H4 (Sankey interativo em 3 colunas: Origem -> Gênero -> Destinos separados)
   const h4Rows = getScopedRows({ year: state.h4Year });
   const h4Sankey = computeH4Sankey1000(h4Rows);
-  const h4F = (h4Sankey.col1 || []).find((n) => n.id === 'f');
-  const h4M = (h4Sankey.col1 || []).find((n) => n.id === 'm');
+  const h4F = (h4Sankey.profiles || []).find((n) => n.id === 'f');
+  const h4M = (h4Sankey.profiles || []).find((n) => n.id === 'm');
   const h4FPubPct = h4F && h4F.recTotal > 0 ? (h4F.pub / h4F.recTotal) * 100 : 0;
   const h4MPubPct = h4M && h4M.recTotal > 0 ? (h4M.pub / h4M.recTotal) * 100 : 0;
   const h4FSharedPct = h4F && h4F.expTotal > 0 ? (h4F.shared / h4F.expTotal) * 100 : 0;
@@ -671,7 +671,9 @@ function update() {
   const cH4 = document.getElementById('canvas-h4');
   R.h4 = (step = stepOf('h4'), prevStep = stepOf('h4')) => {
     syncStepControlsVisibility('h4', step);
-    if (step === 0) {
+    if (h4Sankey.totRec <= 0 || h4Sankey.totExp <= 0) {
+      setText('title-h4', `Sem dados financeiros suficientes de candidaturas aptas neste recorte (${state.h4Year})`);
+    } else if (step === 0) {
       setText('title-h4', `Em ${state.h4Year}, ${fmtPctDirect(h4FPubPct, 1)} da receita das candidatas aptas vem do Fundo Público, contra ${fmtPctDirect(h4MPubPct, 1)} entre homens`);
     } else {
       setText('title-h4', `Entre candidaturas aptas (${state.h4Year}), ${fmtPctDirect(h4Sankey.sharedPct, 1)} dos gastos vão para fornecedores compartilhados — em proporção quase igual entre mulheres (${fmtPctDirect(h4FSharedPct, 1)}) e homens (${fmtPctDirect(h4MSharedPct, 1)})`);

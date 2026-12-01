@@ -1254,17 +1254,27 @@ export function computeH2PublicVsPrivate(h2Data, { selectedParty = '', limit = 1
 }
 
 /**
- * H2C — Comparativo entre a razão da mediana (F÷M) do Fundo Público e dos Recursos Privados em 2022 e 2026.
+ * H2C — Comparativo entre a razão da mediana (F÷M) do Fundo Público e dos Recursos Privados
+ * (consolidado em 2022/2026 e desagregado por partido no ano de referência).
  */
 export function computeH2SourceRatios(
   allCandidates,
-  { cargo = 'all', uf = null, party = '', parties = null, slateKeys = null } = {},
+  {
+    cargo = 'all',
+    uf = null,
+    party = '',
+    selectedParty = '',
+    parties = null,
+    slateKeys = null,
+    year = 2022,
+    limit = 10,
+  } = {},
 ) {
-  const scopeYear = (yr) => allCandidates.filter((c) => {
+  const scopeYear = (yr, { ignoreParty = false } = {}) => allCandidates.filter((c) => {
     if (c.y !== yr) return false;
     if (cargo && cargo !== 'all' && c.cargo !== cargo) return false;
     if (uf && c.uf !== uf) return false;
-    if (party && c.p !== party) return false;
+    if (!ignoreParty && party && c.p !== party) return false;
     if (parties && parties.size > 0 && !parties.has(c.p)) return false;
     if (yr !== 2018 && slateKeys && slateKeys.size > 0 && !slateKeys.has(c.slateKey)) return false;
     return true;
@@ -1289,9 +1299,58 @@ export function computeH2SourceRatios(
     };
   };
 
+  const buildPartyRows = (yr) => {
+    const h2All = computeH2(scopeYear(yr, { ignoreParty: true }));
+    const eligible = h2All.byParty
+      .map((p) => {
+        const pubRatio = p.medPubM > 0 ? p.medPubF / p.medPubM : null;
+        const privRatio = p.medPrivM > 0 ? p.medPrivF / p.medPrivM : null;
+        const diff = pubRatio !== null && privRatio !== null ? pubRatio - privRatio : null;
+        return {
+          year: yr,
+          party: p.party,
+          total: p.total,
+          nRecF: p.nF,
+          nRecM: p.nM,
+          medPubF: p.medPubF,
+          medPubM: p.medPubM,
+          medPrivF: p.medPrivF,
+          medPrivM: p.medPrivM,
+          pubRatio,
+          privRatio,
+          diff,
+        };
+      })
+      .filter((r) => r.pubRatio !== null && r.privRatio !== null);
+
+    const top = eligible.slice(0, limit);
+    const focusParty = selectedParty || party;
+    if (focusParty && !top.some((r) => r.party === focusParty)) {
+      const extra = eligible.find((r) => r.party === focusParty);
+      if (extra) top.push(extra);
+    }
+
+    top.sort((a, b) => (b.diff ?? -Infinity) - (a.diff ?? -Infinity) || b.total - a.total);
+    return top;
+  };
+
   const rows = [buildYear(2022), buildYear(2026)];
+  const byPartyByYear = {
+    2022: buildPartyRows(2022),
+    2026: buildPartyRows(2026),
+  };
+  const activeYear = year === 2026 ? 2026 : 2022;
+  const partyRows = byPartyByYear[activeYear];
   const hasData = rows.some((r) => r.pubRatio !== null || r.privRatio !== null);
-  return { rows, hasData };
+  const hasPartyData = partyRows.length > 0;
+  return {
+    year: activeYear,
+    rows,
+    partyRows,
+    byPartyByYear,
+    hasData,
+    hasPartyData,
+  };
 }
 
 /**

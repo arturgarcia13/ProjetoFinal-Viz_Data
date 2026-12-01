@@ -415,20 +415,20 @@
         </div>
       </section>
 
-      <!-- H2C (Opção A) — Diferença entre Razão da Mediana Pública e Privada (2022 vs 2026) -->
+      <!-- H2C — Razão da Mediana Pública vs. Privada por Partido (2022 / 2026) -->
       <section class="scrolly-block" id="sec-h2-diff" data-chart="h2diff">
         <div class="scrolly-steps">
           <article class="step-card is-active" data-step="0">
-            <h3>No fundo público, mulheres superam; no privado, o caixa seca</h3>
+            <h3>No fundo público, mulheres superam; no privado, o caixa seca em todo partido</h3>
             <p>
-              Ao separar a origem da receita, a razão da mediana (Mulher ÷ Homem) no <strong>Fundo Público (FEFC + FP)</strong> supera 1,0× em 2022 (<strong>1,42×</strong>) e em 2026 (<strong>1,51×</strong>); nos <strong>Recursos Privados e Próprios</strong>, porém, despenca para <strong>0,01×</strong> em 2022 e <strong>0,26×</strong> em 2026.
+              Ao desagregar a razão da mediana (Mulher ÷ Homem) pelos <strong>10 maiores partidos</strong>, o padrão se repete legenda por legenda: no <strong>Fundo Público (FEFC + FP)</strong>, quase todas as siglas igualam ou superam <strong>1,0×</strong>; nos <strong>Recursos Privados e Próprios</strong>, porém, a mediana feminina despenca abaixo de 1,0× em todos os grandes partidos (em 2022, de <strong>0,00×</strong> a <strong>0,21×</strong>).
             </p>
           </article>
 
           <article class="step-card" data-step="1">
-            <h3>A distância entre razão pública e privada pouco recua</h3>
+            <h3>A distância entre razão pública e privada permanece aberta em cada legenda</h3>
             <p>
-              A diferença entre a razão da mediana do Fundo Público e a razão do financiamento privado passa de <strong>1,41</strong> em 2022 para <strong>1,26</strong> em 2026. Fora da reserva obrigatória de recursos públicos, a desvantagem no acesso a doações permanece acentuada.
+              A coluna à direita destaca a <strong>Diferença (Público − Privado)</strong> por partido. Em 2022, o fosso positivo vai de <strong>+0,84</strong> (UNIÃO) a <strong>+1,60</strong> (PSB); alterne o ano de referência para <strong>2026</strong> para confirmar que, fora da reserva obrigatória, a desvantagem no acesso a doações persiste em todas as grandes siglas.
             </p>
             <div class="diag-slot" id="verdict-h2-diff"><span class="diag-pill diag-vaza">Diagnóstico: Vaza no recurso privado</span></div>
           </article>
@@ -436,15 +436,21 @@
 
         <div class="scrolly-stage">
           <div class="chart-meta-row">
-            <span class="chart-recorte-label" id="recorte-h2-diff-label">2022 vs. 2026 · Federal + Estadual · Brasil (Candidaturas aptas)</span>
+            <span class="chart-recorte-label" id="recorte-h2-diff-label">2022 · 10 Maiores Partidos · Federal + Estadual · Brasil (Candidaturas aptas)</span>
           </div>
           <h3 class="chart-conclusive-title" id="title-h2-diff">
-            Mulheres superam homens na mediana do Fundo Público (1,42× → 1,51×), mas despencam no Privado (0,01× → 0,26×)
+            Em 2022, mulheres ficam atrás dos homens nos Recursos Privados em todos os 10 maiores partidos, mas igualam ou superam no Fundo Público em 9
           </h3>
           <div class="chart-controls-bar">
             <div class="inline-legend" id="legend-h2-diff">
               <span class="legend-item"><i class="legend-swatch is-circle" style="background:#6366F1"></i> Recursos Privados / Próprios (F÷M)</span>
               <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> Fundo Público FEFC+FP (F÷M)</span>
+            </div>
+            <div class="controls-cluster">
+              <div class="segmented-group" id="controls-h2-diff-year" role="group" aria-label="Ano de referência">
+                <button type="button" class="segmented-btn active" data-h2-diff-year="2022">2022</button>
+                <button type="button" class="segmented-btn" data-h2-diff-year="2026">2026</button>
+              </div>
             </div>
           </div>
           <div class="svg-holder" id="canvas-h2-diff"></div>

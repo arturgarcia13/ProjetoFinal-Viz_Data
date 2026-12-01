@@ -43,6 +43,7 @@ const state = {
   h1PrevMode: 'reg',
   h1UserLocked: false,
   h1BinFilter: null,
+  h2DiffYear: 2022,
   h3Cargo: 'all',
   h3CargoLocked: false,
   h6Year: 2026,
@@ -318,12 +319,14 @@ function syncRecorteChip() {
       const k = btn.dataset.clearFilter;
       if (k === 'year') {
         state.year = 2022;
+        state.h2DiffYear = 2022;
         state.ato5Year = 2022;
         state.limiarYear = 2022;
         state.h6Year = 2026;
         state.h6UserLocked = false;
         const ySel = document.getElementById('filter-year');
         if (ySel) ySel.value = '2022';
+        document.querySelectorAll('[data-h2-diff-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h2DiffYear) === 2022));
         document.querySelectorAll('[data-ato5-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.ato5Year) === 2022));
         document.querySelectorAll('[data-limiar-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.limiarYear) === 2022));
         document.querySelectorAll('[data-h6-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h6Year) === 2026));
@@ -564,18 +567,25 @@ function update() {
   };
   R.h2();
 
-  // H2C (Opção A) — Diferença entre razão da mediana Pública e Privada (2022 vs 2026)
+  // H2C — Diferença entre razão da mediana Pública e Privada por partido (ano de referência 2022 ou 2026)
   const h2DiffData = computeH2SourceRatios(APP_DATA.candidates, {
     cargo: state.cargo,
     uf: state.uf || null,
-    party: state.party || '',
+    selectedParty: state.party || '',
     slateKeys: binSlates,
+    year: state.h2DiffYear,
+    limit: 10,
   });
-  const d22 = h2DiffData.rows.find((r) => r.year === 2022);
-  const d26 = h2DiffData.rows.find((r) => r.year === 2026);
-  const fmtRatioInline = (v) => (v !== null && Number.isFinite(v) ? `${v.toFixed(2).replace('.', ',')}×` : '—');
-  const fmtDiffInline = (v) => (v !== null && Number.isFinite(v) ? `${v.toFixed(2).replace('.', ',')}` : '—');
-  setText('recorte-h2-diff-label', `2022 vs. 2026 · ${h2CompScope} (Candidaturas aptas)`);
+  const h2DiffParties = h2DiffData.partyRows || [];
+  const fmtDiffInline = (v) => (v !== null && Number.isFinite(v) ? `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2).replace('.', ',')}` : '—');
+  const privBelowCount = h2DiffParties.filter((r) => r.privRatio !== null && r.privRatio < 1.0).length;
+  const pubGe1Count = h2DiffParties.filter((r) => r.pubRatio !== null && r.pubRatio >= 1.0).length;
+  const posDiffCount = h2DiffParties.filter((r) => r.diff !== null && r.diff > 0).length;
+  const topDiffParty = h2DiffParties[0] || null;
+  setText(
+    'recorte-h2-diff-label',
+    `${state.h2DiffYear} · ${h2DiffParties.length} Maiores Partidos · ${h2ScopeSuffix} (Candidaturas aptas)`,
+  );
   const cH2Diff = document.getElementById('canvas-h2-diff');
   R.h2diff = (step = stepOf('h2diff'), prevStep = stepOf('h2diff')) => {
     const legDiffEl = document.getElementById('legend-h2-diff');
@@ -587,17 +597,33 @@ function update() {
         : `<span class="legend-item"><i class="legend-swatch is-circle" style="background:#6366F1"></i> Recursos Privados / Próprios (F÷M)</span>
            <span class="legend-item"><i class="legend-swatch is-circle" style="background:#007D5B"></i> Fundo Público FEFC+FP (F÷M)</span>`;
     }
-    if (!h2DiffData.hasData) {
-      setText('title-h2-diff', `Sem amostra suficiente neste recorte (${h2CompScope}) para calcular razões pública e privada`);
+    if (!h2DiffData.hasPartyData) {
+      setText('title-h2-diff', `Sem amostra suficiente neste recorte (${state.h2DiffYear} · ${h2ScopeSuffix}) para calcular razões pública e privada por partido`);
     } else if (step === 0) {
-      setText('title-h2-diff', `Mulheres superam homens na mediana do Fundo Público (${fmtRatioInline(d22?.pubRatio)} → ${fmtRatioInline(d26?.pubRatio)}), mas despencam no Privado (${fmtRatioInline(d22?.privRatio)} → ${fmtRatioInline(d26?.privRatio)})`);
+      if (privBelowCount === h2DiffParties.length) {
+        setText(
+          'title-h2-diff',
+          `Em ${state.h2DiffYear}, mulheres ficam atrás dos homens nos Recursos Privados em todos os ${h2DiffParties.length} maiores partidos, mas igualam ou superam no Fundo Público em ${pubGe1Count}`,
+        );
+      } else {
+        setText(
+          'title-h2-diff',
+          `Em ${state.h2DiffYear}, mulheres igualam ou superam homens no Fundo Público em ${pubGe1Count} de ${h2DiffParties.length} maiores partidos, mas ficam atrás no Privado em ${privBelowCount}`,
+        );
+      }
     } else {
-      setText('title-h2-diff', `A diferença entre a razão do Fundo Público e a dos Recursos Privados passa de ${fmtDiffInline(d22?.diff)} em 2022 para ${fmtDiffInline(d26?.diff)} em 2026`);
+      setText(
+        'title-h2-diff',
+        `Em ${state.h2DiffYear}, a razão do Fundo Público supera a do Privado em ${posDiffCount} de ${h2DiffParties.length} maiores partidos (diferença até ${fmtDiffInline(topDiffParty?.diff)} em ${topDiffParty?.party})`,
+      );
     }
     renderH2SourceRatioDiff(cH2Diff, h2DiffData, {
       step,
       prevStep,
       width: getCanvasWidth(cH2Diff),
+      selectedParty: state.party,
+      onSelectParty: toggleParty,
+      onClearParty: clearParty,
     });
   };
   R.h2diff();
@@ -931,6 +957,15 @@ function bindEvents() {
     });
   });
 
+  document.querySelectorAll('[data-h2-diff-year]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.h2DiffYear = Number(btn.dataset.h2DiffYear);
+      document.querySelectorAll('[data-h2-diff-year]').forEach((b) => b.classList.toggle('active', b === btn));
+      update();
+      if (R.h2diff) R.h2diff(stepOf('h2diff'), -1);
+    });
+  });
+
   document.querySelectorAll('[data-h3-cargo]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.h3Cargo = btn.dataset.h3Cargo;
@@ -1011,6 +1046,10 @@ function bindEvents() {
   // Filtros da Boca da Taça
   document.getElementById('filter-year')?.addEventListener('change', (e) => {
     state.year = Number(e.target.value);
+    if (state.year === 2022 || state.year === 2026) {
+      state.h2DiffYear = state.year;
+      document.querySelectorAll('[data-h2-diff-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h2DiffYear) === state.h2DiffYear));
+    }
     state.ato5Year = state.year;
     state.limiarYear = state.year;
     state.h6Year = state.year;
@@ -1057,6 +1096,7 @@ function bindEvents() {
     state.h1PrevMode = 'reg';
     state.h1UserLocked = false;
     state.h1BinFilter = null;
+    state.h2DiffYear = 2022;
     state.h3Cargo = 'all';
     state.h3CargoLocked = false;
     state.h6Year = 2026;
@@ -1081,6 +1121,7 @@ function bindEvents() {
     setText('threshold-out', '10');
     syncH1ModeButtons();
     ['h1', 'h3', 'h6'].forEach((k) => syncStepControlsVisibility(k, stepOf(k)));
+    document.querySelectorAll('[data-h2-diff-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.h2DiffYear) === 2022));
     document.querySelectorAll('[data-limiar-unit]').forEach((b) => b.classList.toggle('active', b.dataset.limiarUnit === 'chapa'));
     document.querySelectorAll('[data-limiar-year]').forEach((b) => b.classList.toggle('active', Number(b.dataset.limiarYear) === 2022));
     document.querySelectorAll('[data-ato5-cargo]').forEach((b) => b.classList.toggle('active', b.dataset.ato5Cargo === 'all'));

@@ -312,6 +312,10 @@ def test_h4_sankey_gender_only_and_destinations():
       r26Pub: ratios.rows[1].pubRatio,
       r26Priv: ratios.rows[1].privRatio,
       r26Diff: ratios.rows[1].diff,
+      party22Count: ratios.byPartyByYear[2022].length,
+      party26Count: ratios.byPartyByYear[2026].length,
+      party22Sorted: ratios.byPartyByYear[2022].every((r, i, a) => i === 0 || a[i - 1].diff >= r.diff),
+      party26Sorted: ratios.byPartyByYear[2026].every((r, i, a) => i === 0 || a[i - 1].diff >= r.diff),
       h9CeCrit: h9.ufRows.find(u => u.key === 'CE')?.criticalStages || [],
       h9AllHaveCount: h9.ufRows.every(u => Number.isFinite(u.criticalCount) && u.evaluatedCount >= 3),
     }));
@@ -335,5 +339,7 @@ def test_h4_sankey_gender_only_and_destinations():
     assert out["ratioYears"] == [2022, 2026]
     assert out["r22Pub"] > 1.3 and out["r22Priv"] < 0.1 and out["r22Diff"] > 1.3
     assert out["r26Pub"] > 1.4 and out["r26Priv"] < 0.35 and out["r26Diff"] > 1.1
+    assert out["party22Count"] == 10 and out["party26Count"] == 10
+    assert out["party22Sorted"] is True and out["party26Sorted"] is True
     assert "Dinheiro" in out["h9CeCrit"]
     assert out["h9AllHaveCount"] is True

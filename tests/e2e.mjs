@@ -441,26 +441,57 @@ if ((await page.$eval('#filter-party', (el) => el.value)) !== 'PT') {
 await page.click('#canvas-h2 .h2-row[data-party="PT"]');
 await h2Dots[3].click(); // Restaura Passo 4 para checagem mobile
 
-// 3b. H2C (Opção A): Razão Público vs Privado 2022/2026 com aresta neutra (sem rosa nem "distância:")
+// 3b. H2C: Razão Público vs Privado desagregada por partido (2022 e 2026) com aresta neutra e seletor de ano
 const h2DiffCheck = await page.evaluate(() => ({
   rows: document.querySelectorAll('#canvas-h2-diff .h2-diff-row').length,
   connColors: [...new Set([...document.querySelectorAll('#canvas-h2-diff .h2-diff-connector')].map((el) => el.getAttribute('stroke')?.toUpperCase()))],
   svgText: document.querySelector('#canvas-h2-diff svg')?.textContent || '',
+  recorte: document.getElementById('recorte-h2-diff-label')?.textContent?.trim() || '',
+  title: document.getElementById('title-h2-diff')?.textContent?.trim() || '',
 }));
 if (
-  h2DiffCheck.rows !== 2
+  h2DiffCheck.rows !== 10
   || h2DiffCheck.connColors.join(',') !== '#94A3B8'
   || h2DiffCheck.svgText.toLowerCase().includes('distância:')
-  || !h2DiffCheck.svgText.includes('1,42×')
-  || !h2DiffCheck.svgText.includes('0,26×')
+  || !h2DiffCheck.svgText.includes('Partido')
+  || !h2DiffCheck.svgText.includes('Diferença')
+  || !h2DiffCheck.svgText.includes('Mesma proporção (1,0×)')
+  || !h2DiffCheck.svgText.includes('PSB')
+  || !h2DiffCheck.svgText.includes('PL')
+  || !h2DiffCheck.recorte.includes('2022')
+  || !h2DiffCheck.recorte.includes('Maiores Partidos')
 ) {
-  throw new Error(`H2Diff (Público vs Privado) inválido: ${JSON.stringify(h2DiffCheck)}`);
+  throw new Error(`H2Diff (Público vs Privado por partido - 2022) inválido: ${JSON.stringify(h2DiffCheck)}`);
 }
 await assertUnifiedHover('#canvas-h2-diff .h2-diff-row', '#canvas-h2-diff', 0);
 const h2DiffGeo = await checkSvgGeometry('#canvas-h2-diff svg', { checkBounds: true });
 if (h2DiffGeo.overlaps.length > 0 || h2DiffGeo.clipped.length > 0) {
-  throw new Error(`H2Diff textos sobrepostos ou cortados: ${JSON.stringify(h2DiffGeo)}`);
+  throw new Error(`H2Diff (2022) textos sobrepostos ou cortados: ${JSON.stringify(h2DiffGeo)}`);
 }
+await page.click('#controls-h2-diff-year [data-h2-diff-year="2026"]');
+const h2Diff26Check = await page.evaluate(() => ({
+  rows: document.querySelectorAll('#canvas-h2-diff .h2-diff-row').length,
+  svgText: document.querySelector('#canvas-h2-diff svg')?.textContent || '',
+  recorte: document.getElementById('recorte-h2-diff-label')?.textContent?.trim() || '',
+}));
+if (
+  h2Diff26Check.rows !== 10
+  || !h2Diff26Check.recorte.includes('2026')
+  || !h2Diff26Check.svgText.includes('PT')
+  || !h2Diff26Check.svgText.includes('PSDB')
+) {
+  throw new Error(`H2Diff (2026) inválido após troca de ano: ${JSON.stringify(h2Diff26Check)}`);
+}
+const h2DiffGeo26 = await checkSvgGeometry('#canvas-h2-diff svg', { checkBounds: true });
+if (h2DiffGeo26.overlaps.length > 0 || h2DiffGeo26.clipped.length > 0) {
+  throw new Error(`H2Diff (2026) textos sobrepostos ou cortados: ${JSON.stringify(h2DiffGeo26)}`);
+}
+await page.click('#controls-h2-diff-year [data-h2-diff-year="2022"]');
+await page.click('#canvas-h2-diff .h2-diff-row[data-party="PL"]');
+if ((await page.$eval('#filter-party', (el) => el.value)) !== 'PL') {
+  throw new Error('Clique em PL em H2Diff não atualizou #filter-party');
+}
+await page.click('#canvas-h2-diff .h2-diff-row[data-party="PL"]');
 
 // 4. H3: Escala 1:1 (15%–65%), selo Cota mínima (30%), quadrantes novos, máx. 5 piores rotulados + transição fluida Geral -> Federal
 if (await page.$('#zoom-h3-group')) {

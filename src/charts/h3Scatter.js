@@ -211,7 +211,6 @@ export function renderH3Scatter(
     const crosshairG = g.append('g').style('pointer-events', 'none');
     const bubblesG = g.append('g').attr('aria-label', 'dot');
     const labelsG = g.append('g').attr('aria-label', 'text').style('pointer-events', 'none');
-    const lockedBadgeG = g.append('g').attr('class', 'h3-locked-badge').style('pointer-events', 'none');
 
     st = {
       sig,
@@ -221,7 +220,6 @@ export function renderH3Scatter(
       crosshairG,
       bubblesG,
       labelsG,
-      lockedBadgeG,
       W,
       H,
       x,
@@ -244,44 +242,19 @@ export function renderH3Scatter(
   st.onSelectParty = onSelectParty;
   st.onClearParty = onClearParty;
 
-  const { tipCtrl, crosshairG, bubblesG, labelsG, lockedBadgeG } = st;
+  const { tipCtrl, crosshairG, bubblesG, labelsG } = st;
   const animate = shouldAnimate();
   const dur = animDur(560);
   const showBubbles = step >= 1;
   const enteringBubbles = showBubbles && (prevStep === 0 || st.lastStep === 0);
 
   crosshairG.selectAll('*').remove();
-  lockedBadgeG.selectAll('*').remove();
 
   if (!showBubbles) {
     bubblesG.selectAll('.party-bubble').remove();
     labelsG.selectAll('text').remove();
     st.lastStep = step;
     return;
-  }
-
-  if ((h3Data?.gt33CandCount || 0) > 0) {
-    const lTxt = isCompact
-      ? `>33% cand. c/ fundo ≤33%: ${h3Data.lockedAt33Count}/${h3Data.gt33CandCount}`
-      : `>33% cand. travados ≤33% fundo: ${h3Data.lockedAt33Count} de ${h3Data.gt33CandCount}`;
-    const lW = lTxt.length * (isCompact ? 5.1 : 5.7) + 14;
-    lockedBadgeG.append('rect')
-      .attr('x', 8)
-      .attr('y', 26)
-      .attr('width', lW)
-      .attr('height', 19)
-      .attr('rx', 9.5)
-      .attr('fill', '#FFF8DB')
-      .attr('stroke', SEMANTIC_PALETTE.highlightInk)
-      .attr('stroke-width', 1);
-    lockedBadgeG.append('text')
-      .attr('x', 8 + lW / 2)
-      .attr('y', 38.5)
-      .attr('text-anchor', 'middle')
-      .attr('fill', SEMANTIC_PALETTE.highlightText)
-      .style('font-size', isCompact ? '8.5px' : '9.5px')
-      .style('font-weight', '700')
-      .text(lTxt);
   }
 
   const ordered = [...allParties].sort((a, b) => b.pubTotal - a.pubTotal);

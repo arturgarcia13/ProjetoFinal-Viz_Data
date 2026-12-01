@@ -506,7 +506,7 @@ const h3InitCheck = await page.evaluate(() => ({
   hasY30Line: Boolean(document.querySelector('#canvas-h3 svg .h3-y30-line')),
   y30Label: document.querySelector('#canvas-h3 svg .h3-y30-label')?.textContent?.trim() || '',
   yBandCount: document.querySelectorAll('#canvas-h3 svg .h3-y-band').length,
-  lockedBadge: document.querySelector('#canvas-h3 svg .h3-locked-badge')?.textContent?.trim() || '',
+  hasLockedBadge: Boolean(document.querySelector('#canvas-h3 svg .h3-locked-badge')),
   hasSvgRef: Boolean(window.__h3SvgRef = document.querySelector('#canvas-h3 svg.h3-scatter-svg')),
 }));
 if (
@@ -516,7 +516,8 @@ if (
   || !h3InitCheck.hasY30Line
   || !h3InitCheck.y30Label.includes('Piso 30% (Y)')
   || h3InitCheck.yBandCount !== 0
-  || !h3InitCheck.lockedBadge.includes('>33% cand. travados ≤33% fundo:')
+  || h3InitCheck.hasLockedBadge
+  || h3InitCheck.allText.includes('travados')
   || !h3InitCheck.allText.includes('Cota mínima (30%)')
   || !h3InitCheck.allText.includes('↑ Repasse proporcional (ou acima)')
   || !h3InitCheck.allText.includes('↓ Repasse menor que o peso na chapa')

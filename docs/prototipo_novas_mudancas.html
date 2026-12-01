@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protótipo — Decisões de Design (Gráfico Público×Privado & Destaque do Filtro)</title>
+  <style>
+    :root {
+      --bg: #FBF8F1;
+      --surface: #FFFFFF;
+      --surface-alt: #F3EFE6;
+      --ink: #142620;
+      --muted: #3D524A;
+      --border: #D8E6DF;
+      --emerald-dark: #034731;
+      --emerald: #007D5B;
+      --emerald-soft: #E8F3EE;
+      --gold: #F8DF4F;
+      --gold-ink: #8A5D00;
+      --coral: #FA532E;
+      --y2022: #0284C7;
+      --y2026: #FA532E;
+      --priv: #6366F1;
+      --priv-dark: #4338CA;
+      --pink: #D946BE;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 20px 72px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+
+    .proto-banner {
+      background: var(--emerald-dark);
+      color: #FBF8F1;
+      padding: 20px 24px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .proto-banner h1 { margin: 0; font-size: 19px; line-height: 1.25; }
+    .proto-banner p { margin: 5px 0 0; font-size: 13px; color: #B8D8C9; max-width: 720px; }
+    .proto-badge {
+      background: rgba(248, 223, 79, 0.16);
+      border: 1px solid rgba(248, 223, 79, 0.55);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .section-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--emerald);
+      border-radius: 14px;
+      padding: 22px 24px;
+      box-shadow: 0 4px 18px rgba(20, 38, 32, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .section-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .section-head h2 { margin: 0; font-size: 20px; line-height: 1.25; }
+    .section-head p { margin: 4px 0 0; font-size: 13.5px; color: var(--muted); max-width: 760px; }
+
+    .segmented-group {
+      display: inline-flex;
+      background: #EEF3F0;
+      border: 1px solid #D3E1DA;
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .segmented-btn {
+      border: 0;
+      background: transparent;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .segmented-btn.active { background: var(--emerald); color: #FFFFFF; }
+
+    /* ================= SEÇÃO 1: NOVO GRÁFICO ================= */
+    .scrolly-preview {
+      display: grid;
+      grid-template-columns: minmax(260px, 34%) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 840px) {
+      .scrolly-preview { grid-template-columns: 1fr; }
+    }
+    .steps-stack { display: flex; flex-direction: column; gap: 10px; }
+    .step-card {
+      background: #FCFDFC;
+      border: 1px solid var(--border);
+      border-top: 3px solid #94A3B8;
+      border-radius: 10px;
+      padding: 13px 15px;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: opacity .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .step-card:hover { opacity: 0.94; }
+    .step-card.is-active {
+      opacity: 1;
+      border-top-color: var(--emerald);
+      border-color: var(--emerald);
+      background: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(0, 125, 91, 0.08);
+    }
+    .step-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: #EEF3F0;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-bottom: 5px;
+    }
+    .step-card.is-active .step-pill { background: var(--emerald-soft); color: var(--emerald); }
+    .step-card h3 { margin: 0 0 5px; font-size: 14.5px; color: var(--ink); }
+    .step-card p { margin: 0; font-size: 12.8px; color: var(--muted); }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--emerald);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .stage-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .stage-recorte { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .stage-title { margin: 0 0 10px; font-size: 16px; line-height: 1.3; font-weight: 700; }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+    .swatch.circle { border-radius: 999px; }
+
+    .pros-cons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+    }
+    @media (max-width: 720px) { .pros-cons { grid-template-columns: 1fr; } }
+    .pros-cons h4 { margin: 0 0 4px; font-size: 12.5px; color: var(--ink); }
+    .pros-cons ul { margin: 0; padding-left: 16px; color: var(--muted); }
+
+    /* ================= SEÇÃO 2: DESTAQUE DE FILTRO ================= */
+    .sim-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: #F4F7F5;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .sim-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .sim-btn {
+      border: 1px solid #C5D6CE;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .sim-btn.active {
+      background: var(--emerald-dark);
+      color: #FFFFFF;
+      border-color: var(--emerald-dark);
+    }
+    .sim-btn.reset { background: #FFF1EE; border-color: #F4B4A4; color: #9A2A11; }
+
+    .device-frame {
+      border: 2px solid #CBD8D2;
+      border-radius: 14px;
+      background: var(--bg);
+      overflow: hidden;
+      margin: 0 auto;
+      transition: max-width 0.25s ease;
+    }
+    .device-frame.is-desktop { width: 100%; max-width: 100%; }
+    .device-frame.is-mobile { width: 100%; max-width: 390px; box-shadow: 0 10px 28px rgba(20, 38, 32, 0.14); }
+
+    /* Mock topbar */
+    .mock-topbar {
+      background: var(--emerald-dark);
+      color: #FBF8F1;
+      padding: 0 14px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(251, 248, 241, 0.14);
+    }
+    .mock-brand { font-weight: 700; font-size: 13px; white-space: nowrap; }
+    .mock-pills { display: flex; gap: 4px; overflow: hidden; }
+    .device-frame.is-mobile .mock-pills { display: none; }
+    .mock-pill {
+      font-size: 11px;
+      color: #D2E8DD;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+    }
+    .mock-actions { display: flex; align-items: center; gap: 6px; }
+    .mock-btn-sm {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #023323;
+      border: 1px solid rgba(251, 248, 241, 0.25);
+      color: #FBF8F1;
+      white-space: nowrap;
+    }
+
+    /* Atual chip */
+    .old-recorte-chip {
+      max-width: 210px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      background: var(--coral);
+      color: #FFFFFF;
+      border: 0;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .device-frame.is-mobile .old-recorte-chip { display: none; }
+
+    /* Proposta 1: Faixa abaixo da navbar */
+    .new-filter-strip {
+      background: #FFF9E6;
+      border-bottom: 1.5px solid #E5C148;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+    .new-filter-left { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .new-filter-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #7A5200;
+    }
+    .active-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #FFFFFF;
+      border: 1px solid #D9B43A;
+      color: var(--ink);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .active-tag span.x { color: #B91C1C; font-weight: 800; }
+    .new-filter-note {
+      font-size: 11px;
+      color: #6B5518;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-clear-all {
+      border: 1px solid var(--coral);
+      background: var(--coral);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Proposta 2: Pílula compacta + Badge nos gráficos */
+    .p2-top-chip {
+      background: var(--gold);
+      color: #142620;
+      border: 0;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mock-body {
+      padding: 16px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 36%) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .device-frame.is-mobile .mock-body { grid-template-columns: 1fr; }
+    .mock-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--emerald);
+      border-radius: 9px;
+      padding: 11px 12px;
+      font-size: 12px;
+    }
+    .mock-card h4 { margin: 0 0 4px; font-size: 13px; }
+    .mock-card p { margin: 0; color: var(--muted); font-size: 11.5px; }
+    .mock-stage {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--emerald);
+      border-radius: 9px;
+      padding: 11px 13px;
+    }
+    .mock-stage.is-filtered-p2 {
+      border-color: #E5A910;
+      box-shadow: inset 0 0 0 1px rgba(229, 169, 16, 0.25);
+    }
+    .mock-stage-recorte {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .p2-stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFF3C4;
+      border: 1px solid #E5A910;
+      color: #7A5200;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .mock-chart-skeleton {
+      height: 82px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #F3F7F5 0%, #E7F0EC 50%, #F3F7F5 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 8px;
+      border: 1px dashed #C7D8D0;
+    }
+
+    .compare-grid-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="proto-banner">
+      <div>
+        <h1>Protótipo de Decisão — Gráfico Público × Privado & Destaque do Filtro</h1>
+        <p>Use os seletores abaixo para comparar as alternativas diretamente com os números reais do TSE (2022 e 2026) e escolher qual modelo implementamos no projeto final.</p>
+      </div>
+      <span class="proto-badge">Protótipo descartável · Decisão UX</span>
+    </header>
+
+    <!-- ===================================================================
+         SEÇÃO 1: NOVO GRÁFICO (RAZÃO MEDIANA PÚBLICO vs PRIVADO 2022 & 2026)
+         =================================================================== -->
+    <section class="section-block" id="proto-sec1">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Decisão 1 · Ato 2 (No dinheiro)</span>
+          <h2>Onde encaixar o gráfico da diferença entre a razão Pública e a Privada?</h2>
+          <p>
+            Nos dados reais do TSE: no <strong>Fundo Público</strong> a mediana feminina supera a masculina (<strong>1,42×</strong> em 2022 e <strong>1,51×</strong> em 2026),
+            enquanto nos <strong>Recursos Privados</strong> cai para quase zero (<strong>0,01×</strong> em 2022 e <strong>0,26×</strong> em 2026) — uma diferença de <strong>1,41</strong> e <strong>1,26</strong> pontos de razão.
+          </p>
+        </div>
+        <div class="segmented-group" id="sec1-layout-toggle" role="group" aria-label="Escolher arquitetura">
+          <button type="button" class="segmented-btn active" data-arch="A">Opção A · Bloco próprio no Ato 2</button>
+          <button type="button" class="segmented-btn" data-arch="B">Opção B · Integrado ao Gráfico atual</button>
+        </div>
+      </div>
+
+      <div id="sec1-preview"></div>
+      <div id="sec1-proscons" class="pros-cons"></div>
+    </section>
+
+    <!-- ===================================================================
+         SEÇÃO 2: FORMA DE DESTAQUE DO FILTRO
+         =================================================================== -->
+    <section class="section-block" id="proto-sec2">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Decisão 2 · Destaque do Filtro Ativo</span>
+          <h2>Como o usuário percebe e remove filtros enquanto lê a história?</h2>
+          <p>
+            Simule filtros ativos abaixo e alterne entre <strong>Atual</strong>, <strong>Proposta 1</strong> e <strong>Proposta 2</strong> (tanto em Desktop quanto em Mobile 390px) para ver a diferença na prática.
+          </p>
+        </div>
+        <div class="segmented-group" id="sec2-mode-toggle" role="group" aria-label="Escolher estilo de destaque">
+          <button type="button" class="segmented-btn" data-fmode="old">Atual (como está hoje)</button>
+          <button type="button" class="segmented-btn active" data-fmode="p1">Proposta 1 · Faixa dedicada abaixo do topo</button>
+          <button type="button" class="segmented-btn" data-fmode="p2">Proposta 2 · Pílula + Selo nos gráficos</button>
+        </div>
+      </div>
+
+      <div class="sim-toolbar">
+        <div class="sim-chips">
+          <strong style="font-size:12px;margin-right:4px;">Simular filtros:</strong>
+          <button type="button" class="sim-btn active" data-sim="year">Ano: 2026</button>
+          <button type="button" class="sim-btn active" data-sim="cargo">Cargo: Dep. Federal</button>
+          <button type="button" class="sim-btn active" data-sim="uf">UF: São Paulo (SP)</button>
+          <button type="button" class="sim-btn" data-sim="party">Partido: PT</button>
+          <button type="button" class="sim-btn" data-sim="h1">Faixa H1: 30%–33%</button>
+          <button type="button" class="sim-btn reset" id="sim-clear">Voltar ao padrão (2022 Brasil)</button>
+        </div>
+        <div class="segmented-group" id="sec2-device-toggle">
+          <button type="button" class="segmented-btn active" data-dev="desktop">Desktop (1280px)</button>
+          <button type="button" class="segmented-btn" data-dev="mobile">Mobile (390px)</button>
+        </div>
+      </div>
+
+      <div id="sec2-device" class="device-frame is-desktop"></div>
+      <div id="sec2-note" class="compare-grid-note"></div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SEÇÃO 1 — PROTÓTIPO OPÇÃO A vs OPÇÃO B
+    // =========================================================================
+    const sec1State = {
+      arch: 'A',     // 'A' (bloco próprio) | 'B' (integrado no bloco H2)
+      stepA: 0,      // 0: razão pub vs priv | 1: diferença entre razões
+      stepB: 4,      // 0..4 (P1..P4 existentes + P5 novo)
+      viewB: 'ratio' // 'comp' | 'ratio'
+    };
+
+    function renderRatioGapSvg(highlightDiff) {
+      const W = 680, H = 260;
+      const m = { top: 44, right: 92, bottom: 48, left: 78 };
+      const innerW = W - m.left - m.right;
+      const innerH = H - m.top - m.bottom;
+      const x = (v) => m.left + (v / 1.75) * innerW;
+      const y22 = m.top + innerH * 0.30;
+      const y26 = m.top + innerH * 0.74;
+      const x1 = x(1.0);
+
+      const rows = [
+        { yr: '2022', y: y22, priv: 0.01, pub: 1.42, diff: '1,41', yrColor: '#0284C7', privBrl: 'R$ 22 vs R$ 2,1k', pubBrl: 'R$ 42,0k vs R$ 29,5k' },
+        { yr: '2026', y: y26, priv: 0.26, pub: 1.51, diff: '1,26', yrColor: '#FA532E', privBrl: 'R$ 1,3k vs R$ 5,2k', pubBrl: 'R$ 63,3k vs R$ 41,8k' },
+      ];
+
+      const ticks = [0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5];
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif;">
+          <!-- Zonas de fundo -->
+          <rect x="${m.left}" y="${m.top - 8}" width="${x1 - m.left}" height="${innerH + 14}" fill="rgba(99,102,241,0.05)" rx="4"/>
+          <rect x="${x1}" y="${m.top - 8}" width="${W - m.right - x1}" height="${innerH + 14}" fill="rgba(0,125,91,0.06)" rx="4"/>
+
+          <!-- Rótulos de quadrante -->
+          <text x="${m.left + 8}" y="${m.top - 16}" font-size="10.5" font-weight="700" fill="#4338CA">← Homens têm mediana maior (&lt; 1,0×)</text>
+          <text x="${W - m.right}" y="${m.top - 16}" text-anchor="end" font-size="10.5" font-weight="700" fill="#007D5B">Mulheres têm mediana maior (&gt; 1,0×) →</text>
+
+          <!-- Linha de 1,0× -->
+          <line x1="${x1}" y1="${m.top - 10}" x2="${x1}" y2="${H - m.bottom}" stroke="#007D5B" stroke-width="1.6" stroke-dasharray="4 3"/>
+          <text x="${x1}" y="${m.top - 29}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#007D5B">Mesma proporção (1,0×)</text>
+
+          <!-- Eixo X -->
+          <line x1="${m.left}" y1="${H - m.bottom}" x2="${W - m.right}" y2="${H - m.bottom}" stroke="#CBD5E1"/>
+          ${ticks.map((t) => {
+            const tx = x(t);
+            return `
+              <line x1="${tx}" y1="${H - m.bottom}" x2="${tx}" y2="${H - m.bottom + 5}" stroke="#94A3B8"/>
+              <text x="${tx}" y="${H - m.bottom + 18}" text-anchor="middle" font-size="10.5" fill="#3D524A">${t.toFixed(2).replace('.', ',')}×${t === 0 ? '' : ''}</text>
+            `;
+          }).join('')}
+          <text x="${m.left + innerW / 2}" y="${H - 8}" text-anchor="middle" font-size="11" font-weight="600" fill="#3D524A">Razão da receita mediana por origem (Mulheres ÷ Homens)</text>
+
+          <!-- Coluna direita: Diferença -->
+          <text x="${W - 10}" y="${m.top - 16}" text-anchor="end" font-size="10" font-weight="700" fill="#3D524A">Diferença (Púb − Priv)</text>
+
+          ${rows.map((r) => {
+            const xp = x(r.priv);
+            const xpub = x(r.pub);
+            const mid = (xp + xpub) / 2;
+            const barStroke = highlightDiff ? '#D946BE' : '#64748B';
+            const barW = highlightDiff ? 5 : 3;
+            return `
+              <line x1="${m.left}" y1="${r.y}" x2="${W - m.right}" y2="${r.y}" stroke="#EEF2F0"/>
+              <text x="${m.left - 14}" y="${r.y + 5}" text-anchor="end" font-size="14" font-weight="800" fill="${r.yrColor}">${r.yr}</text>
+
+              <!-- Conector mostrando a distância entre Público e Privado -->
+              <line x1="${xp}" y1="${r.y}" x2="${xpub}" y2="${r.y}" stroke="${barStroke}" stroke-width="${barW}" stroke-linecap="round"/>
+
+              ${highlightDiff ? `
+                <rect x="${mid - 36}" y="${r.y - 24}" width="72" height="18" rx="9" fill="#FDF4FF" stroke="#D946BE"/>
+                <text x="${mid}" y="${r.y - 11.5}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#A21CAF">Δ = ${r.diff}</text>
+              ` : `
+                <text x="${mid}" y="${r.y - 10}" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">distância: ${r.diff}</text>
+              `}
+
+              <!-- Ponto Privado -->
+              <circle cx="${xp}" cy="${r.y}" r="8" fill="#6366F1" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="${xp}" y="${r.y + 22}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#4338CA">${r.priv.toFixed(2).replace('.', ',')}× Priv.</text>
+
+              <!-- Ponto Público -->
+              <circle cx="${xpub}" cy="${r.y}" r="8" fill="#007D5B" stroke="#FFFFFF" stroke-width="2"/>
+              <text x="${xpub}" y="${r.y + 22}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#007D5B">${r.pub.toFixed(2).replace('.', ',')}× Púb.</text>
+
+              <!-- Pílula da diferença à direita -->
+              <rect x="${W - 76}" y="${r.y - 12}" width="66" height="24" rx="12" fill="${highlightDiff ? '#D946BE' : '#F1F5F9'}" stroke="${highlightDiff ? '#A21CAF' : '#CBD5E1'}"/>
+              <text x="${W - 43}" y="${r.y + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${highlightDiff ? '#FFFFFF' : '#142620'}">${r.diff}</text>
+            `;
+          }).join('')}
+        </svg>
+      `;
+    }
+
+    function renderCompSvg() {
+      const W = 680, H = 220;
+      const m = { top: 24, right: 24, bottom: 38, left: 108 };
+      const innerW = W - m.left - m.right;
+      const x = (pct) => (pct / 100) * innerW;
+      const items = [
+        { grp: 'Mulheres', yr: '2022', pub: 91.0, col: '#0284C7', y: 26 },
+        { grp: '', yr: '2026', pub: 90.5, col: '#FA532E', y: 60 },
+        { grp: 'Homens', yr: '2022', pub: 78.4, col: '#0284C7', y: 112 },
+        { grp: '', yr: '2026', pub: 76.9, col: '#FA532E', y: 146 },
+      ];
+      return `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;font-family:Inter,sans-serif;">
+          <g transform="translate(${m.left},${m.top})">
+            ${items.map((it) => `
+              ${it.grp ? `<text x="-102" y="${it.y + 24}" font-size="12.5" font-weight="800" fill="#142620">${it.grp}</text>` : ''}
+              <text x="-10" y="${it.y + 16}" text-anchor="end" font-size="11" font-weight="700" fill="${it.col}">${it.yr}</text>
+              <rect x="0" y="${it.y}" width="${x(it.pub)}" height="24" rx="4" fill="#007D5B"/>
+              <text x="${x(it.pub) - 8}" y="${it.y + 16}" text-anchor="end" font-size="11" font-weight="700" fill="#FFFFFF">${it.pub.toFixed(1).replace('.', ',')}% Púb.</text>
+              <rect x="${x(it.pub) + 2}" y="${it.y}" width="${x(100 - it.pub) - 2}" height="24" rx="4" fill="#6366F1"/>
+              <text x="${x(it.pub) + x(100 - it.pub) / 2}" y="${it.y + 16}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">${(100 - it.pub).toFixed(1).replace('.', ',')}%</text>
+            `).join('')}
+            <line x1="0" y1="184" x2="${innerW}" y2="184" stroke="#CBD5E1"/>
+            <text x="${innerW / 2}" y="206" text-anchor="middle" font-size="11" fill="#3D524A">Composição atual da receita (P3–P4 do gráfico existente)</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function renderSec1() {
+      const container = document.getElementById('sec1-preview');
+      const pc = document.getElementById('sec1-proscons');
+
+      if (sec1State.arch === 'A') {
+        const cards = [
+          {
+            pill: 'Passo 1 (novo bloco)',
+            title: 'No fundo público, mulheres têm mediana maior; no privado, o caixa seca',
+            body: 'Em 2022, a mediana feminina no Fundo Público foi 1,42× a masculina — mas nos recursos privados e próprios caiu para apenas 0,01× (R$ 22 contra R$ 2.128).',
+          },
+          {
+            pill: 'Passo 2 (novo bloco)',
+            title: 'A distância entre público e privado recua pouco até 2026',
+            body: 'Em 2026, o público sobe para 1,51× e o privado avança para 0,26×, reduzindo a diferença entre as duas razões de 1,41 para 1,26 — o abismo fora do fundo obrigatório persiste.',
+          },
+        ];
+        container.innerHTML = `
+          <div class="scrolly-preview">
+            <div class="steps-stack">
+              ${cards.map((c, i) => `
+                <div class="step-card ${sec1State.stepA === i ? 'is-active' : ''}" data-step-a="${i}">
+                  <span class="step-pill">${c.pill}</span>
+                  <h3>${c.title}</h3>
+                  <p>${c.body}</p>
+                </div>
+              `).join('')}
+            </div>
+            <div class="stage-card">
+              <div class="stage-meta">
+                <span class="stage-recorte">2022 vs. 2026 · Federal + Estadual · Brasil (Candidaturas aptas)</span>
+              </div>
+              <h3 class="stage-title">${sec1State.stepA === 0
+                ? 'Mulheres superam homens na mediana do Fundo Público (1,42× → 1,51×), mas despencam no Privado (0,01× → 0,26×)'
+                : 'Diferença entre razão pública e razão privada passa de 1,41 (2022) para 1,26 (2026)'}</h3>
+              <div class="legend-row">
+                <span class="legend-item"><i class="swatch circle" style="background:#6366F1"></i> Razão Recursos Privados / Próprios (F÷M)</span>
+                <span class="legend-item"><i class="swatch circle" style="background:#007D5B"></i> Razão Fundo Público (F÷M)</span>
+                <span class="legend-item"><i class="swatch" style="background:#D946BE"></i> Diferença entre razões (Δ)</span>
+              </div>
+              ${renderRatioGapSvg(sec1State.stepA === 1)}
+            </div>
+          </div>
+        `;
+        container.querySelectorAll('[data-step-a]').forEach((el) => {
+          el.addEventListener('click', () => {
+            sec1State.stepA = Number(el.dataset.stepA);
+            renderSec1();
+          });
+        });
+        pc.innerHTML = `
+          <div>
+            <h4>Por que escolher a Opção A (Bloco próprio)</h4>
+            <ul>
+              <li>Não mexe nos 4 passos já fechados no seu <code>Mudanças nos gráficos .md</code> (P1–P2 Dumbbell por partido; P3–P4 Composição 91,0% / 90,5%).</li>
+              <li>Dá espaço próprio e título conclusivo exclusivo para a comparação de razões Público vs. Privado.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Ponto de atenção da Opção A</h4>
+            <ul>
+              <li>Adiciona +1 bloco de scroll no Ato 2 (ficam 4 blocos no Ato 2 em vez de 3).</li>
+              <li>Precisará de 2 cards curtos de texto (posso usar o rascunho acima como base).</li>
+            </ul>
+          </div>
+        `;
+      } else {
+        const cardsB = [
+          { title: 'P1 · Orçamento inicial desigual (Dumbbell 2022)', body: 'Mantém P1–P2 do seu .md (Dumbbell por partido).' },
+          { title: 'P2 · Partidos seguem rumos opostos (2026)', body: 'Mantém P1–P2 do seu .md.' },
+          { title: 'P3 · Dependência em 2022 (91,0% vs 78,4%)', body: 'Composição % do caixa em 2022.' },
+          { title: 'P4 · Sem avanço privado em 2026 (90,5% vs 76,9%)', body: 'Composição % comparando 2022 vs 2026.' },
+          { title: 'P5 (Novo) · Diferença na mediana Pública vs. Privada', body: 'Em 2022, a razão pública é 1,42× contra 0,01× no privado (Δ 1,41); em 2026, 1,51× contra 0,26× (Δ 1,26).' },
+        ];
+        const showRatio = sec1State.stepB === 4 || (sec1State.stepB >= 2 && sec1State.viewB === 'ratio');
+        container.innerHTML = `
+          <div class="scrolly-preview">
+            <div class="steps-stack">
+              ${cardsB.map((c, i) => `
+                <div class="step-card ${sec1State.stepB === i ? 'is-active' : ''}" data-step-b="${i}">
+                  <span class="step-pill">Passo ${i + 1} de 5</span>
+                  <h3>${c.title}</h3>
+                  <p>${c.body}</p>
+                </div>
+              `).join('')}
+            </div>
+            <div class="stage-card">
+              <div class="stage-meta">
+                <span class="stage-recorte">Bloco único no Ato 2 · Alterna entre Composição (%) e Razão Público×Privado</span>
+                <div class="segmented-group">
+                  <button type="button" class="segmented-btn ${!showRatio ? 'active' : ''}" data-bview="comp">Composição (%)</button>
+                  <button type="button" class="segmented-btn ${showRatio ? 'active' : ''}" data-bview="ratio">Razão Púb vs. Priv (×)</button>
+                </div>
+              </div>
+              <h3 class="stage-title">${showRatio
+                ? 'Diferença entre razão mediana do Fundo Público (1,42× → 1,51×) e do Privado (0,01× → 0,26×)'
+                : 'Composição da receita em 2022 e 2026: mulheres dependem de +90% do Fundo Público'}</h3>
+              ${showRatio ? renderRatioGapSvg(true) : renderCompSvg()}
+            </div>
+          </div>
+        `;
+        container.querySelectorAll('[data-step-b]').forEach((el) => {
+          el.addEventListener('click', () => {
+            sec1State.stepB = Number(el.dataset.stepB);
+            if (sec1State.stepB === 4) sec1State.viewB = 'ratio';
+            if (sec1State.stepB === 2 || sec1State.stepB === 3) sec1State.viewB = 'comp';
+            renderSec1();
+          });
+        });
+        container.querySelectorAll('[data-bview]').forEach((el) => {
+          el.addEventListener('click', () => {
+            sec1State.viewB = el.dataset.bview;
+            if (sec1State.viewB === 'ratio') sec1State.stepB = 4;
+            else if (sec1State.stepB === 4) sec1State.stepB = 3;
+            renderSec1();
+          });
+        });
+        pc.innerHTML = `
+          <div>
+            <h4>Por que escolher a Opção B (Integrado no mesmo bloco)</h4>
+            <ul>
+              <li>Mantém o Ato 2 mais curto (3 blocos no total em vez de 4).</li>
+              <li>Conecta imediatamente "90,5% do dinheiro vem do público" (P4) com "no privado a razão cai para 0,26×" (P5) no mesmo palco.</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Ponto de atenção da Opção B</h4>
+            <ul>
+              <li>O mesmo bloco passa a ter 3 visualizações diferentes (Dumbbell por partido → Barras 100% → Razão Público vs. Privado) e 5 cards de scroll.</li>
+            </ul>
+          </div>
+        `;
+      }
+    }
+
+    document.querySelectorAll('#sec1-layout-toggle [data-arch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sec1State.arch = btn.dataset.arch;
+        document.querySelectorAll('#sec1-layout-toggle [data-arch]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderSec1();
+      });
+    });
+
+    // =========================================================================
+    // SEÇÃO 2 — PROTÓTIPO DESTAQUE DO FILTRO
+    // =========================================================================
+    const simState = {
+      mode: 'p1', // 'old' | 'p1' | 'p2'
+      device: 'desktop', // 'desktop' | 'mobile'
+      filters: { year: true, cargo: true, uf: true, party: false, h1: false },
+    };
+
+    const LABELS = {
+      year: { short: '2026', chip: 'Ano: 2026' },
+      cargo: { short: 'Dep. Federal', chip: 'Cargo: Dep. Federal' },
+      uf: { short: 'São Paulo', chip: 'UF: SP' },
+      party: { short: 'PT', chip: 'Partido: PT' },
+      h1: { short: 'H1 30%–33%', chip: 'Faixa H1: 30%–33%' },
+    };
+
+    function activeFilterEntries() {
+      return Object.entries(simState.filters).filter(([, on]) => on);
+    }
+
+    function renderSec2() {
+      const devEl = document.getElementById('sec2-device');
+      const noteEl = document.getElementById('sec2-note');
+      devEl.className = `device-frame ${simState.device === 'mobile' ? 'is-mobile' : 'is-desktop'}`;
+
+      const actives = activeFilterEntries();
+      const hasFilters = actives.length > 0;
+      const summaryText = hasFilters
+        ? actives.map(([k]) => LABELS[k].short).join(' · ')
+        : '2022 · Federal + Estadual · Brasil (27 UFs)';
+
+      let topRightAction = '';
+      if (hasFilters && simState.mode === 'old') {
+        topRightAction = `<button type="button" class="old-recorte-chip" title="No mobile (≤540px) essa pílula fica oculta!">Recorte: ${summaryText} · voltar ao padrão</button>`;
+      } else if (hasFilters && simState.mode === 'p2') {
+        topRightAction = `<button type="button" class="p2-top-chip">${actives.length} filtro${actives.length > 1 ? 's' : ''} ativo${actives.length > 1 ? 's' : ''} · limpar ×</button>`;
+      }
+
+      const stripHtml = (hasFilters && simState.mode === 'p1')
+        ? `
+          <div class="new-filter-strip">
+            <div class="new-filter-left">
+              <span class="new-filter-kicker">Recorte ativo:</span>
+              ${actives.map(([k]) => `
+                <button type="button" class="active-tag" data-rm="${k}">${LABELS[k].chip} <span class="x">×</span></button>
+              `).join('')}
+            </div>
+            <div class="new-filter-note">
+              <span>Cards mantêm o texto nacional 2022/2026; gráficos recalculam o recorte.</span>
+              <button type="button" class="btn-clear-all" id="proto-clear-all">Restaurar padrão</button>
+            </div>
+          </div>
+        `
+        : '';
+
+      const stageBadgeP2 = (hasFilters && simState.mode === 'p2')
+        ? `<span class="p2-stage-badge">Filtro ativo: ${summaryText} · <a href="#limpar" id="p2-clear-link" style="color:#9A2A11;text-decoration:underline;">Limpar</a></span>`
+        : `<span style="font-size:11px;color:#3D524A;">${summaryText}</span>`;
+
+      devEl.innerHTML = `
+        <div class="mock-topbar">
+          <span class="mock-brand">● Da Cota à Cadeira</span>
+          <div class="mock-pills">
+            <span class="mock-pill">1 · Papel</span>
+            <span class="mock-pill">2 · Dinheiro</span>
+            <span class="mock-pill">3 · Urna</span>
+            <span class="mock-pill">4 · Sinais</span>
+            <span class="mock-pill">5 · Território</span>
+          </div>
+          <div class="mock-actions">
+            ${topRightAction}
+            <span class="mock-btn-sm">Fonte: TSE</span>
+            <span class="mock-btn-sm">Explorar</span>
+          </div>
+        </div>
+        ${stripHtml}
+        <div class="mock-body">
+          <div class="mock-card">
+            <h4>Card narrativo (hardcoded)</h4>
+            <p>Em 2022, 54,2% das chapas registradas ficam nessa faixa, e só 4,1% ficam abaixo de 30%.</p>
+          </div>
+          <div class="mock-stage ${hasFilters && simState.mode === 'p2' ? 'is-filtered-p2' : ''}">
+            <div class="mock-stage-recorte">
+              ${simState.mode === 'p2'
+                ? stageBadgeP2
+                : `<span>${summaryText}</span>`}
+            </div>
+            <strong style="font-size:13.5px;display:block;">Título dinâmico do gráfico (atualizado pelo recorte)</strong>
+            <div class="mock-chart-skeleton">Área do Gráfico SVG recalculada</div>
+          </div>
+        </div>
+      `;
+
+      devEl.querySelectorAll('[data-rm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          simState.filters[btn.dataset.rm] = false;
+          syncSimButtons();
+          renderSec2();
+        });
+      });
+      devEl.querySelector('#proto-clear-all')?.addEventListener('click', clearSim);
+      devEl.querySelector('.old-recorte-chip')?.addEventListener('click', clearSim);
+      devEl.querySelector('.p2-top-chip')?.addEventListener('click', clearSim);
+      devEl.querySelector('#p2-clear-link')?.addEventListener('click', (e) => { e.preventDefault(); clearSim(); });
+
+      if (simState.mode === 'old') {
+        noteEl.innerHTML = `<strong>Problema do modelo Atual:</strong> No desktop, a pílula coral corta o texto em 210px e não permite remover apenas um filtro (ex: tirar UF mantendo Ano). No <strong>Mobile (390px)</strong>, a pílula desaparece (<code>display: none</code>), deixando o usuário sem saber que há filtro ativo.`;
+      } else if (simState.mode === 'p1') {
+        noteEl.innerHTML = `<strong>Proposta 1 (Faixa dedicada abaixo da barra):</strong> Só aparece quando há filtro ativo; funciona igualmente no Desktop e no Mobile; mostra cada filtro separado com <code>×</code> para remover individualmente e explica que os cards ficam no baseline nacional.`;
+      } else {
+        noteEl.innerHTML = `<strong>Proposta 2 (Pílula compacta + Selo no gráfico):</strong> Não adiciona uma segunda barra no topo (economiza 34px de altura vertical), mostra um contador clicável no topo e destaca em âmbar o cabeçalho de cada gráfico filtrado.`;
+      }
+    }
+
+    function clearSim() {
+      Object.keys(simState.filters).forEach((k) => { simState.filters[k] = false; });
+      syncSimButtons();
+      renderSec2();
+    }
+
+    function syncSimButtons() {
+      document.querySelectorAll('[data-sim]').forEach((b) => {
+        b.classList.toggle('active', Boolean(simState.filters[b.dataset.sim]));
+      });
+    }
+
+    document.querySelectorAll('#sec2-mode-toggle [data-fmode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        simState.mode = btn.dataset.fmode;
+        document.querySelectorAll('#sec2-mode-toggle [data-fmode]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderSec2();
+      });
+    });
+
+    document.querySelectorAll('#sec2-device-toggle [data-dev]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        simState.device = btn.dataset.dev;
+        document.querySelectorAll('#sec2-device-toggle [data-dev]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderSec2();
+      });
+    });
+
+    document.querySelectorAll('[data-sim]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.sim;
+        simState.filters[k] = !simState.filters[k];
+        syncSimButtons();
+        renderSec2();
+      });
+    });
+
+    document.getElementById('sim-clear').addEventListener('click', clearSim);
+
+    renderSec1();
+    renderSec2();
+  </script>
+</body>
+</html>

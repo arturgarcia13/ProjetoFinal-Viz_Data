@@ -277,9 +277,9 @@ export function renderAto5StepCards(container, geoData, {
       } else if (sIdx === 1) {
         dynamicHtml = `<div class="ato5-step-stat"><strong>${ls.fefc} de ${geoData.eligibleCount} UFs</strong> vazam nesta etapa (saldo do FEFC &lt; 0,0 p.p. em ${geoData.year}).</div>`;
       } else if (sIdx === 2) {
-        dynamicHtml = `<div class="ato5-step-stat">Referência nacional (${geoData.year}): <strong>${fmtRatio(nat.votesRatio)}</strong> (mediana ${fmtInt(nat.medVotosF)} F vs. ${fmtInt(nat.medVotosM)} M). <strong>${ls.votes} de ${geoData.eligibleCount} UFs</strong> ficam abaixo.</div>`;
+        dynamicHtml = `<div class="ato5-step-stat">Referência nacional (${geoData.year}): <strong>${fmtRatio(nat.votesRatio)}</strong> (mediana ${fmtInt(nat.medVotosF)} F vs. ${fmtInt(nat.medVotosM)} M). <strong>${ls.votes} de ${geoData.eligibleCount} UFs</strong> ficam abaixo e vazam nesta etapa.</div>`;
       } else if (sIdx === 3) {
-        dynamicHtml = `<div class="ato5-step-stat">Referência nacional (${geoData.year}): <strong>${fmtRatio(nat.elRateRatio)}</strong> (taxa ${fmtPct(nat.elRateF)} F vs. ${fmtPct(nat.elRateM)} M). <strong>${ls.eleicao} de ${geoData.eligibleCount} UFs</strong> ficam abaixo.</div>`;
+        dynamicHtml = `<div class="ato5-step-stat">Referência nacional (${geoData.year}): <strong>${fmtRatio(nat.elRateRatio)}</strong> (taxa ${fmtPct(nat.elRateF)} F vs. ${fmtPct(nat.elRateM)} M). <strong>${ls.eleicao} de ${geoData.eligibleCount} UFs</strong> ficam abaixo e vazam nesta etapa.</div>`;
       } else if (step.isLeakSummary) {
         const dA = byUf.get(ufA) || eligible[0];
         const dB = byUf.get(ufB) || eligible[1] || eligible[0];
@@ -328,9 +328,10 @@ export function renderAto5StepCards(container, geoData, {
           },
         ] : [];
 
+        const n4 = bc[4] || 0;
         dynamicHtml = `
           <div class="ato5-crit-summary">
-            <div><strong>Resumo (${geoData.year}):</strong> ${bc[4] || 0} UF(s) vazam em 4/4 · ${bc[3] || 0} em 3/4 · ${bc[2] || 0} em 2/4 · ${bc[1] || 0} em 1/4 · ${bc[0] || 0} sem vazamento.</div>
+            <div><strong>Resumo (${geoData.year}):</strong> ${n4} ${n4 === 1 ? 'UF vaza' : 'UFs vazam'} em 4/4 · ${bc[3] || 0} em 3/4 · ${bc[2] || 0} em 2/4 · ${bc[1] || 0} em 1/4 · ${bc[0] || 0} sem vazamento.</div>
           </div>
           <details class="ato5-collapse ato5-collapse-comp">
             <summary>Comparador por Estado (de ${totalElig} UFs)</summary>

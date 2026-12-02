@@ -2153,8 +2153,8 @@ dialog.methodology-dialog::backdrop {
   width: 10px;
   height: 104px;
   border-radius: 5px;
-  background: linear-gradient(180deg, #007D5B 0%, #289D7A 34%, #6CC4A5 68%, #B8E3D2 100%);
-  border: 1px solid rgba(0, 125, 91, 0.25);
+  background: linear-gradient(180deg, #C98A00 0%, #E5A910 34%, #F8DF4F 68%, #FEF3C7 100%);
+  border: 1px solid rgba(122, 82, 0, 0.32);
   flex-shrink: 0;
 }
 
@@ -2250,7 +2250,7 @@ dialog.methodology-dialog::backdrop {
 }
 
 .ato5-ranking-toggle:hover {
-  border-color: var(--color-emerald);
+  border-color: var(--color-highlight-ink);
   color: var(--text-primary);
   background: #FFFFFF;
 }
@@ -2303,12 +2303,12 @@ dialog.methodology-dialog::backdrop {
 }
 
 .ato5-callout-pill.is-leak {
-  background: rgba(0, 125, 91, 0.08);
-  border-color: rgba(0, 125, 91, 0.42);
+  background: rgba(248, 223, 79, 0.24);
+  border-color: rgba(201, 138, 0, 0.52);
 }
 
 .ato5-callout-pill.is-leak .ato5-callout-val {
-  color: #00664A;
+  color: #7A5200;
   font-weight: 700;
 }
 
@@ -2324,8 +2324,8 @@ dialog.methodology-dialog::backdrop {
   letter-spacing: 0.03em;
   padding: 0.06rem 0.28rem;
   border-radius: 4px;
-  background: rgba(0, 125, 91, 0.14);
-  color: #00664A;
+  background: rgba(248, 223, 79, 0.48);
+  color: #7A5200;
 }
 
 .ato5-leak-chips {
@@ -2360,15 +2360,15 @@ dialog.methodology-dialog::backdrop {
   margin-top: 0.55rem;
   padding: 0.45rem 0.65rem;
   border-radius: 8px;
-  background: rgba(0, 125, 91, 0.07);
-  border: 1px solid rgba(0, 125, 91, 0.25);
+  background: rgba(248, 223, 79, 0.22);
+  border: 1px solid rgba(201, 138, 0, 0.42);
   font-size: 0.78rem;
   line-height: 1.4;
   color: var(--text-primary);
 }
 
 .ato5-comp-table strong.is-leak-val {
-  color: #00664A;
+  color: #7A5200;
 }
 
 .ato5-callout-pill.is-top5.has-stars {
@@ -2692,7 +2692,7 @@ dialog.methodology-dialog::backdrop {
 .ato5-collapse summary::after {
   content: '+';
   font-size: 0.85rem;
-  color: var(--color-emerald);
+  color: #7A5200;
 }
 
 .ato5-collapse[open] summary::after {

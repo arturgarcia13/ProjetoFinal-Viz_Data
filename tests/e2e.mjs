@@ -797,7 +797,7 @@ const h9Check = await page.evaluate(() => {
 if (
   h9Check.ufPaths !== 27
   || h9Check.uniqueFillsStep1.length !== 2
-  || !h9Check.uniqueFillsStep1.includes('#007D5B')
+  || !h9Check.uniqueFillsStep1.includes('#F8DF4F')
   || !h9Check.uniqueFillsStep1.includes('#E6EEEA')
   || h9Check.rankingRows !== 10
   || !h9Check.toggleVisible
@@ -853,18 +853,18 @@ await page.waitForFunction(() => !document.getElementById('btn-map-reset-uf').hi
 await page.click('#btn-map-reset-uf');
 await page.waitForFunction(() => document.getElementById('btn-map-reset-uf').hidden);
 
-// Navega pelos Passos 2, 3, 4 (todos em 2 cores: verde #007D5B vs. cinza #E6EEEA) e Passo 5 (gradiente verde até #007D5B + Comparador)
+// Navega pelos Passos 2, 3, 4 (todos em 2 cores: amarelo #F8DF4F vs. cinza #E6EEEA) e Passo 5 (gradiente âmbar até #C98A00 + Comparador)
 for (const [idx, expectedLeaks] of [[1, 11], [2, 14], [3, 16]]) {
   await h9Dots[idx].click();
   const binCheck = await page.evaluate(() => {
     const paths = [...document.querySelectorAll('#canvas-h9-map svg path.ato5-state-path')];
-    const greenCount = paths.filter((p) => p.getAttribute('fill') === '#007D5B').length;
+    const yellowCount = paths.filter((p) => p.getAttribute('fill') === '#F8DF4F').length;
     const uniqueFills = [...new Set(paths.map((p) => p.getAttribute('fill')))];
     const title = document.getElementById('title-h9')?.textContent?.trim() || '';
-    return { greenCount, uniqueFills, title };
+    return { yellowCount, uniqueFills, title };
   });
-  if (binCheck.uniqueFills.length !== 2 || binCheck.greenCount !== expectedLeaks || !binCheck.title.includes(`Em ${expectedLeaks} de 27 estados`)) {
-    throw new Error(`Passo ${idx + 1} do Ato 5 não destacou exatamente ${expectedLeaks} UFs em verde: ${JSON.stringify(binCheck)}`);
+  if (binCheck.uniqueFills.length !== 2 || binCheck.yellowCount !== expectedLeaks || !binCheck.title.includes(`Em ${expectedLeaks} de 27 estados`)) {
+    throw new Error(`Passo ${idx + 1} do Ato 5 não destacou exatamente ${expectedLeaks} UFs em amarelo: ${JSON.stringify(binCheck)}`);
   }
 }
 
@@ -897,7 +897,7 @@ if (
   || !ato5Step5Check.title.includes('24 de 27 estados')
   || ato5Step5Check.firstUf !== 'MS'
   || ato5Step5Check.firstCount !== '4'
-  || ato5Step5Check.msFill !== '#007D5B'
+  || ato5Step5Check.msFill !== '#C98A00'
   || !ato5Step5Check.topLegendHidden
   || !ato5Step5Check.sideLegendVisible
   || !ato5Step5Check.sideLegendLeftOfMap

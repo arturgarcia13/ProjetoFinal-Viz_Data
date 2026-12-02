@@ -889,7 +889,7 @@ function update() {
     if (legWrap) {
       legWrap.hidden = isSummaryStep;
       if (!isSummaryStep) {
-        legWrap.innerHTML = `<span class="legend-item"><i class="legend-swatch" style="background:#007D5B"></i> ${stepMeta.legendLeak(ato5Data.national)}</span>
+        legWrap.innerHTML = `<span class="legend-item"><i class="legend-swatch" style="background:#F8DF4F;border:1px solid #C98A00"></i> ${stepMeta.legendLeak(ato5Data.national)}</span>
            <span class="legend-item"><i class="legend-swatch" style="background:#E6EEEA;border:1px solid #B9CAC2"></i> ${stepMeta.legendOk(ato5Data.national)}</span>`;
       }
     }

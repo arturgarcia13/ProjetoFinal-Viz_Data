@@ -40,15 +40,15 @@ export function leakIntensityFill(row) {
     return { fill: '#E6EEEA', textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255,255,255,0.75)' };
   }
   if (row.leakCount >= 4) {
-    return { fill: SEMANTIC_PALETTE.emerald, textColor: '#FFFFFF', stroke: 'rgba(0, 72, 52, 0.6)' };
+    return { fill: SEMANTIC_PALETTE.highlightInk, textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255, 255, 255, 0.65)' };
   }
   if (row.leakCount === 3) {
-    return { fill: '#289D7A', textColor: '#FFFFFF', stroke: 'rgba(0, 90, 65, 0.5)' };
+    return { fill: SEMANTIC_PALETTE.votesStage, textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255, 255, 255, 0.7)' };
   }
   if (row.leakCount === 2) {
-    return { fill: '#6CC4A5', textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255, 255, 255, 0.85)' };
+    return { fill: SEMANTIC_PALETTE.highlight, textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255, 255, 255, 0.75)' };
   }
-  return { fill: '#B8E3D2', textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255, 255, 255, 0.85)' };
+  return { fill: '#FEF3C7', textColor: SEMANTIC_PALETTE.ink, stroke: 'rgba(255, 255, 255, 0.85)' };
 }
 
 export const ATO5_STEPS = [
@@ -404,8 +404,8 @@ export function renderAto5StepCards(container, geoData, {
 
 /**
  * Renderiza o Mapa Geográfico Real do Brasil (data/br_uf.json) nos 5 passos do Ato 5:
- * Passos 1–4: mapa binário em 2 cores (Vermelho #DC2626 = vazou; Cinza #E6EEEA = não vazou).
- * Passo 5: intensidade de vazamentos (0 a 4 etapas) + lista ordenada de 4/4 até 0/4.
+ * Passos 1–4: mapa binário em 2 cores (Amarelo #F8DF4F = vazou; Cinza #E6EEEA = não vazou).
+ * Passo 5: intensidade de vazamentos (0 a 4 etapas em escala âmbar) + lista ordenada de 4/4 até 0/4.
  */
 export function renderAto5MapStage(
   mapContainer,
@@ -632,13 +632,13 @@ export function renderAto5MapStage(
       targetFill = ls.fill;
       textColor = ls.textColor;
       textStroke = ls.stroke;
-      baseStroke = d.leakCount > 0 ? 'rgba(255,255,255,0.8)' : '#B9CAC2';
+      baseStroke = d.leakCount > 0 ? SEMANTIC_PALETTE.highlightText : '#B9CAC2';
     } else {
       const isLeak = Boolean(stepMeta.leakKey && d[stepMeta.leakKey]);
-      targetFill = isLeak ? SEMANTIC_PALETTE.emerald : '#E6EEEA';
-      textColor = isLeak ? '#FFFFFF' : SEMANTIC_PALETTE.ink;
-      textStroke = isLeak ? 'rgba(0, 90, 65, 0.55)' : 'rgba(255,255,255,0.75)';
-      baseStroke = isLeak ? '#FFFFFF' : '#B9CAC2';
+      targetFill = isLeak ? SEMANTIC_PALETTE.highlight : '#E6EEEA';
+      textColor = SEMANTIC_PALETTE.ink;
+      textStroke = isLeak ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255,255,255,0.75)';
+      baseStroke = isLeak ? SEMANTIC_PALETTE.highlightInk : '#B9CAC2';
     }
 
     const isFocused = focusUF && focusUF === uf;
@@ -805,7 +805,7 @@ export function highlightAto5UF(mapContainer, calloutsContainer, _stepsContainer
       const isTarget = Boolean(targetUF && uf === targetUF);
       el.style.fillOpacity = '';
       el.setAttribute('fill-opacity', !targetUF || isTarget ? '1' : '0.32');
-      el.setAttribute('stroke', isTarget ? SEMANTIC_PALETTE.ink : (isLeak ? '#FFFFFF' : '#B9CAC2'));
+      el.setAttribute('stroke', isTarget ? SEMANTIC_PALETTE.ink : (isLeak ? SEMANTIC_PALETTE.highlightInk : '#B9CAC2'));
       el.setAttribute('stroke-width', isTarget ? '2.5' : '0.95');
       if (isTarget) focusedPoly = el;
     });

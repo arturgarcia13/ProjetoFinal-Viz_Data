@@ -16,3 +16,16 @@ _*.js
 site/
 .vercel/
 .hyperframes/
+
+# Arquivos locais de apoio/visualização (fora do entregável no Git)
+AGENTS.md
+docs/AUDITORIA.md
+docs/DESIGN-SYSTEM.md
+docs/Instruções_ProjetoFinal2026.2.md
+docs/UX-SYSTEM.md
+docs/guia_dos_graficos.md
+docs/proposta_projeto_final.md
+docs/apresentacao/apresentacao.html
+docs/apresentacao/ROTEIRO_APRESENTACAO.md
+docs/apresentacao/slideshow/
+docs/harness/

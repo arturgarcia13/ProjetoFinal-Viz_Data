@@ -18,24 +18,23 @@ Aplicação Web interativa em **Scrollytelling** e pipeline reprodutível de dad
 ├── data/                   # Base analítica validada (JSONs sem PII)
 │   └── raw/                # Dados brutos do TSE (ignorados no Git; ~45 GB)
 ├── etl/                    # Pipeline DuckDB/Python e geração do relatório de cobertura
-├── docs/                   # Proposta, plano de dados, cobertura, guia dos gráficos e harness/
+├── docs/                   # Plano de dados, cobertura, apresentacao/apresentacao.pdf e screenshots/
 ├── scripts/                # Empacotamento estático para Vercel (site/)
 └── tests/                  # Suíte pytest (ETL, plano, indicadores) e E2E Puppeteer
 ```
 
 ## Documentação e Rastreabilidade
-- [docs/proposta_projeto_final.md](docs/proposta_projeto_final.md) — proposta original do projeto.
 - [docs/plano_de_dados.md](docs/plano_de_dados.md) — dicionário, chaves, regras de limpeza e comparações condicionais.
 - [docs/relatorio_cobertura_2022.md](docs/relatorio_cobertura_2022.md) — relatório automático de cobertura por fonte e checagens de sanidade.
-- [docs/guia_dos_graficos.md](docs/guia_dos_graficos.md) — especificação visual e interativa dos gráficos H1–H9.
-- [docs/harness/SPEC.md](docs/harness/SPEC.md), [docs/harness/progress.md](docs/harness/progress.md), [docs/harness/feature_list.json](docs/harness/feature_list.json) e `docs/harness/receipts/` — histórico auditável de entregas.
+- [docs/apresentacao/apresentacao.pdf](docs/apresentacao/apresentacao.pdf) — apresentação final em PDF.
+- `docs/screenshots/` — 34 capturas de tela comprobatórias das visualizações e filtros coordenados.
 
 ## Como executar
 ```bash
 # 1. Reprocessar base analítica validada (sem PII) a partir dos CSVs *_BRASIL.csv do TSE
 .venv/bin/python -m etl.build_dataset
 
-# 2. Gerar bundle JS (Observable Plot + D3.js) ou artefato completo em site/
+# 2. Gerar bundle JS (D3.js + GSAP) ou artefato completo em site/
 npm install
 npm run build
 npm run build:vercel

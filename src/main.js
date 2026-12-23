@@ -813,7 +813,7 @@ function update() {
       const medLift = limiarData.floor.medF > 0
         ? Math.round(((limiarData.above.medF - limiarData.floor.medF) / limiarData.floor.medF) * 100)
         : 0;
-      setText('title-limiar', `${unitPluralLimiar} acima de 33% garantem investimento mediano ${medLift >= 0 ? `${medLift}% maior` : `${Math.abs(medLift)}% menor`} e mais fundo público às candidatas`);
+      setText('title-limiar', `${unitPluralLimiar} acima de 33% têm investimento mediano ${medLift >= 0 ? `${medLift}% maior` : `${Math.abs(medLift)}% menor`} e mais fundo público às candidatas`);
     } else if (stepIdx === 1) {
       setText('title-limiar', `Chapas presas ao piso concentram mais verba no topo: ${fmtPctDirect(limiarData.floor.concTop10Pct, 1)} do fundo feminino fica com apenas 10% das candidatas contra ${fmtPctDirect(limiarData.above.concTop10Pct, 1)} acima de 33%`);
     } else {

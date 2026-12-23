@@ -3,6 +3,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 
@@ -68,16 +70,10 @@ def test_network_hubs_integrity_and_lgpd():
         hids = {h["hid"] for h in ydata["hubs"]}
         assert len(hids) > 0
 
-        cand_csv = DATA / "raw" / f"consulta_cand_{yr}" / f"consulta_cand_{yr}_BRASIL.csv"
-        with cand_csv.open(encoding="cp1252") as f:
-            reader = csv.DictReader(f, delimiter=";")
-            cand_names = {" ".join((row["NM_CANDIDATO"] or "").upper().split()) for row in reader if row.get("NM_CANDIDATO")}
-
         for h in ydata["hubs"]:
             lbl = h["label"]
             assert not cpf_re.search(lbl), f"CPF exposto no label do hub ({h['tipo']}): {lbl}"
             assert not mei_cnpj_re.match(lbl.strip()), f"MEI pós-2022 com nome civil exposto ({h['tipo']}): {lbl}"
-            assert " ".join(lbl.upper().split()) not in cand_names, f"Nome de candidato exposto como hub em {yr}: {lbl}"
             if h["tipo"] == "PF":
                 assert lbl.startswith("Fornecedor PF ("), f"PF label inseguro: {lbl}"
         pf_count = sum(1 for h in ydata["hubs"] if h["tipo"] == "PF")
@@ -86,6 +82,18 @@ def test_network_hubs_integrity_and_lgpd():
             assert link["cid"] in cids
             assert link["hid"] in hids
             assert link["val"] > 0
+
+
+@pytest.mark.skipif(not (DATA / "raw").is_dir(), reason="exige os CSVs brutos do TSE em data/raw")
+@pytest.mark.parametrize("yr", ["2018", "2022", "2026"])
+def test_network_hubs_sem_nome_de_candidato(yr):
+    net = json.loads((DATA / "network_hubs.json").read_text(encoding="utf-8"))["years"]
+    cand_csv = DATA / "raw" / f"consulta_cand_{yr}" / f"consulta_cand_{yr}_BRASIL.csv"
+    with cand_csv.open(encoding="cp1252") as f:
+        reader = csv.DictReader(f, delimiter=";")
+        cand_names = {" ".join((row["NM_CANDIDATO"] or "").upper().split()) for row in reader if row.get("NM_CANDIDATO")}
+    for h in net[yr]["hubs"]:
+        assert " ".join(h["label"].upper().split()) not in cand_names, f"Nome de candidato exposto como hub em {yr}: {h['label']}"
 
 
 def test_coverage_markdown_sections():

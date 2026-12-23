@@ -1,6 +1,8 @@
 import csv
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -28,6 +30,7 @@ def test_plano_de_dados_exists_and_has_required_sections():
         assert required in doc, f"Seção/regra ausente no Plano de Dados: {required}"
 
 
+@pytest.mark.skipif(not (ROOT / "data" / "raw").is_dir(), reason="exige os CSVs brutos do TSE em data/raw")
 def test_plano_de_dados_columns_match_2022_sources():
     cand_cols = set(_read_header("data/raw/consulta_cand_2022/consulta_cand_2022_BRASIL.csv"))
     rec_cols = set(_read_header("data/raw/prestacao_de_contas_eleitorais_candidatos_2022/receitas_candidatos_2022_BRASIL.csv"))

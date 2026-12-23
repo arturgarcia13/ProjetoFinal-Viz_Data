@@ -1,108 +1,94 @@
-# A Cota de Gênero Leva Mulheres ao Poder ou Apenas ao Papel?
+# Da Cota à Cadeira
 
-Aplicação Web interativa em **Scrollytelling** e pipeline reprodutível de dados eleitorais do TSE (2022 como baseline principal, 2026 como comparativo direto e 2018 como referência auxiliar), investigando o cumprimento da cota de gênero de 30% nas eleições para **Deputado Federal e Deputado Estadual** em cinco atos:
+[![CI](https://github.com/arturgarcia13/ProjetoFinal-Viz_Data/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/arturgarcia13/ProjetoFinal-Viz_Data/actions/workflows/ci-cd.yml)
 
-1. **No Papel (P1 / H1):** cumprimento formal vs. teto burocrático (30%–33%).
-2. **No Dinheiro (P2 / H2–H4):** mediana por partido e fonte, razão Pública vs. Privada, proporcionalidade do Fundo Público (FEFC + FP) e Sankey interativo em 3 colunas (Origem → Gênero → Destinos).
-3. **Na Urna (P3 / H5 e H7):** funil de conversão em 3 etapas (`% Candidatas → % Votos Nominais → % Eleitas`) e slopegraph comparando chapas em `30%–33%` vs. `>33%`.
-4. **Sinais de Alerta (P4 / H6 e H8):** votação residual, conta zerada e repasses em lote padronizado entre 2018, 2022 e 2026.
-5. **No Território (P5 / H9):** mapa coroplético das 27 UFs em dois modos (Rankings + Etapa Crítica por UF e por Partido) e comparador direto entre estados.
+Visualização interativa sobre a cota de 30% de mulheres nas eleições para deputado federal e estadual. O site cruza dados do TSE de 2018, 2022 e 2026 e mostra o caminho entre registrar uma candidatura e conquistar uma cadeira.
 
-## Estrutura do Repositório
+**Abra o site:** [viz-data-phi.vercel.app](https://viz-data-phi.vercel.app)
 
-```text
-.
-├── public/                 # Entrada HTML, CSS e fontes locais (assets/fonts/)
-├── src/                    # Código-fonte JS modular (indicadores e gráficos H1–H9)
-├── dist/                   # Bundle gerado pelo esbuild (dist/app.js)
-├── data/                   # Base analítica validada (JSONs sem PII)
-│   └── raw/                # Dados brutos do TSE (ignorados no Git; ~45 GB)
-├── etl/                    # Pipeline DuckDB/Python e geração do relatório de cobertura
-├── docs/                   # Plano de dados, cobertura, apresentacao/apresentacao.pdf e screenshots/
-├── scripts/                # Empacotamento estático para Vercel (site/)
-└── tests/                  # Suíte pytest (ETL, plano, indicadores) e E2E Puppeteer
+[![Página inicial com o retrato do plenário em 100 cadeiras](docs/screenshots/00_hero_plenario.png)](https://viz-data-phi.vercel.app)
+
+*In English: an interactive data story about Brazil's 30% gender quota, from candidate lists to elected seats, built with D3.js and a DuckDB pipeline over official electoral data.*
+
+## O que os dados mostram
+
+| Brasil, candidaturas aptas | 2022 | 2026 |
+|---|---:|---:|
+| Candidaturas analisadas | 24.729 | 17.712 |
+| Mulheres entre as candidaturas | 34,2% | 35,9% |
+| Dinheiro público recebido por mulheres | 34,4% | 36,6% |
+| Mulheres entre os eleitos | 17,9% | 20,6% |
+
+As listas passam dos 30%, e o dinheiro público acompanha. A queda aparece no resultado da eleição.
+
+Outra comparação separa as listas de partidos que registraram de 30% a um terço de mulheres das que registraram mais. Nas listas acima de um terço, as mulheres são 23,0% dos eleitos em 2022, contra 14,0% nas demais. Em 2026, são 24,0% contra 16,7%.
+
+**Essa diferença não prova uma causa.** Quando comparo só listas da mesma sigla, ela cai para 4,3 pontos em 2022 e 2,9 em 2026. Parte do efeito vem de quais partidos estão em cada grupo.
+
+Para recalcular esses números sem usar o código do site: `python scripts/conferir_numeros.py`.
+
+## O percurso do site
+
+1. **No papel:** quantas listas param perto do mínimo legal.
+2. **No dinheiro:** origem, divisão e destino dos recursos.
+3. **Na urna:** da candidatura à cadeira.
+4. **Sinais de alerta:** votação residual, contas zeradas e repasses idênticos. São indícios, não provas de fraude.
+5. **No território:** comparação entre os 27 estados.
+
+Os gráficos são ligados: um clique em uma faixa, partido ou estado filtra os outros.
+
+## Como foi feito
+
+```mermaid
+flowchart LR
+    A["CSVs do TSE, cerca de 10 GB"] --> B["DuckDB e Python"]
+    B --> C["Base de 73.045 candidaturas, sem dados pessoais"]
+    C --> D["Indicadores em JavaScript"]
+    D --> E["Gráficos em D3.js"]
 ```
 
-## Documentação e Rastreabilidade
-- [docs/plano_de_dados.md](docs/plano_de_dados.md) — dicionário, chaves, regras de limpeza e comparações condicionais.
-- [docs/relatorio_cobertura_2022.md](docs/relatorio_cobertura_2022.md) — relatório automático de cobertura por fonte e checagens de sanidade.
-- [docs/apresentacao/apresentacao.pdf](docs/apresentacao/apresentacao.pdf) — apresentação final em PDF.
-- `docs/screenshots/` — 34 capturas de tela comprobatórias das visualizações e filtros coordenados.
+- **Dados:** o ETL compara a soma de votos, receitas e despesas antes e depois dos cruzamentos. A diferença é zero. ([relatório de cobertura](docs/relatorio_cobertura_2022.md))
+- **Privacidade:** a base publicada não tem nome, CPF nem e-mail de candidatos.
+- **Testes:** a CI confere os dados, os indicadores e o site em um navegador, inclusive em tela de celular.
 
 ## Como executar
-```bash
-# 1. Reprocessar base analítica validada (sem PII) a partir dos CSVs *_BRASIL.csv do TSE
-.venv/bin/python -m etl.build_dataset
 
-# 2. Gerar bundle JS (D3.js + GSAP) ou artefato completo em site/
-npm install
-npm run build
-npm run build:vercel
-
-# 3. Rodar todos os testes (ETL, indicadores e E2E em Puppeteer)
-./init.sh
-
-# 4. Servir localmente em http://localhost:8000
-npm run serve
-```
-
-## Como baixar os dados brutos do TSE (Google Drive)
-
-> **Nota:** Você só precisa baixar estes arquivos se quiser **reprocessar o pipeline ETL** (`.venv/bin/python -m etl.build_dataset`). Para apenas rodar ou desenvolver o site (`npm run build && npm run serve`), os JSONs já processados em `data/` estão versionados no repositório.
-
-**Pasta no Google Drive:** https://drive.google.com/drive/folders/1dsDaznt5W9vjkb3lQTtuGkeO1G-jBvVs?usp=drive_link
-
-### Opção 1 — Download enxuto pelo navegador (Recomendado: ~10 GB)
-
-O pipeline padrão (`2022` + `2026`, ver `etl/config.py`) lê **apenas os 10 arquivos consolidados `*_BRASIL.csv`** sob `data/raw/` (não é necessário baixar os arquivos separados por UF nem 2018, que somam ~42 GB).
-
-1. Crie as pastas dentro de `data/raw/`:
-   ```bash
-   mkdir -p \
-     data/raw/consulta_cand_2022 \
-     data/raw/consulta_cand_2026 \
-     data/raw/prestacao_de_contas_eleitorais_candidatos_2022 \
-     data/raw/prestacao_de_contas_eleitorais_candidatos_2026 \
-     data/raw/votacao-2022/votacao_candidato_munzona_2022 \
-     data/raw/votacao-2026/votacao_candidato_munzona_2026
-   ```
-2. Abra o link do Drive, faça download (botão direito → **Fazer download**) dos 10 arquivos `*_BRASIL.csv` abaixo e salve exatamente nestes caminhos:
-   - `data/raw/consulta_cand_2022/consulta_cand_2022_BRASIL.csv` (~16 MB)
-   - `data/raw/votacao-2022/votacao_candidato_munzona_2022/votacao_candidato_munzona_2022_BRASIL.csv` (~4,1 GB)
-   - `data/raw/prestacao_de_contas_eleitorais_candidatos_2022/receitas_candidatos_2022_BRASIL.csv` (~413 MB)
-   - `data/raw/prestacao_de_contas_eleitorais_candidatos_2022/receitas_candidatos_doador_originario_2022_BRASIL.csv` (~53 MB)
-   - `data/raw/prestacao_de_contas_eleitorais_candidatos_2022/despesas_contratadas_candidatos_2022_BRASIL.csv` (~1,3 GB)
-   - `data/raw/consulta_cand_2026/consulta_cand_2026_BRASIL.csv` (~12 MB)
-   - `data/raw/votacao-2026/votacao_candidato_munzona_2026/votacao_candidato_munzona_2026_BRASIL.csv` (~3,0 GB)
-   - `data/raw/prestacao_de_contas_eleitorais_candidatos_2026/receitas_candidatos_2026_BRASIL.csv` (~180 MB)
-   - `data/raw/prestacao_de_contas_eleitorais_candidatos_2026/receitas_candidatos_doador_originario_2026_BRASIL.csv` (~87 MB)
-   - `data/raw/prestacao_de_contas_eleitorais_candidatos_2026/despesas_contratadas_candidatos_2026_BRASIL.csv` (~1,1 GB)
-
-*(Opcional — referência auxiliar de 2018: repita o mesmo padrão dentro de `data/raw/` para `consulta_cand_2018/`, `votacao-2018/votacao_candidato_munzona_2018/` e `prestacao_de_contas_eleitorais_candidatos_2018/`.)*
-
-### Opção 2 — Download completo pelo navegador (~42 GB)
-
-1. Abra o link do Drive e baixe cada pasta uma por vez (botão direito → **Fazer download**): `consulta_cand_2022`, `consulta_cand_2026`, `prestacao_de_contas_eleitorais_candidatos_2022`, `prestacao_de_contas_eleitorais_candidatos_2026`, `votacao-2022` e `votacao-2026` (e as de `2018`, se desejar).
-2. O Google Drive divide pastas grandes em múltiplos `.zip`. Descompacte todos dentro de `data/raw/`, mesclando pastas de mesmo nome:
-   ```bash
-   mkdir -p data/raw && for z in ~/Downloads/*.zip; do unzip -o "$z" -d data/raw; done
-   ```
-3. Confirme que não ficou nenhuma pasta duplicada (ex.: `data/raw/consulta_cand_2022/consulta_cand_2022/`).
-
-> **Sobre `gdown`:** Evite `gdown --folder` para esta pasta do Drive, pois o `gdown` limita downloads de pasta a 50 arquivos e as pastas `prestacao_de_contas_*` (120 arquivos) e `votacao-*` (60–90 arquivos) excedem esse limite.
-
-### Verificação após o download
-
-Na raiz do projeto, confirme que todos os arquivos estão nos caminhos esperados pelo ETL:
+Requisito: Node.js 22. A base já processada está no repositório.
 
 ```bash
-.venv/bin/python -c "
-from etl.config import source_paths
-for year in (2022, 2026):
-    for name, path in source_paths(year).items():
-        status = 'OK' if path.exists() else 'FALTANDO'
-        print(f'[{status}] {year}/{name}: {path}')
-"
+git clone https://github.com/arturgarcia13/ProjetoFinal-Viz_Data.git
+cd ProjetoFinal-Viz_Data
+npm ci
+npm run serve          # http://localhost:8000
 ```
 
-A pasta `data/raw/` já está listada no `.gitignore` e não será versionada no Git.
+Testes:
+
+```bash
+pip install pytest
+python -m pytest tests          # pula os testes que exigem os CSVs brutos
+node tests/e2e.mjs              # testes no navegador
+```
+
+Para refazer a base a partir dos arquivos do TSE, veja [como reprocessar os dados](docs/reprocessar_dados.md).
+
+## Estrutura
+
+```
+public/     página, estilos e fontes
+src/        indicadores e gráficos
+etl/        processamento dos dados do TSE
+data/       base processada
+tests/      testes de dados, indicadores e navegador
+docs/       plano de dados, cobertura, apresentação e capturas de tela
+```
+
+## Limitações
+
+- A análise descreve associações. Ela não mede o efeito da cota.
+- As contas de 2026 foram baixadas em 20/11/2026. O TSE pode atualizar os valores.
+- Gênero segue o registro do TSE. A tabela exclui as 4 candidaturas aptas de 2022 sem gênero divulgado.
+
+## Origem
+
+Projeto final da disciplina Visualização de Dados, na Universidade Federal do Ceará (2026.2). Fonte dos dados: Tribunal Superior Eleitoral.
